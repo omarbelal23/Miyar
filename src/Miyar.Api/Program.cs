@@ -159,6 +159,24 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.MapOpenApi();
 app.MapScalarApiReference();
 
+// "/app" without the trailing slash is not a directory request, so UseDefaultFiles leaves it alone
+// and it would 404. Send it to "/app/". This is an exact path comparison on purpose: endpoint
+// routing treats "/app" and "/app/" as the same route, so a mapped route here would redirect
+// "/app/" to itself and loop.
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path == "/app")
+    {
+        context.Response.Redirect("/app/", permanent: false);
+        return;
+    }
+
+    await next();
+});
+
+// The React app lives in wwwroot/app. UseDefaultFiles must run before UseStaticFiles: it rewrites
+// a directory request such as /app/ to /app/index.html, and UseStaticFiles is what then serves it.
+app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
