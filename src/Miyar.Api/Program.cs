@@ -153,11 +153,11 @@ app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-    app.MapScalarApiReference();
-}
+// The API documentation is part of the product, not a development-only extra: the landing page
+// links to it, and a government client evaluating the API should be able to read it. It documents
+// routes only; every one of them still requires a token.
+app.MapOpenApi();
+app.MapScalarApiReference();
 
 app.UseStaticFiles();
 app.UseAuthentication();
@@ -165,6 +165,22 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "miyar-api", utc = DateTime.UtcNow }))
+   .AllowAnonymous();
+
+// The root. An API that answers 404 at "/" looks broken, and the product has to introduce
+// itself in Arabic first. It is one server-rendered page, not a frontend.
+app.MapGet("/", async (string? lang, EquipmentService equipment, ILanguageContext language, CancellationToken cancellationToken) =>
+    {
+        var chosen = lang?.Trim().ToLowerInvariant() switch
+        {
+            "ar" => Language.Ar,
+            "en" => Language.En,
+            _ => language.Current
+        };
+
+        var sampleQrToken = await equipment.GetSampleQrTokenAsync(cancellationToken);
+        return Results.Content(LandingPage.Render(chosen, sampleQrToken), "text/html; charset=utf-8");
+    })
    .AllowAnonymous();
 
 // The page a phone opens when it scans a device QR code. It is public on purpose: the code is
