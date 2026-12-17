@@ -1,0 +1,161 @@
+using System.Text;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+using Miyar.Api.Middleware;
+using Miyar.Api.Services;
+using Miyar.Application.Abstractions;
+using Miyar.Application.Auth;
+using Miyar.Application.Departments;
+using Miyar.Application.Devices;
+using Miyar.Application.Users;
+using Miyar.Infrastructure.Identity;
+using Miyar.Infrastructure.Links;
+using Miyar.Infrastructure.Persistence;
+using Miyar.Infrastructure.Qr;
+using Miyar.Infrastructure.Storage;
+
+var builder = WebApplication.CreateBuilder(args);
+var configuration = builder.Configuration;
+
+// ---------- Layers ----------
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<DepartmentService>();
+builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<EquipmentService>();
+
+builder.Services.AddScoped<IPasswordHasher, PasswordHasherAdapter>();
+builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+builder.Services.AddSingleton<IQrCodeService, QrCodeService>();
+builder.Services.AddSingleton<IAppLinkBuilder, AppLinkBuilder>();
+builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();
+builder.Services.AddScoped<DbSeeder>();
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, CurrentUserService>();
+
+// ---------- Database ----------
+// One context, two providers. SQLite runs locally with no server to install;
+// SQL Server is the production target and is selected by configuration only.
+var provider = configuration["Database:Provider"] ?? "Sqlite";
+
+builder.Services.AddDbContext<MiyarDbContext>(options =>
+{
+    if (provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
+    {
+        options.UseSqlServer(configuration.GetConnectionString("SqlServer"));
+    }
+    else
+    {
+        options.UseSqlite(configuration.GetConnectionString("Sqlite"));
+    }
+});
+
+builder.Services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<MiyarDbContext>());
+
+// ---------- Authentication ----------
+var jwtSection = configuration.GetSection(JwtOptions.SectionName);
+builder.Services.Configure<JwtOptions>(jwtSection);
+
+var jwt = jwtSection.Get<JwtOptions>() ?? new JwtOptions();
+if (string.IsNullOrWhiteSpace(jwt.Key) || jwt.Key.Length < 32)
+{
+    throw new InvalidOperationException(
+        "Jwt:Key is missing or shorter than 32 characters. Set it in appsettings.Development.json or as an environment variable.");
+}
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwt.Issuer,
+            ValidAudience = jwt.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+    });
+
+builder.Services.AddAuthorization();
+
+// ---------- Web ----------
+builder.Services.Configure<FileStorageOptions>(configuration.GetSection(FileStorageOptions.SectionName));
+
+builder.Services
+    .AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "Miyar API",
+        Version = "v1",
+        Description = "Calibration management for a government device-maintenance department."
+    });
+
+    var scheme = new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Paste the access token returned by /api/auth/login.",
+        Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+    };
+
+    options.AddSecurityDefinition("Bearer", scheme);
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement { [scheme] = Array.Empty<string>() });
+});
+
+var app = builder.Build();
+
+// ---------- Pipeline ----------
+app.UseMiddleware<ExceptionHandlingMiddleware>();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseStaticFiles();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+
+app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "miyar-api", utc = DateTime.UtcNow }))
+   .AllowAnonymous();
+
+// ---------- Migrate and seed on startup ----------
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<MiyarDbContext>();
+
+    if (configuration.GetValue("Database:MigrateOnStartup", true))
+    {
+        await db.Database.MigrateAsync();
+    }
+
+    if (configuration.GetValue("Database:SeedOnStartup", true))
+    {
+        await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
+    }
+}
+
+app.Run();
+
+/// <summary>Exposed so the integration tests can boot the real pipeline.</summary>
+public partial class Program;

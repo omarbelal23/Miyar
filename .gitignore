@@ -1,0 +1,11 @@
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.idea/
+*.db
+*.db-shm
+*.db-wal
+src/Miyar.Api/wwwroot/uploads/*
+!src/Miyar.Api/wwwroot/uploads/.gitkeep

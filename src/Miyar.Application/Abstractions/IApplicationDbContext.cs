@@ -1,0 +1,19 @@
+using Microsoft.EntityFrameworkCore;
+using Miyar.Domain.Entities;
+
+namespace Miyar.Application.Abstractions;
+
+/// <summary>
+/// The application layer's view of the database. It only knows it can reach the three
+/// aggregate sets and save; it does not know SQLite, SQL Server or EF Core providers.
+/// </summary>
+public interface IApplicationDbContext
+{
+    DbSet<Department> Departments { get; }
+
+    DbSet<User> Users { get; }
+
+    DbSet<Equipment> Equipment { get; }
+
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+}

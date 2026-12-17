@@ -1,0 +1,106 @@
+Miyar API verification log
+Generated: 2026-12-17 21:00 UTC
+How: local run of the built API on http://127.0.0.1:5080 with a fresh SQLite database (migrated + seeded on startup).
+
+
+### 1. health
+{"status":"ok","service":"miyar-api","utc":"2026-12-17T21:00:12.6983036Z"}
+
+### 2. login admin
+{"userId":1,"fullName":"System Administrator","role":"Admin","departmentId":null}
+
+### 3. login wrong password
+HTTP 401 {"status":401,"title":"Unauthorized","detail":"Invalid username or password."}
+
+### 4. /api/auth/me (admin)
+{"userId":1,"fullName":"System Administrator","userName":"admin","email":"admin@miyar.local","role":"Admin","departmentId":null,"departmentNameAr":null,"departmentNameEn":null}
+
+### 5. departments as admin
+{"id":1,"code":"ELEC","nameEn":"Electrical Lab","equipmentCount":2,"userCount":1}
+{"id":2,"code":"PRES","nameEn":"Pressure Lab","equipmentCount":2,"userCount":1}
+{"id":3,"code":"TORQ","nameEn":"Torque Lab","equipmentCount":2,"userCount":1}
+
+### 6. login el.tech (Electrical)
+{"userId":2,"fullName":"Ahmed Samir","role":"User","departmentId":1,"departmentNameEn":"Electrical Lab"}
+
+### 7. departments as el.tech (scoped)
+{"id":1,"code":"ELEC","nameEn":"Electrical Lab"}
+
+### 8. equipment as el.tech (scoped to ELEC)
+{"totalCount":2,"items":[{"id":1,"label":"ELEC-0001","departmentId":1,"state":"InService","daysUntilDue":338},{"id":2,"label":"ELEC-0002","departmentId":1,"state":"Overdue","daysUntilDue":-50}]}
+
+### 9. equipment as admin (all departments)
+{"totalCount":6,"byDepartment":[{"dept":"Electrical Lab","n":2},{"dept":"Pressure Lab","n":2},{"dept":"Torque Lab","n":2}]}
+
+### 10. admin reads a Pressure device, el.tech tries the same id
+{"id":3,"label":"PRES-0001","departmentNameEn":"Pressure Lab","state":"InService"}
+el.tech -> HTTP 404 {"status":404,"title":"Not found","detail":"Equipment with id \u00273\u0027 was not found."}
+
+### 11. filter by state=Overdue and state=OutOfService (admin)
+{"totalCount":1,"labels":["ELEC-0002"]}
+{"totalCount":1,"labels":["TORQ-0001"]}
+{"totalCount":1,"labels":["PRES-0002"]}
+
+### 12. search by serial
+{"totalCount":1,"labels":["ELEC-0001"]}
+
+### 13. el.tech tries to file a device into another department
+HTTP 403 {"status":403,"title":"Forbidden","detail":"You can only add equipment to your own department."}
+
+### 14. el.tech creates a device in their own department
+{"id":7,"label":"ELEC-0101","departmentId":1,"state":"InService","nextDueAtUtc":"2027-12-01T00:00:00","qrToken":"ebf055cbbf174cedb61f9a1963cc2d28"}
+
+### 15. duplicate label rejected
+HTTP 409 {"status":409,"title":"Conflict","detail":"Equipment with label \u0027ELEC-0101\u0027 already exists."}
+
+### 16. QR payload and PNG
+{"equipmentId":7,"label":"ELEC-0101","qrToken":"ebf055cbbf174cedb61f9a1963cc2d28","scanUrl":"http://localhost:5080/equipment/ebf055cbbf174cedb61f9a1963cc2d28"}
+png bytes: 846 type: image/png
+
+### 17. scanning the QR resolves the device
+{"id":7,"label":"ELEC-0101","serialNumber":"SN-8800112","departmentNameEn":"Electrical Lab"}
+
+### 18. a Pressure tech scanning the same token gets 404
+HTTP 404 {"status":404,"title":"Not found","detail":"Equipment with id \u0027ebf055cbbf174cedb61f9a1963cc2d28\u0027 was not found."}
+
+### 19. admin creates a user
+{"id":5,"userName":"el.tech2","role":"User","departmentNameEn":"Electrical Lab","isActive":true}
+
+### 20. duplicate username rejected
+HTTP 409 {"status":409,"title":"Conflict","detail":"The username \u0027el.tech2\u0027 is already taken."}
+
+### 21. user without a department is rejected
+HTTP 400 {"status":400,"title":"Validation failed","detail":"A department is required for a normal user."}
+
+### 22. el.tech tries to create a department
+HTTP 403 
+
+### 23. no token at all
+HTTP 401 
+
+### 24. image upload + static file
+{"id":7,"label":"ELEC-0101","imagePath":"/uploads/equipment/d628cd13585a4889a31c4160ffa41d48.png"}
+static file /uploads/equipment/d628cd13585a4889a31c4160ffa41d48.png -> HTTP 200 image/png
+
+### 25. admin disables a department that still has equipment
+HTTP 409 {"status":409,"title":"Conflict","detail":"This department still has equipment. Move or remove the equipment first."}
+
+### 26. users list, admin only
+{"totalCount":5,"users":[{"userName":"el.tech","role":"User","departmentNameEn":"Electrical Lab","isActive":true},{"userName":"tq.tech","role":"User","departmentNameEn":"Torque Lab","isActive":true},{"userName":"pr.tech","role":"User","departmentNameEn":"Pressure Lab","isActive":true},{"userName":"el.tech2","role":"User","departmentNameEn":"Electrical Lab","isActive":true},{"userName":"admin","role":"Admin","departmentNameEn":null,"isActive":true}]}
+el.tech -> HTTP 403 
+
+### 27. change own password, then login with it
+change -> HTTP 204
+login with new password -> HTTP 200
+login with old password -> HTTP 401
+
+### 28. disabled account cannot log in
+admin disables user 2 -> HTTP 200
+login -> HTTP 403 {"status":403,"title":"Forbidden","detail":"This account is disabled. Contact the administrator."}
+
+=== server log tail ===
+      LIMIT 1
+info: Miyar.Api.Middleware.ExceptionHandlingMiddleware[0]
+      Request rejected with 403: This account is disabled. Contact the administrator.
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
