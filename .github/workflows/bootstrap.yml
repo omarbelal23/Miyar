@@ -1,6 +1,9 @@
 name: Bootstrap source
 
 on:
+  push:
+    paths:
+      - '.github/workflows/bootstrap.yml'
   workflow_dispatch:
 
 permissions:
