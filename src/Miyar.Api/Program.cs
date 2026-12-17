@@ -171,12 +171,9 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "miyar-api
 // itself in Arabic first. It is one server-rendered page, not a frontend.
 app.MapGet("/", async (string? lang, EquipmentService equipment, ILanguageContext language, CancellationToken cancellationToken) =>
     {
-        var chosen = lang?.Trim().ToLowerInvariant() switch
-        {
-            "ar" => Language.Ar,
-            "en" => Language.En,
-            _ => language.Current
-        };
+        // Arabic first, as the product's own voice. English only when it is asked for with ?lang=en;
+        // the browser's Accept-Language does not decide the language of these two pages.
+        var chosen = lang?.Trim().ToLowerInvariant() == "en" ? Language.En : Language.Ar;
 
         var sampleQrToken = await equipment.GetSampleQrTokenAsync(cancellationToken);
         return Results.Content(LandingPage.Render(chosen, sampleQrToken), "text/html; charset=utf-8");
@@ -192,12 +189,8 @@ app.MapGet("/equipment/{qrToken}", async (
         ILanguageContext language,
         CancellationToken cancellationToken) =>
     {
-        var chosen = lang?.Trim().ToLowerInvariant() switch
-        {
-            "ar" => Language.Ar,
-            "en" => Language.En,
-            _ => language.Current
-        };
+        // Arabic by default on the page a phone opens; ?lang=en switches it.
+        var chosen = lang?.Trim().ToLowerInvariant() == "en" ? Language.En : Language.Ar;
 
         try
         {
