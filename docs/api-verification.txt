@@ -1,10 +1,11 @@
 Miyar API verification log
-Generated: 2026-12-17 21:00 UTC
+Generated: 2026-12-17 21:04 UTC
+Target: .NET 10 (net10.0), EF Core 10.0.16
 How: local run of the built API on http://127.0.0.1:5080 with a fresh SQLite database (migrated + seeded on startup).
 
 
 ### 1. health
-{"status":"ok","service":"miyar-api","utc":"2026-12-17T21:00:12.6983036Z"}
+{"status":"ok","service":"miyar-api","utc":"2026-12-17T21:04:25.8098308Z"}
 
 ### 2. login admin
 {"userId":1,"fullName":"System Administrator","role":"Admin","departmentId":null}
@@ -48,20 +49,20 @@ el.tech -> HTTP 404 {"status":404,"title":"Not found","detail":"Equipment with i
 HTTP 403 {"status":403,"title":"Forbidden","detail":"You can only add equipment to your own department."}
 
 ### 14. el.tech creates a device in their own department
-{"id":7,"label":"ELEC-0101","departmentId":1,"state":"InService","nextDueAtUtc":"2027-12-01T00:00:00","qrToken":"ebf055cbbf174cedb61f9a1963cc2d28"}
+{"id":7,"label":"ELEC-0101","departmentId":1,"state":"InService","nextDueAtUtc":"2027-12-01T00:00:00","qrToken":"afe1de9bfa39404f9c8b51400715c9f4"}
 
 ### 15. duplicate label rejected
 HTTP 409 {"status":409,"title":"Conflict","detail":"Equipment with label \u0027ELEC-0101\u0027 already exists."}
 
 ### 16. QR payload and PNG
-{"equipmentId":7,"label":"ELEC-0101","qrToken":"ebf055cbbf174cedb61f9a1963cc2d28","scanUrl":"http://localhost:5080/equipment/ebf055cbbf174cedb61f9a1963cc2d28"}
-png bytes: 846 type: image/png
+{"equipmentId":7,"label":"ELEC-0101","qrToken":"afe1de9bfa39404f9c8b51400715c9f4","scanUrl":"http://localhost:5080/equipment/afe1de9bfa39404f9c8b51400715c9f4"}
+png bytes: 911 type: image/png
 
 ### 17. scanning the QR resolves the device
 {"id":7,"label":"ELEC-0101","serialNumber":"SN-8800112","departmentNameEn":"Electrical Lab"}
 
 ### 18. a Pressure tech scanning the same token gets 404
-HTTP 404 {"status":404,"title":"Not found","detail":"Equipment with id \u0027ebf055cbbf174cedb61f9a1963cc2d28\u0027 was not found."}
+HTTP 404 {"status":404,"title":"Not found","detail":"Equipment with id \u0027afe1de9bfa39404f9c8b51400715c9f4\u0027 was not found."}
 
 ### 19. admin creates a user
 {"id":5,"userName":"el.tech2","role":"User","departmentNameEn":"Electrical Lab","isActive":true}
@@ -79,8 +80,8 @@ HTTP 403
 HTTP 401 
 
 ### 24. image upload + static file
-{"id":7,"label":"ELEC-0101","imagePath":"/uploads/equipment/d628cd13585a4889a31c4160ffa41d48.png"}
-static file /uploads/equipment/d628cd13585a4889a31c4160ffa41d48.png -> HTTP 200 image/png
+{"id":7,"label":"ELEC-0101","imagePath":"/uploads/equipment/aaac8cf527b74d3dadf4c8dffcb221dc.png"}
+static file /uploads/equipment/aaac8cf527b74d3dadf4c8dffcb221dc.png -> HTTP 200 image/png
 
 ### 25. admin disables a department that still has equipment
 HTTP 409 {"status":409,"title":"Conflict","detail":"This department still has equipment. Move or remove the equipment first."}
@@ -97,6 +98,12 @@ login with old password -> HTTP 401
 ### 28. disabled account cannot log in
 admin disables user 2 -> HTTP 200
 login -> HTTP 403 {"status":403,"title":"Forbidden","detail":"This account is disabled. Contact the administrator."}
+
+### 29. OpenAPI document and Scalar UI
+openapi document -> HTTP 200
+paths: 15 | title: Miyar API | version: v1
+security scheme: ['Bearer']
+scalar ui -> HTTP 200
 
 === server log tail ===
       LIMIT 1

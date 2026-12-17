@@ -1,5 +1,11 @@
 # Deploying Miyar to MonsterASP.NET
 
+The solution targets **.NET 10** (LTS, supported to November 2028). MonsterASP.NET supports .NET 8,
+9, 10 and 11 on the same hosting, so nothing has to change on their side: a retargeted build is all
+it takes (https://www.monsterasp.net/.NET10-Hosting/). Their recommended setup is the InProcess
+hosting model with the default 32-bit application pool, which is why the workflow publishes
+`--runtime win-x86`.
+
 The workflow is `.github/workflows/ci.yml`. It has two jobs:
 
 1. **build-and-test** runs on every push and every pull request: restore, build in Release, run the 19 tests, keep the test report.
@@ -27,7 +33,8 @@ Four secrets, copied from the Visual Studio access card:
 
 ## Application settings on the site (not in the repository)
 
-Set these in the MonsterASP Control Panel, under the website's app settings:
+Set these in the MonsterASP Control Panel, under the website's app settings. The runtime is chosen
+per website on the Scripting page: ASP.NET Core 10, InProcess, 32-bit (the default):
 
 ```
 ASPNETCORE_ENVIRONMENT           Production

@@ -5,19 +5,23 @@ A lab technician logs in, sees only their own department's devices, and records 
 an administrator manages departments, accounts and devices across all departments, and every
 device carries a QR code that opens it on a phone.
 
-This repository is the **backend** (ASP.NET Core 8, Clean Architecture, EF Core). The React
-frontend is not built yet.
+This repository is the **backend** (ASP.NET Core 10 on .NET 10 LTS, Clean Architecture, EF Core).
+The React frontend is not built yet.
 
 ## Run it
 
-Requirements: .NET 8 SDK only. No database server to install: the local database is SQLite.
+Requirements: the .NET 10 SDK only. No database server to install: the local database is SQLite.
+
+.NET 10 is the current LTS (supported to November 2028). .NET 8 and .NET 9 reached end of support
+on 10 November 2026, so this solution does not target them.
 
 ```bash
 dotnet restore
 dotnet run --project src/Miyar.Api
 ```
 
-The API starts on `http://localhost:5080`, Swagger on `http://localhost:5080/swagger`.
+The API starts on `http://localhost:5080`. The OpenAPI document is at `/openapi/v1.json` and the
+Scalar API UI at `/scalar/v1`.
 The database file `src/Miyar.Api/miyar.db` is created and seeded on the first run.
 
 ### Seed accounts (development only)
