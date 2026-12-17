@@ -1,0 +1,415 @@
+using Microsoft.EntityFrameworkCore;
+using Miyar.Application.Abstractions;
+using Miyar.Application.Common;
+using Miyar.Application.Localization;
+using Miyar.Domain.Common;
+using Miyar.Domain.Entities;
+using Miyar.Domain.Enums;
+
+namespace Miyar.Application.Devices;
+
+/// <summary>
+/// Equipment is the core aggregate. Every read is scoped by department through
+/// QueryExtensions.VisibleTo, and every write checks the same rule.
+/// </summary>
+public class EquipmentService
+{
+    private const long MaxImageBytes = 5 * 1024 * 1024;
+
+    private static readonly string[] AllowedImageTypes =
+    {
+        "image/jpeg", "image/png", "image/webp"
+    };
+
+    private readonly IApplicationDbContext _db;
+    private readonly ICurrentUser _currentUser;
+    private readonly IQrCodeService _qrCodeService;
+    private readonly IFileStorage _fileStorage;
+    private readonly IAppLinkBuilder _linkBuilder;
+
+    public EquipmentService(
+        IApplicationDbContext db,
+        ICurrentUser currentUser,
+        IQrCodeService qrCodeService,
+        IFileStorage fileStorage,
+        IAppLinkBuilder linkBuilder)
+    {
+        _db = db;
+        _currentUser = currentUser;
+        _qrCodeService = qrCodeService;
+        _fileStorage = fileStorage;
+        _linkBuilder = linkBuilder;
+    }
+
+    public async Task<PagedResult<EquipmentDto>> ListAsync(EquipmentQuery query, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        var dbQuery = _db.Equipment.AsNoTracking().VisibleTo(_currentUser);
+
+        if (query.DepartmentId is not null && _currentUser.IsAdmin)
+        {
+            dbQuery = dbQuery.Where(e => e.DepartmentId == query.DepartmentId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var term = query.Search.Trim();
+            dbQuery = dbQuery.Where(e =>
+                e.Label.Contains(term) ||
+                e.SerialNumber.Contains(term) ||
+                e.PartNumber.Contains(term));
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.State))
+        {
+            if (!Enum.TryParse<CalibrationState>(query.State, ignoreCase: true, out var state))
+            {
+                throw new ValidationException(MessageKeys.EquipmentStateInvalid);
+            }
+
+            var dueSoonLimit = now.AddDays(Equipment.DueSoonWindowDays);
+            dbQuery = state switch
+            {
+                CalibrationState.OutOfService => dbQuery.Where(e => e.IsOutOfService),
+                CalibrationState.Overdue => dbQuery.Where(e => !e.IsOutOfService && e.NextDueAtUtc != null && e.NextDueAtUtc <= now),
+                CalibrationState.DueSoon => dbQuery.Where(e => !e.IsOutOfService && e.NextDueAtUtc != null && e.NextDueAtUtc > now && e.NextDueAtUtc <= dueSoonLimit),
+                _ => dbQuery.Where(e => !e.IsOutOfService && (e.NextDueAtUtc == null || e.NextDueAtUtc > dueSoonLimit))
+            };
+        }
+
+        var total = await dbQuery.CountAsync(cancellationToken);
+
+        var rows = await dbQuery
+            .OrderBy(e => e.Department!.Code)
+            .ThenBy(e => e.Label)
+            .Page(query.Page, query.PageSize)
+            .Select(e => new
+            {
+                Entity = e,
+                DepartmentNameAr = e.Department!.NameAr,
+                DepartmentNameEn = e.Department!.NameEn
+            })
+            .ToListAsync(cancellationToken);
+
+        var items = rows
+            .Select(r => ToDto(r.Entity, r.DepartmentNameAr, r.DepartmentNameEn, now))
+            .ToList();
+
+        return new PagedResult<EquipmentDto>(
+            items,
+            query.Page < 1 ? 1 : query.Page,
+            query.PageSize is < 1 or > 200 ? 20 : query.PageSize,
+            total);
+    }
+
+    public async Task<EquipmentDto> GetAsync(int id, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        var equipment = await _db.Equipment
+            .AsNoTracking()
+            .Include(e => e.Department)
+            .FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
+
+        if (equipment is null || !CanSee(equipment.DepartmentId))
+        {
+            throw new NotFoundException(MessageKeys.EquipmentNotFound, id);
+        }
+
+        return ToDto(equipment, equipment.Department?.NameAr ?? string.Empty, equipment.Department?.NameEn ?? string.Empty, now);
+    }
+
+    /// <summary>The QR code carries an opaque token, never the database id.</summary>
+    public async Task<EquipmentDto> GetByQrTokenAsync(string qrToken, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        var equipment = await _db.Equipment
+            .AsNoTracking()
+            .Include(e => e.Department)
+            .FirstOrDefaultAsync(e => e.QrToken == qrToken, cancellationToken);
+
+        if (equipment is null || !CanSee(equipment.DepartmentId))
+        {
+            throw new NotFoundException(MessageKeys.EquipmentNotFound, qrToken);
+        }
+
+        return ToDto(equipment, equipment.Department?.NameAr ?? string.Empty, equipment.Department?.NameEn ?? string.Empty, now);
+    }
+
+    /// <summary>
+    /// The public card behind a QR code. It is deliberately not scoped by department: the code is
+    /// printed on the device and anyone holding the device can scan it. It exposes only what is
+    /// written on the device plus its calibration state, never accounts or history.
+    /// </summary>
+    public async Task<PublicEquipmentCardDto> GetPublicCardAsync(string qrToken, CancellationToken cancellationToken)
+    {
+        var equipment = await _db.Equipment
+            .AsNoTracking()
+            .Include(e => e.Department)
+            .FirstOrDefaultAsync(e => e.QrToken == qrToken, cancellationToken)
+            ?? throw new NotFoundException(MessageKeys.EquipmentNotFound, qrToken);
+
+        var labels = Messages.StateLabels(equipment.StateAt(DateTime.UtcNow));
+
+        return new PublicEquipmentCardDto(
+            equipment.Label,
+            equipment.PartNumber,
+            equipment.SerialNumber,
+            equipment.Range,
+            equipment.Accuracy,
+            equipment.Department?.NameAr ?? string.Empty,
+            equipment.Department?.NameEn ?? string.Empty,
+            labels.Ar,
+            labels.En,
+            equipment.LastCalibratedAtUtc,
+            equipment.NextDueAtUtc);
+    }
+
+    /// <summary>
+    /// The QR token of one device, so the landing page can link to a real card instead of an example.
+    /// Null when the database has no equipment yet.
+    /// </summary>
+    public async Task<string?> GetSampleQrTokenAsync(CancellationToken cancellationToken) =>
+        await _db.Equipment.AsNoTracking()
+            .OrderBy(e => e.Id)
+            .Select(e => e.QrToken)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<QrPayloadDto> GetQrPayloadAsync(int id, CancellationToken cancellationToken)
+    {
+        var equipment = await _db.Equipment.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
+        if (equipment is null || !CanSee(equipment.DepartmentId))
+        {
+            throw new NotFoundException(MessageKeys.EquipmentNotFound, id);
+        }
+
+        return new QrPayloadDto(equipment.Id, equipment.Label, equipment.QrToken, _linkBuilder.BuildEquipmentScanUrl(equipment.QrToken));
+    }
+
+    public async Task<byte[]> GetQrPngAsync(int id, CancellationToken cancellationToken)
+    {
+        var payload = await GetQrPayloadAsync(id, cancellationToken);
+        return _qrCodeService.CreatePng(payload.ScanUrl);
+    }
+
+    public async Task<EquipmentDto> CreateAsync(CreateEquipmentRequest request, CancellationToken cancellationToken)
+    {
+        Validate(request.Label, request.PartNumber, request.SerialNumber, request.Range, request.Accuracy, request.CalibrationIntervalDays);
+
+        var departmentId = await ResolveDepartmentAsync(request.DepartmentId, cancellationToken);
+        var label = request.Label.Trim().ToUpperInvariant();
+
+        await EnsureUniqueAsync(label, request.SerialNumber.Trim(), null, cancellationToken);
+
+        var equipment = new Equipment
+        {
+            Label = label,
+            PartNumber = request.PartNumber.Trim(),
+            SerialNumber = request.SerialNumber.Trim(),
+            Range = request.Range.Trim(),
+            Accuracy = request.Accuracy.Trim(),
+            DepartmentId = departmentId,
+            CalibrationIntervalDays = request.CalibrationIntervalDays,
+            QrToken = Guid.NewGuid().ToString("N")
+        };
+
+        if (request.LastCalibratedAtUtc is not null)
+        {
+            equipment.ApplyCalibration(request.LastCalibratedAtUtc.Value, request.CalibrationIntervalDays);
+        }
+
+        _db.Equipment.Add(equipment);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return await GetAsync(equipment.Id, cancellationToken);
+    }
+
+    public async Task<EquipmentDto> UpdateAsync(int id, UpdateEquipmentRequest request, CancellationToken cancellationToken)
+    {
+        Validate(request.Label, request.PartNumber, request.SerialNumber, request.Range, request.Accuracy, request.CalibrationIntervalDays);
+
+        var equipment = await _db.Equipment.FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
+        if (equipment is null || !CanSee(equipment.DepartmentId))
+        {
+            throw new NotFoundException(MessageKeys.EquipmentNotFound, id);
+        }
+
+        var label = request.Label.Trim().ToUpperInvariant();
+        await EnsureUniqueAsync(label, request.SerialNumber.Trim(), id, cancellationToken);
+
+        equipment.Label = label;
+        equipment.PartNumber = request.PartNumber.Trim();
+        equipment.SerialNumber = request.SerialNumber.Trim();
+        equipment.Range = request.Range.Trim();
+        equipment.Accuracy = request.Accuracy.Trim();
+
+        if (equipment.CalibrationIntervalDays != request.CalibrationIntervalDays ||
+            equipment.LastCalibratedAtUtc != request.LastCalibratedAtUtc)
+        {
+            if (request.LastCalibratedAtUtc is null)
+            {
+                equipment.CalibrationIntervalDays = request.CalibrationIntervalDays;
+                equipment.NextDueAtUtc = null;
+            }
+            else
+            {
+                equipment.ApplyCalibration(request.LastCalibratedAtUtc.Value, request.CalibrationIntervalDays);
+            }
+        }
+
+        equipment.UpdatedAtUtc = DateTime.UtcNow;
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return await GetAsync(id, cancellationToken);
+    }
+
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken)
+    {
+        if (!_currentUser.IsAdmin)
+        {
+            throw new ForbiddenException(MessageKeys.EquipmentDeleteAdminOnly);
+        }
+
+        var equipment = await _db.Equipment.FirstOrDefaultAsync(e => e.Id == id, cancellationToken)
+                        ?? throw new NotFoundException(MessageKeys.EquipmentNotFound, id);
+
+        _db.Equipment.Remove(equipment);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(equipment.ImagePath))
+        {
+            await _fileStorage.DeleteAsync(equipment.ImagePath, cancellationToken);
+        }
+    }
+
+    public async Task<EquipmentDto> UploadImageAsync(int id, Stream content, string fileName, string contentType, long length, CancellationToken cancellationToken)
+    {
+        var equipment = await _db.Equipment.FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
+        if (equipment is null || !CanSee(equipment.DepartmentId))
+        {
+            throw new NotFoundException(MessageKeys.EquipmentNotFound, id);
+        }
+
+        if (length <= 0 || length > MaxImageBytes)
+        {
+            throw new ValidationException(MessageKeys.EquipmentImageSize);
+        }
+
+        if (!AllowedImageTypes.Contains(contentType?.ToLowerInvariant()))
+        {
+            throw new ValidationException(MessageKeys.EquipmentImageType);
+        }
+
+        var previous = equipment.ImagePath;
+        equipment.ImagePath = await _fileStorage.SaveAsync(content, fileName, contentType!, cancellationToken);
+        equipment.UpdatedAtUtc = DateTime.UtcNow;
+        await _db.SaveChangesAsync(cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(previous))
+        {
+            await _fileStorage.DeleteAsync(previous, cancellationToken);
+        }
+
+        return await GetAsync(id, cancellationToken);
+    }
+
+    private bool CanSee(int departmentId) =>
+        _currentUser.IsAdmin || _currentUser.DepartmentId == departmentId;
+
+    private async Task<int> ResolveDepartmentAsync(int? requestedDepartmentId, CancellationToken cancellationToken)
+    {
+        if (!_currentUser.IsAdmin)
+        {
+            // A normal user cannot file a device into another department, even by sending its id.
+            var own = _currentUser.DepartmentId
+                      ?? throw new ForbiddenException(MessageKeys.EquipmentNoDepartment);
+
+            if (requestedDepartmentId is not null && requestedDepartmentId != own)
+            {
+                throw new ForbiddenException(MessageKeys.EquipmentOtherDepartment);
+            }
+
+            return own;
+        }
+
+        if (requestedDepartmentId is null)
+        {
+            throw new ValidationException(MessageKeys.EquipmentDepartmentRequired);
+        }
+
+        var exists = await _db.Departments.AnyAsync(d => d.Id == requestedDepartmentId && d.IsActive, cancellationToken);
+        if (!exists)
+        {
+            throw new ValidationException(MessageKeys.EquipmentDepartmentMissing, requestedDepartmentId);
+        }
+
+        return requestedDepartmentId.Value;
+    }
+
+    private async Task EnsureUniqueAsync(string label, string serialNumber, int? exceptId, CancellationToken cancellationToken)
+    {
+        var labelTaken = await _db.Equipment.AnyAsync(
+            e => e.Label == label && (exceptId == null || e.Id != exceptId), cancellationToken);
+
+        if (labelTaken)
+        {
+            throw new ConflictException(MessageKeys.EquipmentLabelTaken, label);
+        }
+
+        var serialTaken = await _db.Equipment.AnyAsync(
+            e => e.SerialNumber == serialNumber && (exceptId == null || e.Id != exceptId), cancellationToken);
+
+        if (serialTaken)
+        {
+            throw new ConflictException(MessageKeys.EquipmentSerialTaken, serialNumber);
+        }
+    }
+
+    private static void Validate(string label, string partNumber, string serialNumber, string range, string accuracy, int intervalDays)
+    {
+        if (string.IsNullOrWhiteSpace(label) || string.IsNullOrWhiteSpace(serialNumber))
+        {
+            throw new ValidationException(MessageKeys.EquipmentFieldsRequired);
+        }
+
+        if (string.IsNullOrWhiteSpace(partNumber) || string.IsNullOrWhiteSpace(range) || string.IsNullOrWhiteSpace(accuracy))
+        {
+            throw new ValidationException(MessageKeys.EquipmentFieldsRequired);
+        }
+
+        if (intervalDays is < 1 or > 3650)
+        {
+            throw new ValidationException(MessageKeys.EquipmentIntervalRange);
+        }
+    }
+
+    private static EquipmentDto ToDto(Equipment e, string departmentNameAr, string departmentNameEn, DateTime now)
+    {
+        var state = e.StateAt(now);
+        int? daysUntilDue = e.NextDueAtUtc is null
+            ? null
+            : (int)Math.Ceiling((e.NextDueAtUtc.Value - now).TotalDays);
+
+        var labels = Messages.StateLabels(state);
+
+        return new EquipmentDto(
+            e.Id,
+            e.Label,
+            e.PartNumber,
+            e.SerialNumber,
+            e.Range,
+            e.Accuracy,
+            e.ImagePath,
+            e.QrToken,
+            e.DepartmentId,
+            departmentNameAr,
+            departmentNameEn,
+            e.CalibrationIntervalDays,
+            e.LastCalibratedAtUtc,
+            e.NextDueAtUtc,
+            e.IsOutOfService,
+            state.ToString(),
+            labels.Ar,
+            labels.En,
+            daysUntilDue);
+    }
+}
