@@ -1,0 +1,78 @@
+namespace Miyar.Application.Localization;
+
+/// <summary>
+/// Every message the system itself writes, as a key. A key is language-neutral; the Arabic and
+/// English text lives in <see cref="Messages"/>.
+/// </summary>
+public static class MessageKeys
+{
+    public const string AuthEmailRequired = "auth.email_required";
+    public const string AuthInvalidCredentials = "auth.invalid_credentials";
+    public const string AuthAccountDisabled = "auth.account_disabled";
+    public const string AuthNoDepartment = "auth.no_department";
+    public const string AuthPasswordTooShort = "auth.password_too_short";
+    public const string AuthCurrentPasswordWrong = "auth.current_password_wrong";
+    public const string AuthEmailInvalid = "auth.email_invalid";
+    public const string AuthEmailTaken = "auth.email_taken";
+    public const string AuthRoleInvalid = "auth.role_invalid";
+    public const string AuthDepartmentRequired = "auth.department_required";
+    public const string AuthCannotSelfDemote = "auth.cannot_self_demote";
+    public const string AuthFullNameRequired = "auth.full_name_required";
+
+    public const string DepartmentFieldsRequired = "department.fields_required";
+    public const string DepartmentCodeLength = "department.code_length";
+    public const string DepartmentCodeTaken = "department.code_taken";
+    public const string DepartmentNotFound = "department.not_found";
+    public const string DepartmentHasEquipment = "department.has_equipment";
+    public const string DepartmentHasUsers = "department.has_users";
+    public const string DepartmentInactive = "department.inactive";
+    public const string DepartmentAdminOnly = "department.admin_only";
+
+    public const string UserNotFound = "user.not_found";
+    public const string UserAdminOnly = "user.admin_only";
+
+    public const string EquipmentNotFound = "equipment.not_found";
+    public const string EquipmentFieldsRequired = "equipment.fields_required";
+    public const string EquipmentIntervalRange = "equipment.interval_range";
+    public const string EquipmentLabelTaken = "equipment.label_taken";
+    public const string EquipmentSerialTaken = "equipment.serial_taken";
+    public const string EquipmentStateInvalid = "equipment.state_invalid";
+    public const string EquipmentImageSize = "equipment.image_size";
+    public const string EquipmentImageType = "equipment.image_type";
+    public const string EquipmentDeleteAdminOnly = "equipment.delete_admin_only";
+    public const string EquipmentOtherDepartment = "equipment.other_department";
+    public const string EquipmentNoDepartment = "equipment.no_department";
+    public const string EquipmentDepartmentRequired = "equipment.department_required";
+    public const string EquipmentDepartmentMissing = "equipment.department_missing";
+
+    public const string StateInService = "state.in_service";
+    public const string StateDueSoon = "state.due_soon";
+    public const string StateOverdue = "state.overdue";
+    public const string StateOutOfService = "state.out_of_service";
+
+    public const string RoleAdmin = "role.admin";
+    public const string RoleUser = "role.user";
+
+    public const string TitleValidation = "title.validation";
+    public const string TitleUnauthorized = "title.unauthorized";
+    public const string TitleForbidden = "title.forbidden";
+    public const string TitleNotFound = "title.not_found";
+    public const string TitleConflict = "title.conflict";
+    public const string TitleServerError = "title.server_error";
+    public const string ErrorUnexpected = "error.unexpected";
+
+    public const string QrPageTitle = "qr.page_title";
+    public const string QrLabel = "qr.label";
+    public const string QrPartNumber = "qr.part_number";
+    public const string QrSerial = "qr.serial";
+    public const string QrRange = "qr.range";
+    public const string QrAccuracy = "qr.accuracy";
+    public const string QrDepartment = "qr.department";
+    public const string QrState = "qr.state";
+    public const string QrLastCalibrated = "qr.last_calibrated";
+    public const string QrNextDue = "qr.next_due";
+    public const string QrNeverCalibrated = "qr.never_calibrated";
+    public const string QrSignInNote = "qr.sign_in_note";
+    public const string QrUnknownDevice = "qr.unknown_device";
+    public const string QrNoDate = "qr.no_date";
+}

@@ -1,0 +1,67 @@
+namespace Miyar.Application.Devices;
+
+public sealed record EquipmentDto(
+    int Id,
+    string Label,
+    string PartNumber,
+    string SerialNumber,
+    string Range,
+    string Accuracy,
+    string? ImagePath,
+    string QrToken,
+    int DepartmentId,
+    string DepartmentNameAr,
+    string DepartmentNameEn,
+    int CalibrationIntervalDays,
+    DateTime? LastCalibratedAtUtc,
+    DateTime? NextDueAtUtc,
+    bool IsOutOfService,
+    string State,
+    string StateAr,
+    string StateEn,
+    int? DaysUntilDue);
+
+public sealed record CreateEquipmentRequest(
+    string Label,
+    string PartNumber,
+    string SerialNumber,
+    string Range,
+    string Accuracy,
+    int? DepartmentId,
+    int CalibrationIntervalDays,
+    DateTime? LastCalibratedAtUtc);
+
+public sealed record UpdateEquipmentRequest(
+    string Label,
+    string PartNumber,
+    string SerialNumber,
+    string Range,
+    string Accuracy,
+    int CalibrationIntervalDays,
+    DateTime? LastCalibratedAtUtc);
+
+public sealed record EquipmentQuery(
+    int? DepartmentId,
+    string? Search,
+    string? State,
+    int Page = 1,
+    int PageSize = 20);
+
+public sealed record QrPayloadDto(int EquipmentId, string Label, string QrToken, string ScanUrl);
+
+/// <summary>
+/// What the public QR page may show: the device as it is printed on the device itself, its
+/// department and its calibration dates. No accounts, no history, no internal ids.
+/// </summary>
+public sealed record PublicEquipmentCardDto(
+    string Label,
+    string PartNumber,
+    string SerialNumber,
+    string Range,
+    string Accuracy,
+    string DepartmentNameAr,
+    string DepartmentNameEn,
+    string StateAr,
+    string StateEn,
+    DateTime? LastCalibratedAtUtc,
+    DateTime? NextDueAtUtc);

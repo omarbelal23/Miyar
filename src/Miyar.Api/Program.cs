@@ -1,0 +1,220 @@
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
+using Scalar.AspNetCore;
+using Miyar.Api.Middleware;
+using Miyar.Api.Pages;
+using Miyar.Api.Services;
+using Miyar.Application.Abstractions;
+using Miyar.Application.Auth;
+using Miyar.Application.Departments;
+using Miyar.Application.Devices;
+using Miyar.Application.Localization;
+using Miyar.Application.Users;
+using Miyar.Infrastructure.Identity;
+using Miyar.Infrastructure.Links;
+using Miyar.Infrastructure.Persistence;
+using Miyar.Infrastructure.Qr;
+using Miyar.Infrastructure.Storage;
+
+var builder = WebApplication.CreateBuilder(args);
+var configuration = builder.Configuration;
+
+// ---------- Layers ----------
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<DepartmentService>();
+builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<EquipmentService>();
+
+builder.Services.AddScoped<IPasswordHasher, PasswordHasherAdapter>();
+builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+builder.Services.AddSingleton<IQrCodeService, QrCodeService>();
+builder.Services.AddSingleton<IAppLinkBuilder, AppLinkBuilder>();
+builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();
+builder.Services.AddScoped<DbSeeder>();
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, CurrentUserService>();
+builder.Services.AddScoped<ILanguageContext, LanguageContext>();
+
+// ---------- Database ----------
+// One context, two providers. SQLite runs locally with no server to install;
+// SQL Server is the production target and is selected by configuration only.
+var provider = configuration["Database:Provider"] ?? "Sqlite";
+
+builder.Services.AddDbContext<MiyarDbContext>(options =>
+{
+    if (provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
+    {
+        options.UseSqlServer(configuration.GetConnectionString("SqlServer"));
+    }
+    else
+    {
+        options.UseSqlite(configuration.GetConnectionString("Sqlite"));
+    }
+});
+
+builder.Services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<MiyarDbContext>());
+
+// ---------- Authentication ----------
+var jwtSection = configuration.GetSection(JwtOptions.SectionName);
+builder.Services.Configure<JwtOptions>(jwtSection);
+
+var jwt = jwtSection.Get<JwtOptions>() ?? new JwtOptions();
+if (string.IsNullOrWhiteSpace(jwt.Key) || jwt.Key.Length < 32)
+{
+    throw new InvalidOperationException(
+        "Jwt:Key is missing or shorter than 32 characters. Set it in appsettings.Development.json or as an environment variable.");
+}
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer();
+
+// The validation parameters are built from IOptions, not from the key read above, so there is
+// exactly one source of truth for the signing key: whatever the final configuration says.
+// It also lets a test host override the key and still get tokens that validate.
+builder.Services
+    .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtOptions>>((options, jwtOptions) =>
+    {
+        var settings = jwtOptions.Value;
+
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = settings.Issuer,
+            ValidAudience = settings.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings.Key)),
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+    });
+
+builder.Services.AddAuthorization();
+
+// ---------- Web ----------
+builder.Services.Configure<FileStorageOptions>(configuration.GetSection(FileStorageOptions.SectionName));
+
+builder.Services
+    .AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        // Arabic text is returned as Arabic, not escaped as \u0645... sequences.
+        options.JsonSerializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
+    });
+
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer((document, context, cancellationToken) =>
+    {
+        document.Info.Title = "Miyar API";
+        document.Info.Version = "v1";
+        document.Info.Description = "Calibration management for a government device-maintenance department.";
+
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+        document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            In = ParameterLocation.Header,
+            Description = "Paste the access token returned by /api/auth/login."
+        };
+
+        return Task.CompletedTask;
+    });
+});
+
+var app = builder.Build();
+
+// ---------- Pipeline ----------
+// The order below is not cosmetic; each middleware depends on the ones around it.
+// 1. CorrelationId      outermost, so every response carries the id, and the exception handler
+//                       below can put the id back after it clears a failed response.
+// 2. RequestLogging     outside the exception handler, so it logs the status the handler finally
+//                       wrote (404, 409, ...) instead of the exception itself. It still reads the
+//                       user id, because authentication has filled HttpContext.User by the time
+//                       the request comes back out through it.
+// 3. ExceptionHandling  inside both, so it can turn an exception into a problem response while
+//                       still being logged and still carrying the correlation id.
+// 4. Authentication     fills HttpContext.User before anything that reads it runs.
+// 5. Authorization      decides, then the controllers run.
+app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseMiddleware<RequestLoggingMiddleware>();
+app.UseMiddleware<ExceptionHandlingMiddleware>();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference();
+}
+
+app.UseStaticFiles();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+
+app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "miyar-api", utc = DateTime.UtcNow }))
+   .AllowAnonymous();
+
+// The page a phone opens when it scans a device QR code. It is public on purpose: the code is
+// printed on the device, and the page shows only what is written on the device plus its state.
+app.MapGet("/equipment/{qrToken}", async (
+        string qrToken,
+        string? lang,
+        EquipmentService equipment,
+        ILanguageContext language,
+        CancellationToken cancellationToken) =>
+    {
+        var chosen = lang?.Trim().ToLowerInvariant() switch
+        {
+            "ar" => Language.Ar,
+            "en" => Language.En,
+            _ => language.Current
+        };
+
+        try
+        {
+            var card = await equipment.GetPublicCardAsync(qrToken, cancellationToken);
+            return Results.Content(EquipmentCardPage.Render(card, chosen), "text/html; charset=utf-8");
+        }
+        catch (Miyar.Domain.Common.NotFoundException)
+        {
+            return Results.Content(
+                EquipmentCardPage.RenderNotFound(qrToken, chosen),
+                "text/html; charset=utf-8",
+                statusCode: StatusCodes.Status404NotFound);
+        }
+    })
+   .AllowAnonymous();
+
+// ---------- Migrate and seed on startup ----------
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<MiyarDbContext>();
+
+    if (configuration.GetValue("Database:MigrateOnStartup", true))
+    {
+        await db.Database.MigrateAsync();
+    }
+
+    if (configuration.GetValue("Database:SeedOnStartup", true))
+    {
+        await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
+    }
+}
+
+app.Run();
+
+/// <summary>Exposed so the integration tests can boot the real pipeline.</summary>
+public partial class Program;

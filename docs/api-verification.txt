@@ -1,0 +1,153 @@
+Miyar API verification log
+Generated: 2026-12-17 21:21 UTC
+Target: .NET 10 (net10.0), EF Core 10.0.16
+How: local run of the built API on http://127.0.0.1:5080 with a fresh SQLite database (migrated + seeded on startup).
+
+
+### 1. health
+{"status":"ok","service":"miyar-api","utc":"2026-12-17T21:21:22.4642143Z"}
+
+### 2. login admin
+{"userId":1,"fullName":"System Administrator","role":"Admin","departmentId":null}
+
+### 3. login wrong password
+HTTP 401 {"status":401,"title":"غير مصرح","detail":"البريد الإلكتروني أو كلمة المرور غير صحيحة.","language":"ar","correlationId":"6bd8d62235ff4f6694ddf9807f7a2f8f"}
+
+### 4. /api/auth/me (admin)
+{"userId":1,"fullName":"System Administrator","email":"admin@miyar.local","role":"Admin","roleAr":"مسؤول","roleEn":"Admin","departmentId":null,"departmentNameAr":null,"departmentNameEn":null}
+
+### 5. departments as admin
+{"id":1,"code":"ELEC","nameEn":"Electrical Lab","equipmentCount":2,"userCount":1}
+{"id":2,"code":"PRES","nameEn":"Pressure Lab","equipmentCount":2,"userCount":1}
+{"id":3,"code":"TORQ","nameEn":"Torque Lab","equipmentCount":2,"userCount":1}
+
+### 6. login el.tech (Electrical)
+{"userId":2,"fullName":"Ahmed Samir","role":"User","departmentId":1,"departmentNameEn":"Electrical Lab"}
+
+### 7. departments as el.tech (scoped)
+{"id":1,"code":"ELEC","nameEn":"Electrical Lab"}
+
+### 8. equipment as el.tech (scoped to ELEC)
+{"totalCount":2,"items":[{"id":1,"label":"ELEC-0001","departmentId":1,"state":"InService","daysUntilDue":338},{"id":2,"label":"ELEC-0002","departmentId":1,"state":"Overdue","daysUntilDue":-50}]}
+
+### 9. equipment as admin (all departments)
+{"totalCount":6,"byDepartment":[{"dept":"Electrical Lab","n":2},{"dept":"Pressure Lab","n":2},{"dept":"Torque Lab","n":2}]}
+
+### 10. admin reads a Pressure device, el.tech tries the same id
+{"id":3,"label":"PRES-0001","departmentNameEn":"Pressure Lab","state":"InService"}
+el.tech -> HTTP 404 {"status":404,"title":"غير موجود","detail":"الجهاز «3» غير موجود.","language":"ar","correlationId":"1e5e1075efbc415e8464853cae2af922"}
+
+### 11. filter by state=Overdue and state=OutOfService (admin)
+{"totalCount":1,"labels":["ELEC-0002"]}
+{"totalCount":1,"labels":["TORQ-0001"]}
+{"totalCount":1,"labels":["PRES-0002"]}
+
+### 12. search by serial
+{"totalCount":1,"labels":["ELEC-0001"]}
+
+### 13. el.tech tries to file a device into another department
+HTTP 403 {"status":403,"title":"ممنوع","detail":"تقدر تضيف أجهزة لقسمك بس.","language":"ar","correlationId":"198256fef401486dac241625af9b9058"}
+
+### 14. el.tech creates a device in their own department
+{"id":7,"label":"ELEC-0101","departmentId":1,"state":"InService","nextDueAtUtc":"2027-12-01T00:00:00","qrToken":"bebef8928ddc467c96bf6b8c43bfc5f3"}
+
+### 15. duplicate label rejected
+HTTP 409 {"status":409,"title":"تعارض","detail":"فيه جهاز تاني بالليبل «ELEC-0101».","language":"ar","correlationId":"8cbbb262d7984d2e94d72ccc0d14432e"}
+
+### 16. QR payload and PNG
+{"equipmentId":7,"label":"ELEC-0101","qrToken":"bebef8928ddc467c96bf6b8c43bfc5f3","scanUrl":"http://localhost:5080/equipment/bebef8928ddc467c96bf6b8c43bfc5f3"}
+png bytes: 915 type: image/png
+
+### 17. scanning the QR resolves the device
+{"id":7,"label":"ELEC-0101","serialNumber":"SN-8800112","departmentNameEn":"Electrical Lab"}
+
+### 18. a Pressure tech scanning the same token gets 404
+HTTP 404 {"status":404,"title":"غير موجود","detail":"الجهاز «bebef8928ddc467c96bf6b8c43bfc5f3» غير موجود.","language":"ar","correlationId":"300c135615334c6495f8550dba1941dc"}
+
+### 19. admin creates a user
+{"id":5,"email":"nour.hany@miyar.local","role":"User","roleAr":"مستخدم","departmentNameEn":"Electrical Lab","isActive":true}
+
+### 20. duplicate email rejected
+HTTP 409 {"status":409,"title":"تعارض","detail":"البريد الإلكتروني «nour.hany@miyar.local» مستخدم بالفعل.","language":"ar","correlationId":"4d29dd914b3949b28234ef2aeb7d6bf1"}
+
+### 21. user without a department is rejected
+HTTP 400 {"status":400,"title":"بيانات غير صحيحة","detail":"لازم تحدد قسم للمستخدم.","language":"ar","correlationId":"cb48dbb1ea9b4905add221a4ea196b97"}
+
+### 22. el.tech tries to create a department
+HTTP 403 
+
+### 23. no token at all
+HTTP 401 
+
+### 24. image upload + static file
+{"id":7,"label":"ELEC-0101","imagePath":"/uploads/equipment/bcb0822938c7465c8672b673ef26d785.png"}
+static file /uploads/equipment/bcb0822938c7465c8672b673ef26d785.png -> HTTP 200 image/png
+
+### 25. admin disables a department that still has equipment
+HTTP 409 {"status":409,"title":"تعارض","detail":"القسم ده لسه فيه أجهزة. انقل الأجهزة أو شيلها الأول.","language":"ar","correlationId":"35e33e4de81a42daa00e6063b503f7ae"}
+
+### 26. users list, admin only
+{"totalCount":5,"users":[{"email":"ahmed.samir@miyar.local","role":"User","departmentNameEn":"Electrical Lab","isActive":true},{"email":"hassan.fouad@miyar.local","role":"User","departmentNameEn":"Torque Lab","isActive":true},{"email":"mona.adel@miyar.local","role":"User","departmentNameEn":"Pressure Lab","isActive":true},{"email":"nour.hany@miyar.local","role":"User","departmentNameEn":"Electrical Lab","isActive":true},{"email":"admin@miyar.local","role":"Admin","departmentNameEn":null,"isActive":true}]}
+el.tech -> HTTP 403 
+
+### 27. change own password, then login with it
+change -> HTTP 204
+login with new password -> HTTP 200
+login with old password -> HTTP 401
+
+### 28. disabled account cannot log in
+admin disables user 2 -> HTTP 200
+login -> HTTP 403 {"status":403,"title":"ممنوع","detail":"هذا الحساب موقوف. كلّم مسؤول النظام.","language":"ar","correlationId":"101bf8ade56a434384cceb464c289e08"}
+
+### 29. OpenAPI document and Scalar UI
+openapi document -> HTTP 200
+paths: 16 | title: Miyar API | version: v1
+security scheme: ['Bearer']
+scalar ui -> HTTP 200
+
+### 30. correlation id: generated, echoed, and present on an error response
+X-Correlation-ID: f327bef364494537ad8e1c73048e69e6
+X-Correlation-ID: gateway-request-42
+HTTP/1.1 401 Unauthorized
+X-Correlation-ID: cb743692f0af4ddb88a439f38997330e
+HTTP/1.1 404 Not Found
+X-Correlation-ID: 5f79d91fa0ef4de7af5507846a72dedf
+
+### 31. one log line per request, with the same id in the scope
+23:21:23 info: Miyar.Api.Middleware.RequestLoggingMiddleware[0] => SpanId:d733586604538d70, TraceId:cd1bc5c416a5952b883a5bf39b46d892, ParentId:0000000000000000 => ConnectionId:0HNQSGEPGBK39 => RequestPath:/api/auth/login RequestId:0HNQSGEPGBK39:00000001 => CorrelationId:1d0082b0f25b473fb70df48ce5497d3c POST /api/auth/login -> 200 in 40 ms | user anonymous
+23:21:23 info: Miyar.Api.Middleware.RequestLoggingMiddleware[0] => SpanId:226936997cf05b45, TraceId:7a195ffe0c667ad7cea0fd2493b57045, ParentId:0000000000000000 => ConnectionId:0HNQSGEPGBK3A => RequestPath:/api/auth/login RequestId:0HNQSGEPGBK3A:00000001 => CorrelationId:03d956745b7648388d47cad752661c8d POST /api/auth/login -> 401 in 40 ms | user anonymous
+23:21:23 info: Miyar.Api.Middleware.RequestLoggingMiddleware[0] => SpanId:c02874565b464da1, TraceId:733d5d5952fac78930ac6530d58b7eb9, ParentId:0000000000000000 => ConnectionId:0HNQSGEPGBK3C => RequestPath:/api/auth/login RequestId:0HNQSGEPGBK3C:00000001 => CorrelationId:101bf8ade56a434384cceb464c289e08 POST /api/auth/login -> 403 in 39 ms | user anonymous
+23:21:24 info: Miyar.Api.Middleware.RequestLoggingMiddleware[0] => SpanId:9529129d043888c4, TraceId:13a06496812592bebd00624051f51279, ParentId:0000000000000000 => ConnectionId:0HNQSGEPGBK3F => RequestPath:/health RequestId:0HNQSGEPGBK3F:00000001 => CorrelationId:f327bef364494537ad8e1c73048e69e6 GET /health -> 200 in 0 ms | user anonymous
+23:21:24 info: Miyar.Api.Middleware.RequestLoggingMiddleware[0] => SpanId:7295073eb0cc80cf, TraceId:09a9aeba25da60a2ef387d2547b3fa53, ParentId:0000000000000000 => ConnectionId:0HNQSGEPGBK3G => RequestPath:/health RequestId:0HNQSGEPGBK3G:00000001 => CorrelationId:gateway-request-42 GET /health -> 200 in 0 ms | user anonymous
+23:21:24 info: Miyar.Api.Middleware.RequestLoggingMiddleware[0] => SpanId:89af1a83b9728794, TraceId:8830cd8f2e84bfb1558934348be138ef, ParentId:0000000000000000 => ConnectionId:0HNQSGEPGBK3H => RequestPath:/api/equipment RequestId:0HNQSGEPGBK3H:00000001 => CorrelationId:cb743692f0af4ddb88a439f38997330e GET /api/equipment -> 401 in 0 ms | user anonymous
+
+### 32. error messages follow Accept-Language: Arabic by default, English when asked
+{"status":401,"title":"غير مصرح","detail":"البريد الإلكتروني أو كلمة المرور غير صحيحة.","language":"ar","correlationId":"9a7ee9c43f5943e6b8719e583db52f7c"}
+{"status":401,"title":"Unauthorized","detail":"Invalid email or password.","language":"en","correlationId":"6a8d67d534264f8da8b152af8f4568f4"}
+
+### 33. the QR page a phone opens, in both languages
+dir="rtl"
+بطاقة الجهاز
+قيد التشغيل
+معمل الكهرباء
+Device card
+Electrical Lab
+In service
+dir="ltr"
+unknown token -> HTTP 404
+
+### 34. the email is the identity; the display name cannot sign in
+admin re-enables the account -> HTTP 200
+login with a display name -> HTTP 401
+login with the email -> HTTP 200
+
+### 35. both languages in one payload
+{"label":"ELEC-0001","state":"InService","stateAr":"قيد التشغيل","stateEn":"In service","departmentNameAr":"معمل الكهرباء","departmentNameEn":"Electrical Lab"}
+{"label":"ELEC-0002","state":"Overdue","stateAr":"متأخر عن المعايرة","stateEn":"Overdue","departmentNameAr":"معمل الكهرباء","departmentNameEn":"Electrical Lab"}
+
+=== server log tail ===
+23:21:24 info: Miyar.Api.Middleware.RequestLoggingMiddleware[0] => SpanId:b05cef00f4d4ed8c, TraceId:89592cab01115a58fcfe3c1a77b5bfb4, ParentId:0000000000000000 => ConnectionId:0HNQSGEPGBK3Q => RequestPath:/api/auth/login RequestId:0HNQSGEPGBK3Q:00000001 => CorrelationId:60ff294bc2c34747a89ca8bfa7c52889 POST /api/auth/login -> 200 in 39 ms | user anonymous
+23:21:24 info: Microsoft.EntityFrameworkCore.Database.Command[20101] => SpanId:2a9ac974fe3cac63, TraceId:3ac030218b953b9e342433ef72d506ea, ParentId:0000000000000000 => ConnectionId:0HNQSGEPGBK3R => RequestPath:/api/equipment RequestId:0HNQSGEPGBK3R:00000001 => CorrelationId:e465bbfd0fe44ff78bee026aa1bad6a3 => Miyar.Api.Controllers.EquipmentController.GetAll (Miyar.Api) Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30'] SELECT COUNT(*) FROM "Equipment" AS "e"
+23:21:24 info: Microsoft.EntityFrameworkCore.Database.Command[20101] => SpanId:2a9ac974fe3cac63, TraceId:3ac030218b953b9e342433ef72d506ea, ParentId:0000000000000000 => ConnectionId:0HNQSGEPGBK3R => RequestPath:/api/equipment RequestId:0HNQSGEPGBK3R:00000001 => CorrelationId:e465bbfd0fe44ff78bee026aa1bad6a3 => Miyar.Api.Controllers.EquipmentController.GetAll (Miyar.Api) Executed DbCommand (0ms) [Parameters=[@p1='?' (DbType = Int32), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30'] SELECT "e"."Id", "e"."Accuracy", "e"."CalibrationIntervalDays", "e"."CreatedAtUtc", "e"."DepartmentId", "e"."ImagePath", "e"."IsOutOfService", "e"."Label", "e"."LastCalibratedAtUtc", "e"."NextDueAtUtc", "e"."PartNumber", "e"."QrToken", "e"."Range", "e"."SerialNumber", "e"."UpdatedAtUtc", "d"."NameAr" AS "DepartmentNameAr", "d"."NameEn" AS "DepartmentNameEn" FROM "Equipment" AS "e" INNER JOIN "Departments" AS "d" ON "e"."DepartmentId" = "d"."Id" ORDER BY "d"."Code", "e"."Label" LIMIT @p1 OFFSET @p
+23:21:24 info: Miyar.Api.Middleware.RequestLoggingMiddleware[0] => SpanId:2a9ac974fe3cac63, TraceId:3ac030218b953b9e342433ef72d506ea, ParentId:0000000000000000 => ConnectionId:0HNQSGEPGBK3R => RequestPath:/api/equipment RequestId:0HNQSGEPGBK3R:00000001 => CorrelationId:e465bbfd0fe44ff78bee026aa1bad6a3 GET /api/equipment -> 200 in 6 ms | user 1
+23:21:24 info: Microsoft.Hosting.Lifetime[0] Application is shutting down...

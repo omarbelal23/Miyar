@@ -1,0 +1,29 @@
+namespace Miyar.Application.Auth;
+
+public sealed record LoginRequest(string Email, string Password);
+
+public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+
+public sealed record LoginResponse(
+    string AccessToken,
+    DateTime ExpiresAtUtc,
+    int UserId,
+    string FullName,
+    string Email,
+    string Role,
+    string RoleAr,
+    string RoleEn,
+    int? DepartmentId,
+    string? DepartmentNameAr,
+    string? DepartmentNameEn);
+
+public sealed record MeResponse(
+    int UserId,
+    string FullName,
+    string Email,
+    string Role,
+    string RoleAr,
+    string RoleEn,
+    int? DepartmentId,
+    string? DepartmentNameAr,
+    string? DepartmentNameEn);
