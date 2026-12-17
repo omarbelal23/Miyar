@@ -1,0 +1,85 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore Miyar.sln
+
+      - name: Build (Release)
+        run: dotnet build Miyar.sln --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test Miyar.sln --configuration Release --no-build --logger "trx;LogFileName=test-results.trx"
+
+      - name: Keep the test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: '**/test-results.trx'
+
+  deploy:
+    name: Deploy to MonsterASP.NET
+    needs: build-and-test
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    environment: production
+
+    steps:
+      - name: Are the deployment secrets configured?
+        id: check
+        shell: bash
+        run: |
+          if [ -n "${{ secrets.WEBSITE_NAME }}" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "No WEBSITE_NAME secret: skipping the Web Deploy step."
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.configured == 'true'
+
+      - name: Setup .NET 10
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        if: steps.check.outputs.configured == 'true'
+        run: dotnet restore Miyar.sln
+
+      - name: Publish for Windows hosting
+        if: steps.check.outputs.configured == 'true'
+        run: dotnet publish src/Miyar.Api/Miyar.Api.csproj --configuration Release --output ./publish --runtime win-x86 --self-contained false
+
+      - name: Deploy through Web Deploy
+        if: steps.check.outputs.configured == 'true'
+        uses: rasmusbuchholdt/simply-web-deploy@2.1.0
+        with:
+          website-name: ${{ secrets.WEBSITE_NAME }}
+          server-computer-name: ${{ secrets.SERVER_COMPUTER_NAME }}
+          server-username: ${{ secrets.SERVER_USERNAME }}
+          server-password: ${{ secrets.SERVER_PASSWORD }}
