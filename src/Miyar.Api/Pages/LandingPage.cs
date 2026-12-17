@@ -108,6 +108,11 @@ public static class LandingPage
 
     <h2>{{T("الروابط", "Where to go")}}</h2>
     <div class="links">
+      <a class="card" href="/app/">
+        <span class="card-title">{{T("افتح التطبيق", "Open the app")}}</span>
+        <span class="card-text">{{T("واجهة الاستخدام الكاملة: تسجيل الدخول، الأقسام، الأجهزة، والمعايرة القادمة.", "The full interface: sign in, departments, devices and what is due for calibration.")}}</span>
+        <span class="card-go">{{T("افتح التطبيق", "Open the app")}} →</span>
+      </a>
       <a class="card" href="/scalar/v1">
         <span class="card-title">{{T("توثيق الـ API", "API documentation")}}</span>
         <span class="card-text">{{T("كل المسارات، مع إمكانية إرسال أي طلب من المتصفح بعد تسجيل الدخول.", "Every route, with a built-in client to send any request after signing in.")}}</span>
