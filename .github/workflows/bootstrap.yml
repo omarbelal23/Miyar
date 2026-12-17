@@ -5,7 +5,6 @@ on:
 
 permissions:
   contents: write
-  workflows: write
 
 jobs:
   unpack:
@@ -14,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Unpack the source archive
         run: |
-          unzip -o Miyar-Backend-Chunk1.zip -d .
+          unzip -o Miyar-Backend-Chunk1.zip -d . -x '.github/*'
           rm Miyar-Backend-Chunk1.zip
       - name: Commit the source
         run: |
