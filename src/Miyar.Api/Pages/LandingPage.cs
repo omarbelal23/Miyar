@@ -1,0 +1,139 @@
+using System.Net;
+using Miyar.Application.Localization;
+
+namespace Miyar.Api.Pages;
+
+/// <summary>
+/// The page at "/". It exists because an API root that returns 404 reads like a broken deployment,
+/// and because the product has to introduce itself in Arabic first.
+/// It is server-rendered HTML with no JavaScript and no frontend build.
+/// </summary>
+public static class LandingPage
+{
+    public static string Render(Language language, string? sampleQrToken)
+    {
+        var isArabic = language == Language.Ar;
+        var dir = isArabic ? "rtl" : "ltr";
+        var culture = isArabic ? "ar" : "en";
+        var otherLanguage = isArabic ? "en" : "ar";
+
+        string T(string ar, string en) => isArabic ? ar : en;
+
+        var sampleLink = sampleQrToken is null
+            ? string.Empty
+            : $"""
+                  <a class="card" href="/equipment/{WebUtility.HtmlEncode(sampleQrToken)}">
+                    <span class="card-title">{T("بطاقة جهاز بالـ QR", "A device QR page")}</span>
+                    <span class="card-text">{T("الصفحة التي يفتحها الموبايل عند مسح كود الجهاز، بالعربي والإنجليزي.", "What a phone opens when it scans a device code, in both languages.")}</span>
+                    <span class="card-go">{T("افتح البطاقة", "Open the card")} →</span>
+                  </a>
+            """;
+
+        return $$"""
+<!DOCTYPE html>
+<html lang="{{culture}}" dir="{{dir}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>معيار · Miyar</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0;
+    font-family: "Segoe UI", "Noto Naskh Arabic", Tahoma, system-ui, sans-serif;
+    background: #f4f6f8; color: #16232e; line-height: 1.65;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 32px 20px 56px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 28px; }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand .ar { font-size: 26px; font-weight: 700; color: #0b6b5b; letter-spacing: .01em; }
+  .brand .en { font-size: 14px; color: #5b6b7a; letter-spacing: .18em; text-transform: uppercase; }
+  header a.lang { font-size: 13px; color: #5b6b7a; text-decoration: none; border: 1px solid #d7dee5; padding: 6px 12px; border-radius: 999px; }
+  .hero { background: #fff; border-radius: 18px; padding: 34px 30px; box-shadow: 0 1px 2px rgba(16,32,48,.06), 0 10px 30px rgba(16,32,48,.07); }
+  .hero h1 { margin: 0 0 10px; font-size: 30px; line-height: 1.35; letter-spacing: .01em; }
+  .hero p { margin: 0; color: #46586a; font-size: 17px; max-width: 62ch; }
+  .tag { display: inline-block; margin-bottom: 14px; padding: 4px 12px; border-radius: 999px; background: #e3f5ec; color: #0b6b5b; font-size: 13px; font-weight: 600; }
+  h2 { font-size: 15px; letter-spacing: .04em; text-transform: uppercase; color: #5b6b7a; margin: 34px 0 12px; }
+  .creds { display: flex; flex-wrap: wrap; gap: 12px; }
+  .cred { flex: 1 1 240px; background: #fff; border: 1px solid #e6ebf0; border-radius: 12px; padding: 14px 16px; }
+  .cred span { display: block; font-size: 12px; color: #6b7b8a; letter-spacing: .03em; }
+  .cred code { font-size: 16px; font-family: ui-monospace, "Cascadia Code", Menlo, monospace; }
+  .note { margin-top: 10px; font-size: 13px; color: #6b7b8a; }
+  .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  a.card { display: block; background: #fff; border: 1px solid #e6ebf0; border-radius: 12px; padding: 16px 18px; text-decoration: none; color: inherit; transition: border-color .15s ease, transform .15s ease; }
+  a.card:hover { border-color: #0b6b5b; transform: translateY(-1px); }
+  .card-title { display: block; font-weight: 600; margin-bottom: 4px; }
+  .card-text { display: block; font-size: 14px; color: #5b6b7a; }
+  .card-go { display: block; margin-top: 10px; font-size: 13px; color: #0b6b5b; }
+  footer { margin-top: 36px; font-size: 13px; color: #6b7b8a; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <span class="ar">معيار</span>
+        <span class="en">Miyar</span>
+      </div>
+      <a class="lang" href="?lang={{otherLanguage}}">{{T("English", "العربية")}}</a>
+    </header>
+
+    <section class="hero">
+      <span class="tag">{{T("الواجهة البرمجية · الإصدار الأول", "Backend API · first release")}}</span>
+      <h1>{{T("نظام معايرة أجهزة لجهة صيانة حكومية", "Calibration management for a government device-maintenance department")}}</h1>
+      <p>
+        {{T(
+          "يسجّل معايرة كل جهاز، ويحسب الميعاد القادم تلقائياً، ويُظهر ما تأخر عن المعايرة، ويمنع كل قسم من رؤية أجهزة غيره، ويطبع كود QR على الجهاز يفتح بطاقته على الموبايل.",
+          "It records each device's calibration, calculates the next due date, shows what is overdue, keeps every department to its own devices, and prints a QR code on each device that opens its card on a phone.")}}
+      </p>
+    </section>
+
+    <h2>{{T("حساب تجريبي", "Demo account")}}</h2>
+    <div class="creds">
+      <div class="cred">
+        <span>{{T("البريد الإلكتروني", "Email")}}</span>
+        <code>admin@miyar.local</code>
+      </div>
+      <div class="cred">
+        <span>{{T("كلمة المرور", "Password")}}</span>
+        <code>Admin@12345</code>
+      </div>
+    </div>
+    <p class="note">
+      {{T(
+        "بيانات تجريبية: ثلاثة معامل، ستة أجهزة، وحساب لكل معمل (كلمة المرور User@12345). للتجربة من سطر أوامر: POST /api/auth/login.",
+        "Seed data: three labs, six devices, and one account per lab (password User@12345). To try it from a terminal: POST /api/auth/login.")}}
+    </p>
+
+    <h2>{{T("الروابط", "Where to go")}}</h2>
+    <div class="links">
+      <a class="card" href="/scalar/v1">
+        <span class="card-title">{{T("توثيق الـ API", "API documentation")}}</span>
+        <span class="card-text">{{T("كل المسارات، مع إمكانية إرسال أي طلب من المتصفح بعد تسجيل الدخول.", "Every route, with a built-in client to send any request after signing in.")}}</span>
+        <span class="card-go">{{T("افتح التوثيق", "Open the docs")}} →</span>
+      </a>
+      <a class="card" href="/openapi/v1.json">
+        <span class="card-title">{{T("وصف OpenAPI", "OpenAPI document")}}</span>
+        <span class="card-text">{{T("الملف الذي يقرأه أي عميل أو أداة لتوليد كود العميل.", "The document any client or code generator reads.")}}</span>
+        <span class="card-go">/openapi/v1.json →</span>
+      </a>
+      <a class="card" href="/health">
+        <span class="card-title">{{T("حالة الخدمة", "Service health")}}</span>
+        <span class="card-text">{{T("فحص سريع أن الخدمة تعمل.", "A quick check that the service is up.")}}</span>
+        <span class="card-go">/health →</span>
+      </a>
+{{sampleLink}}
+    </div>
+
+    <footer>
+      {{T(
+        "الواجهة (React) في المرحلة القادمة. هذه النسخة هي الـ API الكامل: الأقسام، المستخدمون، الأجهزة، والمعايرة القادمة.",
+        "The React frontend is the next phase. This release is the API itself: departments, users, devices and calibration due dates.")}}
+    </footer>
+  </div>
+</body>
+</html>
+""";
+    }
+}
