@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Scalar.AspNetCore;
@@ -69,17 +70,26 @@ if (string.IsNullOrWhiteSpace(jwt.Key) || jwt.Key.Length < 32)
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
+    .AddJwtBearer();
+
+// The validation parameters are built from IOptions, not from the key read above, so there is
+// exactly one source of truth for the signing key: whatever the final configuration says.
+// It also lets a test host override the key and still get tokens that validate.
+builder.Services
+    .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtOptions>>((options, jwtOptions) =>
     {
+        var settings = jwtOptions.Value;
+
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            ValidIssuer = jwt.Issuer,
-            ValidAudience = jwt.Audience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
+            ValidIssuer = settings.Issuer,
+            ValidAudience = settings.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings.Key)),
             ClockSkew = TimeSpan.FromSeconds(30)
         };
     });
@@ -122,6 +132,19 @@ builder.Services.AddOpenApi(options =>
 var app = builder.Build();
 
 // ---------- Pipeline ----------
+// The order below is not cosmetic; each middleware depends on the ones around it.
+// 1. CorrelationId      outermost, so every response carries the id, and the exception handler
+//                       below can put the id back after it clears a failed response.
+// 2. RequestLogging     outside the exception handler, so it logs the status the handler finally
+//                       wrote (404, 409, ...) instead of the exception itself. It still reads the
+//                       user id, because authentication has filled HttpContext.User by the time
+//                       the request comes back out through it.
+// 3. ExceptionHandling  inside both, so it can turn an exception into a problem response while
+//                       still being logged and still carrying the correlation id.
+// 4. Authentication     fills HttpContext.User before anything that reads it runs.
+// 5. Authorization      decides, then the controllers run.
+app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())

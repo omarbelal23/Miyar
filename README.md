@@ -70,6 +70,10 @@ curl -s http://localhost:5080/api/equipment -H "Authorization: Bearer $TOKEN" | 
 `state` accepts `InService`, `DueSoon`, `Overdue`, `OutOfService`. "Due soon" means due within
 30 days. The state is calculated from `NextDueAtUtc` and `IsOutOfService` at read time.
 
+Every response carries an `X-Correlation-ID` header. Send one and it is kept; send none and the
+API generates one. The same id appears on every log line for that request, so a failed request can
+be traced from the client's error message to the server log.
+
 ## Structure
 
 ```
@@ -79,7 +83,7 @@ src/
   Miyar.Infrastructure/  EF Core, JWT, hashing, QR, file storage; depends on Application
   Miyar.Api/             controllers, auth pipeline, DI; depends on Application + Infrastructure
 tests/
-  Miyar.Tests/           19 tests against a real SQLite database
+  Miyar.Tests/           24 tests: rules, scoping, and the real HTTP pipeline
 docs/
   WALKTHROUGH.md         the code read in order, file by file
   DEPLOYMENT.md          MonsterASP.NET deployment and CI/CD

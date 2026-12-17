@@ -1,11 +1,11 @@
 Miyar API verification log
-Generated: 2026-12-17 21:04 UTC
+Generated: 2026-12-17 21:16 UTC
 Target: .NET 10 (net10.0), EF Core 10.0.16
 How: local run of the built API on http://127.0.0.1:5080 with a fresh SQLite database (migrated + seeded on startup).
 
 
 ### 1. health
-{"status":"ok","service":"miyar-api","utc":"2026-12-17T21:04:25.8098308Z"}
+{"status":"ok","service":"miyar-api","utc":"2026-12-17T21:16:07.4758517Z"}
 
 ### 2. login admin
 {"userId":1,"fullName":"System Administrator","role":"Admin","departmentId":null}
@@ -49,20 +49,20 @@ el.tech -> HTTP 404 {"status":404,"title":"Not found","detail":"Equipment with i
 HTTP 403 {"status":403,"title":"Forbidden","detail":"You can only add equipment to your own department."}
 
 ### 14. el.tech creates a device in their own department
-{"id":7,"label":"ELEC-0101","departmentId":1,"state":"InService","nextDueAtUtc":"2027-12-01T00:00:00","qrToken":"afe1de9bfa39404f9c8b51400715c9f4"}
+{"id":7,"label":"ELEC-0101","departmentId":1,"state":"InService","nextDueAtUtc":"2027-12-01T00:00:00","qrToken":"84bbea11cbec42cc916d310d6d261e9e"}
 
 ### 15. duplicate label rejected
 HTTP 409 {"status":409,"title":"Conflict","detail":"Equipment with label \u0027ELEC-0101\u0027 already exists."}
 
 ### 16. QR payload and PNG
-{"equipmentId":7,"label":"ELEC-0101","qrToken":"afe1de9bfa39404f9c8b51400715c9f4","scanUrl":"http://localhost:5080/equipment/afe1de9bfa39404f9c8b51400715c9f4"}
-png bytes: 911 type: image/png
+{"equipmentId":7,"label":"ELEC-0101","qrToken":"84bbea11cbec42cc916d310d6d261e9e","scanUrl":"http://localhost:5080/equipment/84bbea11cbec42cc916d310d6d261e9e"}
+png bytes: 899 type: image/png
 
 ### 17. scanning the QR resolves the device
 {"id":7,"label":"ELEC-0101","serialNumber":"SN-8800112","departmentNameEn":"Electrical Lab"}
 
 ### 18. a Pressure tech scanning the same token gets 404
-HTTP 404 {"status":404,"title":"Not found","detail":"Equipment with id \u0027afe1de9bfa39404f9c8b51400715c9f4\u0027 was not found."}
+HTTP 404 {"status":404,"title":"Not found","detail":"Equipment with id \u002784bbea11cbec42cc916d310d6d261e9e\u0027 was not found."}
 
 ### 19. admin creates a user
 {"id":5,"userName":"el.tech2","role":"User","departmentNameEn":"Electrical Lab","isActive":true}
@@ -80,8 +80,8 @@ HTTP 403
 HTTP 401 
 
 ### 24. image upload + static file
-{"id":7,"label":"ELEC-0101","imagePath":"/uploads/equipment/aaac8cf527b74d3dadf4c8dffcb221dc.png"}
-static file /uploads/equipment/aaac8cf527b74d3dadf4c8dffcb221dc.png -> HTTP 200 image/png
+{"id":7,"label":"ELEC-0101","imagePath":"/uploads/equipment/28b8d24c58c344948e5719505a380a6f.png"}
+static file /uploads/equipment/28b8d24c58c344948e5719505a380a6f.png -> HTTP 200 image/png
 
 ### 25. admin disables a department that still has equipment
 HTTP 409 {"status":409,"title":"Conflict","detail":"This department still has equipment. Move or remove the equipment first."}
@@ -105,9 +105,25 @@ paths: 15 | title: Miyar API | version: v1
 security scheme: ['Bearer']
 scalar ui -> HTTP 200
 
+### 30. correlation id: generated, echoed, and present on an error response
+X-Correlation-ID: fdb89f74877b4e6284f82f06e94414ba
+X-Correlation-ID: gateway-request-42
+HTTP/1.1 401 Unauthorized
+X-Correlation-ID: 325ded1bca1a44ebb67dd7650ce5e1f5
+HTTP/1.1 404 Not Found
+X-Correlation-ID: dccb38b7d7ca41dc8a2fc77ebe4edaa8
+
+### 31. one log line per request, with the same id in the scope
+23:16:08 info: Miyar.Api.Middleware.RequestLoggingMiddleware[0] => SpanId:2bd22882c4c93147, TraceId:cf443b3072376c3ad05e116cc44ec1d3, ParentId:0000000000000000 => ConnectionId:0HNQSGBRKCUM4 => RequestPath:/api/auth/login RequestId:0HNQSGBRKCUM4:00000001 => CorrelationId:2c26bb2798b249c8bf239e2ce9c0db81 POST /api/auth/login -> 200 in 48 ms | user anonymous
+23:16:09 info: Miyar.Api.Middleware.RequestLoggingMiddleware[0] => SpanId:7cdb3bcce86985b5, TraceId:40dbdda05bda35cae5780f7c111c5ce5, ParentId:0000000000000000 => ConnectionId:0HNQSGBRKCUM5 => RequestPath:/api/auth/login RequestId:0HNQSGBRKCUM5:00000001 => CorrelationId:13c511adef2949b6b6790fcc98638895 POST /api/auth/login -> 401 in 42 ms | user anonymous
+23:16:09 info: Miyar.Api.Middleware.RequestLoggingMiddleware[0] => SpanId:612efce51f40602a, TraceId:6e262220e464d26e0a33a7dcfcda5e0e, ParentId:0000000000000000 => ConnectionId:0HNQSGBRKCUM7 => RequestPath:/api/auth/login RequestId:0HNQSGBRKCUM7:00000001 => CorrelationId:3420283b6e1e44c5913e33d3a4eaf725 POST /api/auth/login -> 403 in 44 ms | user anonymous
+23:16:09 info: Miyar.Api.Middleware.RequestLoggingMiddleware[0] => SpanId:340bcc3586012b46, TraceId:b5b31bd1ab90dcba44927a214d89e787, ParentId:0000000000000000 => ConnectionId:0HNQSGBRKCUMA => RequestPath:/health RequestId:0HNQSGBRKCUMA:00000001 => CorrelationId:fdb89f74877b4e6284f82f06e94414ba GET /health -> 200 in 0 ms | user anonymous
+23:16:09 info: Miyar.Api.Middleware.RequestLoggingMiddleware[0] => SpanId:64334236e0ac076c, TraceId:dfc667a03b7602311bab63e4f5082b96, ParentId:0000000000000000 => ConnectionId:0HNQSGBRKCUMB => RequestPath:/health RequestId:0HNQSGBRKCUMB:00000001 => CorrelationId:gateway-request-42 GET /health -> 200 in 0 ms | user anonymous
+23:16:09 info: Miyar.Api.Middleware.RequestLoggingMiddleware[0] => SpanId:e01b5629b665dae5, TraceId:d4d15fd31d56a04751a4a3167fd6aa07, ParentId:0000000000000000 => ConnectionId:0HNQSGBRKCUMC => RequestPath:/api/equipment RequestId:0HNQSGBRKCUMC:00000001 => CorrelationId:325ded1bca1a44ebb67dd7650ce5e1f5 GET /api/equipment -> 401 in 0 ms | user anonymous
+
 === server log tail ===
-      LIMIT 1
-info: Miyar.Api.Middleware.ExceptionHandlingMiddleware[0]
-      Request rejected with 403: This account is disabled. Contact the administrator.
-info: Microsoft.Hosting.Lifetime[0]
-      Application is shutting down...
+23:16:09 info: Miyar.Api.Middleware.RequestLoggingMiddleware[0] => SpanId:e01b5629b665dae5, TraceId:d4d15fd31d56a04751a4a3167fd6aa07, ParentId:0000000000000000 => ConnectionId:0HNQSGBRKCUMC => RequestPath:/api/equipment RequestId:0HNQSGBRKCUMC:00000001 => CorrelationId:325ded1bca1a44ebb67dd7650ce5e1f5 GET /api/equipment -> 401 in 0 ms | user anonymous
+23:16:09 info: Microsoft.EntityFrameworkCore.Database.Command[20101] => SpanId:681f21c0ee579411, TraceId:d95c41a7ed34e555f4b4465f17241821, ParentId:0000000000000000 => ConnectionId:0HNQSGBRKCUMD => RequestPath:/api/equipment/99999 RequestId:0HNQSGBRKCUMD:00000001 => CorrelationId:dccb38b7d7ca41dc8a2fc77ebe4edaa8 => Miyar.Api.Controllers.EquipmentController.Get (Miyar.Api) Executed DbCommand (0ms) [Parameters=[@id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30'] SELECT "e"."Id", "e"."Accuracy", "e"."CalibrationIntervalDays", "e"."CreatedAtUtc", "e"."DepartmentId", "e"."ImagePath", "e"."IsOutOfService", "e"."Label", "e"."LastCalibratedAtUtc", "e"."NextDueAtUtc", "e"."PartNumber", "e"."QrToken", "e"."Range", "e"."SerialNumber", "e"."UpdatedAtUtc", "d"."Id", "d"."Code", "d"."CreatedAtUtc", "d"."IsActive", "d"."NameAr", "d"."NameEn", "d"."UpdatedAtUtc" FROM "Equipment" AS "e" INNER JOIN "Departments" AS "d" ON "e"."DepartmentId" = "d"."Id" WHERE "e"."Id" = @id LIMIT 1
+23:16:09 info: Miyar.Api.Middleware.ExceptionHandlingMiddleware[0] => SpanId:681f21c0ee579411, TraceId:d95c41a7ed34e555f4b4465f17241821, ParentId:0000000000000000 => ConnectionId:0HNQSGBRKCUMD => RequestPath:/api/equipment/99999 RequestId:0HNQSGBRKCUMD:00000001 => CorrelationId:dccb38b7d7ca41dc8a2fc77ebe4edaa8 Request rejected with 404: Equipment with id '99999' was not found.
+23:16:09 info: Miyar.Api.Middleware.RequestLoggingMiddleware[0] => SpanId:681f21c0ee579411, TraceId:d95c41a7ed34e555f4b4465f17241821, ParentId:0000000000000000 => ConnectionId:0HNQSGBRKCUMD => RequestPath:/api/equipment/99999 RequestId:0HNQSGBRKCUMD:00000001 => CorrelationId:dccb38b7d7ca41dc8a2fc77ebe4edaa8 GET /api/equipment/99999 -> 404 in 1 ms | user 1
+23:16:09 info: Microsoft.Hosting.Lifetime[0] Application is shutting down...

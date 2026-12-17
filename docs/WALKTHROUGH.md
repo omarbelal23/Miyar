@@ -169,16 +169,62 @@ more ceremony for a project this size; if it grows, the registration blocks move
 
 ---
 
-## 12. `src/Miyar.Api/Middleware/ExceptionHandlingMiddleware.cs`
+## 12. The middleware pipeline: `src/Miyar.Api/Middleware/`
 
-**What.** Turns the five domain exceptions into 400/401/403/404/409 problem responses, and hides
-the details of an unexpected error behind a generic message.
+Three middlewares, in this order, and the order is the whole point.
 
-**Why.** Controllers stay free of try/catch, the client gets one response shape, and a stack
-trace never reaches the client.
+### 12a. `CorrelationIdMiddleware` (outermost)
 
-**The alternative rejected.** `app.UseExceptionHandler` with a handler per exception type. More
-moving parts for the same five cases.
+**What.** Reads `X-Correlation-ID` from the request (or generates a 32-character id), stores it in
+`HttpContext.Items`, writes it back on the response, and opens a log scope so every line written
+while that request runs carries `CorrelationId:<value>`.
+
+**Why outermost.** It has to be the first thing that runs and the last thing that finishes, so the
+id exists for everything inside it, and so it is on the response even when the request is rejected
+early or throws. An incoming value is only accepted up to 64 characters: a header is user input.
+
+### 12b. `RequestLoggingMiddleware`
+
+**What.** One line per request: method, path, status code, elapsed milliseconds, user id. The path
+is logged without the query string, and no body is ever logged.
+
+**Why here, outside the exception handler.** A request that ends in a 404 or a 409 does not throw
+all the way out: the exception handler inside turns it into a response. If logging sat inside the
+handler, it would only see the exception and would record 500 for a request that actually answered
+404. Sitting outside, it logs the status the response really has.
+
+**Why it still knows the user.** Authentication runs further in, but it fills `HttpContext.User`
+on the same context, and this middleware reads the user after the inner pipeline returns. That is
+why the user id can be logged without moving logging inside authentication, where it would miss
+the 401s that authentication itself produces.
+
+### 12c. `ExceptionHandlingMiddleware`
+
+**What.** Turns the five domain exceptions into 400/401/403/404/409 problem responses, hides the
+details of an unexpected error behind a generic message, and puts the correlation id back after it
+clears the response.
+
+**Why inside the other two.** It has to catch what the controllers and authentication throw, and
+it must not be so far out that it loses the id or the log line.
+
+**Why middleware and not a filter, or try/catch in each controller.** A filter only covers MVC. An
+exception thrown by authentication, by the authorization pipeline or by model binding would escape
+it. Middleware wraps the whole request, including the parts before the controller is ever chosen.
+Try/catch in every controller would repeat the same five-case mapping twenty times and would be
+forgotten in the twenty-first.
+
+**The alternative rejected for all three.** `app.UseExceptionHandler` with a handler per exception
+type, `IApplicationBuilder.UseSerilogRequestLogging`, or an action filter for logging. Each covers
+less of the request than middleware does, and the logging ones add a dependency for something
+that is thirty lines here.
+
+### What the tests prove about this order
+
+`tests/Miyar.Tests/ApiPipelineTests.cs` boots the real `Program.cs` and checks the observable
+result: every response carries an id, two requests get different ids, an incoming id is kept, and a
+404 produced by the exception handler still carries the id and the `application/problem+json`
+content type. That last one is the test that fails if the handler stops restoring the header after
+clearing the response.
 
 ---
 
@@ -210,8 +256,9 @@ leaves no history of what changed.
 
 ## 15. `tests/Miyar.Tests/`
 
-**What.** 19 tests: login rules, department scoping, QR scoping, uniqueness, the calibration
-date rule, password change.
+**What.** 24 tests: login rules, department scoping, QR scoping, uniqueness, the calibration
+date rule, password change, and five that boot the real HTTP pipeline to check the correlation id
+and the problem-response shape.
 
 **Why.** Each test runs against a real SQLite database, so the EF model and the LINQ are actually
 exercised. The scoping tests are the important ones: they are the tests that fail if someone

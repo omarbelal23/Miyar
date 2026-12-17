@@ -60,6 +60,14 @@ public class ExceptionHandlingMiddleware
         context.Response.StatusCode = status;
         context.Response.ContentType = "application/problem+json";
 
+        // Clear() drops the headers too, including the correlation id. Put it back, so a failed
+        // request can still be matched to its log lines by the client or by support.
+        if (context.Items.TryGetValue(CorrelationIdMiddleware.ItemKey, out var correlationId) &&
+            correlationId is string id)
+        {
+            context.Response.Headers[CorrelationIdMiddleware.HeaderName] = id;
+        }
+
         var payload = new Dictionary<string, object?>
         {
             ["status"] = status,
