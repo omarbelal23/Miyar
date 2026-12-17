@@ -1,0 +1,251 @@
+import type {
+  ChangePasswordRequest,
+  CreateDepartmentRequest,
+  CreateEquipmentRequest,
+  CreateUserRequest,
+  Department,
+  Equipment,
+  LoginResponse,
+  Paged,
+  QrPayload,
+  ResetPasswordRequest,
+  SessionUser,
+  UpdateDepartmentRequest,
+  UpdateEquipmentRequest,
+  UpdateUserRequest,
+  User
+} from './types';
+
+export type Lang = 'ar' | 'en';
+
+const TOKEN_KEY = 'miyar.token';
+const LANG_KEY = 'miyar.lang';
+
+function readLang(): Lang {
+  try {
+    return localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'ar';
+  } catch {
+    return 'ar';
+  }
+}
+
+let lang: Lang = readLang();
+
+/** Every request carries the UI language, so the API answers errors in the same language. */
+export function setRequestLanguage(next: Lang): void {
+  lang = next;
+}
+
+export function getToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setToken(token: string): void {
+  try {
+    localStorage.setItem(TOKEN_KEY, token);
+  } catch {
+    /* private mode: the session simply does not survive a reload */
+  }
+}
+
+export function clearToken(): void {
+  try {
+    localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly title: string;
+  readonly detail: string;
+  readonly correlationId?: string;
+
+  constructor(status: number, title: string, detail: string, correlationId?: string) {
+    super(detail);
+    this.name = 'ApiError';
+    this.status = status;
+    this.title = title;
+    this.detail = detail;
+    this.correlationId = correlationId;
+  }
+}
+
+let unauthorizedHandler: (() => void) | null = null;
+
+/** Registered by the auth provider: a 401 anywhere drops the session back to the login screen. */
+export function onUnauthorized(handler: (() => void) | null): void {
+  unauthorizedHandler = handler;
+}
+
+interface RequestOptions {
+  method?: string;
+  body?: unknown;
+  form?: FormData;
+  /** The login call must not bounce the user around when the password is simply wrong. */
+  skipAuthRedirect?: boolean;
+}
+
+async function toApiError(response: Response): Promise<ApiError> {
+  let title = response.statusText || 'Error';
+  let detail = lang === 'ar' ? 'تعذّر إكمال الطلب.' : 'The request could not be completed.';
+  let correlationId: string | undefined;
+
+  try {
+    const payload = (await response.json()) as Record<string, unknown> | null;
+    if (payload) {
+      if (typeof payload.title === 'string' && payload.title) title = payload.title;
+      if (typeof payload.detail === 'string' && payload.detail) {
+        detail = payload.detail;
+      } else if (payload.errors && typeof payload.errors === 'object') {
+        const groups = Object.values(payload.errors as Record<string, unknown>);
+        const first = groups.find((group) => Array.isArray(group) && group.length > 0) as string[] | undefined;
+        if (first && first.length) detail = first[0];
+      } else if (typeof payload.message === 'string' && payload.message) {
+        detail = payload.message;
+      }
+      if (typeof payload.correlationId === 'string') correlationId = payload.correlationId;
+    }
+  } catch {
+    /* not a JSON problem body */
+  }
+
+  return new ApiError(response.status, title, detail, correlationId);
+}
+
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const headers = new Headers();
+  headers.set('Accept', 'application/json');
+  headers.set('Accept-Language', lang);
+
+  const token = getToken();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+
+  let body: BodyInit | undefined;
+  if (options.form) {
+    body = options.form;
+  } else if (options.body !== undefined) {
+    headers.set('Content-Type', 'application/json');
+    body = JSON.stringify(options.body);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method: options.method ?? (body ? 'POST' : 'GET'),
+      headers,
+      body
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      lang === 'ar' ? 'تعذّر الاتصال' : 'Cannot reach the server',
+      lang === 'ar' ? 'تحقق من اتصالك بالإنترنت ثم أعد المحاولة.' : 'Check your connection and try again.'
+    );
+  }
+
+  if (response.status === 401 && !options.skipAuthRedirect) {
+    clearToken();
+    unauthorizedHandler?.();
+    throw new ApiError(
+      401,
+      lang === 'ar' ? 'انتهت الجلسة' : 'Session ended',
+      lang === 'ar' ? 'سجّل الدخول مرة أخرى.' : 'Sign in again.'
+    );
+  }
+
+  if (!response.ok) throw await toApiError(response);
+  if (response.status === 204) return undefined as unknown as T;
+
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+async function fetchBlob(path: string): Promise<Blob> {
+  const headers = new Headers();
+  headers.set('Accept-Language', lang);
+  const token = getToken();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+
+  const response = await fetch(`/api${path}`, { headers });
+  if (!response.ok) throw await toApiError(response);
+  return response.blob();
+}
+
+function query(params: Record<string, string | number | null | undefined>): string {
+  const search = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value === null || value === undefined || value === '') return;
+    search.set(key, String(value));
+  });
+  const serialised = search.toString();
+  return serialised ? `?${serialised}` : '';
+}
+
+export interface EquipmentQuery {
+  departmentId?: number | null;
+  search?: string;
+  state?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface UserQuery {
+  departmentId?: number | null;
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export const api = {
+  // ---- auth ----
+  login: (email: string, password: string) =>
+    request<LoginResponse>('/auth/login', {
+      method: 'POST',
+      body: { email, password },
+      skipAuthRedirect: true
+    }),
+  me: () => request<SessionUser>('/auth/me'),
+  changePassword: (payload: ChangePasswordRequest) =>
+    request<void>('/auth/change-password', { method: 'POST', body: payload }),
+
+  // ---- equipment ----
+  listEquipment: (params: EquipmentQuery) =>
+    request<Paged<Equipment>>(`/equipment${query({ ...params })}`),
+  getEquipment: (id: number) => request<Equipment>(`/equipment/${id}`),
+  createEquipment: (payload: CreateEquipmentRequest) =>
+    request<Equipment>('/equipment', { method: 'POST', body: payload }),
+  updateEquipment: (id: number, payload: UpdateEquipmentRequest) =>
+    request<Equipment>(`/equipment/${id}`, { method: 'PUT', body: payload }),
+  deleteEquipment: (id: number) => request<void>(`/equipment/${id}`, { method: 'DELETE' }),
+  uploadImage: (id: number, file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return request<Equipment>(`/equipment/${id}/image`, { method: 'POST', form });
+  },
+  getQr: (id: number) => request<QrPayload>(`/equipment/${id}/qr`),
+  getQrImage: (id: number) => fetchBlob(`/equipment/${id}/qr.png`),
+
+  // ---- departments ----
+  listDepartments: () => request<Department[]>('/departments'),
+  getDepartment: (id: number) => request<Department>(`/departments/${id}`),
+  createDepartment: (payload: CreateDepartmentRequest) =>
+    request<Department>('/departments', { method: 'POST', body: payload }),
+  updateDepartment: (id: number, payload: UpdateDepartmentRequest) =>
+    request<Department>(`/departments/${id}`, { method: 'PUT', body: payload }),
+  deactivateDepartment: (id: number) => request<void>(`/departments/${id}`, { method: 'DELETE' }),
+
+  // ---- users (admin only) ----
+  listUsers: (params: UserQuery) => request<Paged<User>>(`/users${query({ ...params })}`),
+  getUser: (id: number) => request<User>(`/users/${id}`),
+  createUser: (payload: CreateUserRequest) => request<User>('/users', { method: 'POST', body: payload }),
+  updateUser: (id: number, payload: UpdateUserRequest) =>
+    request<User>(`/users/${id}`, { method: 'PUT', body: payload }),
+  resetUserPassword: (id: number, payload: ResetPasswordRequest) =>
+    request<void>(`/users/${id}/reset-password`, { method: 'POST', body: payload })
+};

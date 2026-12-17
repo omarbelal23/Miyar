@@ -1,0 +1,243 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { setRequestLanguage, type Lang } from './client';
+
+/**
+ * Arabic first: the product's own voice is Arabic, and English is a switch, not the default.
+ * Every string lives here as [Arabic, English] so a missing translation is a type error, and
+ * the same choice is sent as Accept-Language so the API's messages match the interface.
+ */
+const messages = {
+  'app.name': ['معيار', 'Miyar'],
+  'app.tagline': ['إدارة المعايرة والفحص', 'Calibration and inspection'],
+
+  'nav.dashboard': ['المتابعة', 'Overview'],
+  'nav.equipment': ['الأجهزة', 'Equipment'],
+  'nav.departments': ['الأقسام', 'Departments'],
+  'nav.users': ['المستخدمون', 'Users'],
+  'nav.account': ['حسابي', 'My account'],
+
+  'action.logout': ['خروج', 'Sign out'],
+  'action.login': ['دخول', 'Sign in'],
+  'action.cancel': ['إلغاء', 'Cancel'],
+  'action.save': ['حفظ', 'Save'],
+  'action.create': ['إضافة', 'Create'],
+  'action.edit': ['تعديل', 'Edit'],
+  'action.delete': ['حذف', 'Delete'],
+  'action.deactivate': ['إيقاف', 'Deactivate'],
+  'action.search': ['بحث', 'Search'],
+  'action.clear': ['مسح', 'Clear'],
+  'action.retry': ['إعادة المحاولة', 'Try again'],
+  'action.back': ['رجوع', 'Back'],
+  'action.next': ['التالي', 'Next'],
+  'action.prev': ['السابق', 'Previous'],
+  'action.copy': ['نسخ الرابط', 'Copy link'],
+  'action.copied': ['تم النسخ', 'Copied'],
+  'action.open': ['فتح', 'Open'],
+  'action.upload': ['رفع صورة', 'Upload photo'],
+  'action.resetPassword': ['تعيين كلمة مرور', 'Set password'],
+  'action.changePassword': ['تغيير كلمة المرور', 'Change password'],
+  'action.close': ['إغلاق', 'Close'],
+  'action.refresh': ['تحديث', 'Refresh'],
+
+  'login.title': ['تسجيل الدخول', 'Sign in'],
+  'login.lead': ['ادخل ببريدك الإلكتروني وكلمة المرور.', 'Sign in with your email and password.'],
+  'login.email': ['البريد الإلكتروني', 'Email'],
+  'login.password': ['كلمة المرور', 'Password'],
+  'login.demo': ['حساب تجريبي', 'Demo account'],
+  'login.demoNote': ['للاستعراض فقط.', 'For a look around only.'],
+  'login.useDemo': ['استخدام الحساب التجريبي', 'Use this account'],
+
+  'dash.title': ['لوحة المتابعة', 'Overview'],
+  'dash.lead': ['حالة المعايرة في {scope}.', 'Calibration status in {scope}.'],
+  'dash.allDepartments': ['كل الأقسام', 'All departments'],
+  'dash.total': ['إجمالي الأجهزة', 'Total devices'],
+  'dash.inservice': ['قيد التشغيل', 'In service'],
+  'dash.duesoon': ['معايرة قريبة', 'Due soon'],
+  'dash.overdue': ['متأخر عن المعايرة', 'Overdue'],
+  'dash.outofservice': ['خارج الخدمة', 'Out of service'],
+  'dash.attention': ['أجهزة تحتاج متابعة', 'Devices needing attention'],
+  'dash.attentionEmpty': ['لا توجد أجهزة متأخرة.', 'Nothing is overdue.'],
+  'dash.byDepartment': ['الأقسام', 'Departments'],
+  'dash.yourDepartment': ['قسمك', 'Your department'],
+  'dash.users': ['المستخدمون', 'Users'],
+  'dash.dueWindow': ['قريبة الاستحقاق: خلال {n} يوم.', 'Due soon means within {n} days.'],
+
+  'state.InService': ['قيد التشغيل', 'In service'],
+  'state.DueSoon': ['معايرة قريبة', 'Due soon'],
+  'state.Overdue': ['متأخر عن المعايرة', 'Overdue'],
+  'state.OutOfService': ['خارج الخدمة', 'Out of service'],
+
+  'equip.title': ['الأجهزة', 'Equipment'],
+  'equip.details': ['بيانات الجهاز', 'Device details'],
+  'equip.lead': ['{n} جهاز في {scope}.', '{n} devices in {scope}.'],
+  'equip.new': ['جهاز جديد', 'New device'],
+  'equip.edit': ['تعديل الجهاز', 'Edit device'],
+  'equip.label': ['اسم الجهاز', 'Label'],
+  'equip.partNumber': ['رقم القطعة', 'Part number'],
+  'equip.serialNumber': ['الرقم التسلسلي', 'Serial number'],
+  'equip.range': ['المدى', 'Range'],
+  'equip.accuracy': ['الدقة', 'Accuracy'],
+  'equip.department': ['القسم', 'Department'],
+  'equip.interval': ['دورة المعايرة (أيام)', 'Calibration interval (days)'],
+  'equip.lastCalibrated': ['آخر معايرة', 'Last calibrated'],
+  'equip.nextDue': ['الاستحقاق القادم', 'Next due'],
+  'equip.state': ['الحالة', 'State'],
+  'equip.daysLeft': ['متبقي {n} يوم', '{n} days left'],
+  'equip.dueToday': ['يستحق اليوم', 'Due today'],
+  'equip.overdueBy': ['متأخر {n} يوم', '{n} days overdue'],
+  'equip.noDue': ['بدون تاريخ استحقاق', 'No due date'],
+  'equip.search': ['ابحث بالاسم أو التسلسلي أو رقم القطعة', 'Search label, serial or part number'],
+  'equip.allStates': ['كل الحالات', 'All states'],
+  'equip.allDepartments': ['كل الأقسام', 'All departments'],
+  'equip.empty': ['لا توجد أجهزة مطابقة.', 'No devices match.'],
+  'equip.emptyHint': ['جرّب كلمة بحث أخرى أو غيّر الفلتر.', 'Try another search or change the filter.'],
+  'equip.count': ['{n} نتيجة', '{n} results'],
+  'equip.photo': ['صورة الجهاز', 'Device photo'],
+  'equip.noPhoto': ['لا توجد صورة لهذا الجهاز.', 'No photo for this device.'],
+  'equip.qr': ['كود الجهاز', 'Device code'],
+  'equip.qrPublic': ['صفحة الجهاز العامة', 'Public device page'],
+  'equip.qrHint': [
+    'يفتحها أي شخص يمسح الكود المطبوع على الجهاز، وتُظهر ما على الجهاز فقط.',
+    'Anyone who scans the code printed on the device opens it. It shows only what is on the device.'
+  ],
+  'equip.deleteWarning': ['سيُحذف الجهاز نهائيًا.', 'The device will be removed permanently.'],
+  'equip.created': ['تمت إضافة الجهاز.', 'Device created.'],
+  'equip.updated': ['تم حفظ التعديلات.', 'Changes saved.'],
+  'equip.imageHint': ['JPG أو PNG أو WebP، حتى ٥ ميجابايت.', 'JPG, PNG or WebP, up to 5 MB.'],
+  'equip.imageUploaded': ['تم رفع الصورة.', 'Photo uploaded.'],
+
+  'dept.title': ['الأقسام', 'Departments'],
+  'dept.lead': ['الأقسام وعدد أجهزتها ومستخدميها.', 'Departments with their device and user counts.'],
+  'dept.new': ['قسم جديد', 'New department'],
+  'dept.edit': ['تعديل القسم', 'Edit department'],
+  'dept.nameAr': ['الاسم بالعربية', 'Arabic name'],
+  'dept.nameEn': ['الاسم بالإنجليزية', 'English name'],
+  'dept.code': ['الكود', 'Code'],
+  'dept.active': ['نشط', 'Active'],
+  'dept.inactive': ['موقوف', 'Inactive'],
+  'dept.equipment': ['الأجهزة', 'Devices'],
+  'dept.users': ['المستخدمون', 'Users'],
+  'dept.empty': ['لا توجد أقسام.', 'No departments yet.'],
+  'dept.deactivateWarning': ['سيُوقف القسم، وتبقى بياناته كما هي.', 'The department is deactivated and its data stays.'],
+
+  'users.title': ['المستخدمون', 'Users'],
+  'users.search': ['ابحث بالاسم أو البريد الإلكتروني', 'Search by name or email'],
+  'users.lead': ['{n} مستخدم.', '{n} users.'],
+  'users.new': ['مستخدم جديد', 'New user'],
+  'users.edit': ['تعديل المستخدم', 'Edit user'],
+  'users.name': ['الاسم', 'Full name'],
+  'users.email': ['البريد الإلكتروني', 'Email'],
+  'users.role': ['الصلاحية', 'Role'],
+  'users.department': ['القسم', 'Department'],
+  'users.active': ['نشط', 'Active'],
+  'users.lastLogin': ['آخر دخول', 'Last sign-in'],
+  'users.never': ['لم يدخل بعد', 'Never'],
+  'users.password': ['كلمة المرور', 'Password'],
+  'users.passwordHint': ['٨ أحرف على الأقل.', 'At least 8 characters.'],
+  'users.empty': ['لا يوجد مستخدمون.', 'No users.'],
+  'users.resetTitle': ['تعيين كلمة مرور جديدة', 'Set a new password'],
+  'users.resetDone': ['تم تعيين كلمة المرور.', 'Password set.'],
+
+  'account.title': ['حسابي', 'My account'],
+  'account.lead': ['بيانات حسابك وكلمة المرور.', 'Your account and your password.'],
+  'account.current': ['كلمة المرور الحالية', 'Current password'],
+  'account.new': ['كلمة المرور الجديدة', 'New password'],
+  'account.confirm': ['تأكيد كلمة المرور', 'Confirm new password'],
+  'account.mismatch': ['كلمتا المرور غير متطابقتين.', 'The passwords do not match.'],
+  'account.saved': ['تم تغيير كلمة المرور.', 'Password changed.'],
+  'account.language': ['اللغة', 'Language'],
+  'account.languageHint': [
+    'تتبدل لغة الواجهة ولغة ردود الخادم معًا.',
+    'Switches the interface and the server replies together.'
+  ],
+
+  'common.loading': ['جارٍ التحميل…', 'Loading…'],
+  'common.error': ['حدث خطأ', 'Something went wrong'],
+  'common.admin': ['مسؤول', 'Admin'],
+  'common.user': ['مستخدم', 'User'],
+  'common.notFound': ['الصفحة غير موجودة', 'Page not found'],
+  'common.notFoundHint': ['الرابط غير صحيح أو أُزيلت الصفحة.', 'The link is wrong or the page was removed.'],
+  'common.goHome': ['العودة للمتابعة', 'Back to overview'],
+  'common.required': ['مطلوب', 'Required'],
+  'common.optional': ['اختياري', 'Optional'],
+  'common.of': ['من', 'of'],
+  'common.saving': ['جارٍ الحفظ…', 'Saving…']
+} as const;
+
+export type MessageKey = keyof typeof messages;
+
+interface LanguageContextValue {
+  lang: Lang;
+  dir: 'rtl' | 'ltr';
+  isRtl: boolean;
+  t: (key: MessageKey, vars?: Record<string, string | number>) => string;
+  setLang: (lang: Lang) => void;
+  toggle: () => void;
+  /** Department and state names arrive in both languages in the payload; this picks one. */
+  pick: (ar: string | null | undefined, en: string | null | undefined) => string;
+}
+
+const LanguageContext = createContext<LanguageContextValue | null>(null);
+
+const STORAGE_KEY = 'miyar.lang';
+
+function initialLang(): Lang {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === 'en' ? 'en' : 'ar';
+  } catch {
+    return 'ar';
+  }
+}
+
+export function LanguageProvider({ children }: { children: React.ReactNode }) {
+  const [lang, setLangState] = useState<Lang>(initialLang);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    setRequestLanguage(lang);
+    try {
+      localStorage.setItem(STORAGE_KEY, lang);
+    } catch {
+      /* ignore */
+    }
+  }, [lang]);
+
+  const setLang = useCallback((next: Lang) => setLangState(next), []);
+  const toggle = useCallback(() => setLangState((current) => (current === 'ar' ? 'en' : 'ar')), []);
+
+  const t = useCallback(
+    (key: MessageKey, vars?: Record<string, string | number>) => {
+      const entry = messages[key];
+      let text: string = entry ? entry[lang === 'ar' ? 0 : 1] : key;
+      if (vars) {
+        Object.entries(vars).forEach(([name, value]) => {
+          text = text.split(`{${name}}`).join(String(value));
+        });
+      }
+      return text;
+    },
+    [lang]
+  );
+
+  const pick = useCallback(
+    (ar: string | null | undefined, en: string | null | undefined) => {
+      const chosen = lang === 'ar' ? ar || en : en || ar;
+      return chosen ?? '—';
+    },
+    [lang]
+  );
+
+  const value = useMemo<LanguageContextValue>(
+    () => ({ lang, dir: lang === 'ar' ? 'rtl' : 'ltr', isRtl: lang === 'ar', t, setLang, toggle, pick }),
+    [lang, t, setLang, toggle, pick]
+  );
+
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
+}
+
+export function useLanguage(): LanguageContextValue {
+  const context = useContext(LanguageContext);
+  if (!context) throw new Error('useLanguage must be used inside LanguageProvider');
+  return context;
+}
