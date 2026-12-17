@@ -22,7 +22,7 @@ public class CurrentUserService : ICurrentUser
 
     public int? UserId => ParseInt(Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value);
 
-    public string? UserName => Principal?.FindFirst(ClaimTypes.Name)?.Value;
+    public string? Email => Principal?.FindFirst(ClaimTypes.Name)?.Value;
 
     public UserRole? Role =>
         Enum.TryParse<UserRole>(Principal?.FindFirst(ClaimTypes.Role)?.Value, out var role) ? role : null;

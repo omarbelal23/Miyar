@@ -1,0 +1,118 @@
+using System.Globalization;
+
+namespace Miyar.Application.Localization;
+
+/// <summary>
+/// The Arabic and English text for every message the system writes, in one table.
+/// Nothing user-facing is written as a literal in a service: a service throws a key,
+/// and the text is picked here in the caller's language.
+/// </summary>
+public static class Messages
+{
+    private static readonly Dictionary<string, (string Ar, string En)> Table = new()
+    {
+        [MessageKeys.AuthEmailRequired] = ("البريد الإلكتروني وكلمة المرور مطلوبان.", "Email and password are required."),
+        [MessageKeys.AuthInvalidCredentials] = ("البريد الإلكتروني أو كلمة المرور غير صحيحة.", "Invalid email or password."),
+        [MessageKeys.AuthAccountDisabled] = ("هذا الحساب موقوف. كلّم مسؤول النظام.", "This account is disabled. Contact the administrator."),
+        [MessageKeys.AuthNoDepartment] = ("هذا الحساب غير مرتبط بقسم بعد. كلّم مسؤول النظام.", "This account is not assigned to a department yet. Contact the administrator."),
+        [MessageKeys.AuthPasswordTooShort] = ("كلمة المرور يجب أن تكون ٨ أحرف على الأقل.", "The password must be at least 8 characters."),
+        [MessageKeys.AuthCurrentPasswordWrong] = ("كلمة المرور الحالية غير صحيحة.", "The current password is not correct."),
+        [MessageKeys.AuthEmailInvalid] = ("البريد الإلكتروني غير صالح.", "The email address is not valid."),
+        [MessageKeys.AuthEmailTaken] = ("البريد الإلكتروني «{0}» مستخدم بالفعل.", "The email address '{0}' is already in use."),
+        [MessageKeys.AuthRoleInvalid] = ("الدور لازم يكون Admin أو User.", "Role must be either 'Admin' or 'User'."),
+        [MessageKeys.AuthDepartmentRequired] = ("لازم تحدد قسم للمستخدم.", "A department is required for a normal user."),
+        [MessageKeys.AuthCannotSelfDemote] = ("مش ممكن تشيل صلاحية الأدمن من حسابك أو توقفه بنفسك.", "You cannot remove your own admin role or disable your own account."),
+        [MessageKeys.AuthFullNameRequired] = ("الاسم والبريد الإلكتروني مطلوبان.", "Full name and email are required."),
+
+        [MessageKeys.DepartmentFieldsRequired] = ("الاسم بالعربي والإنجليزي والكود مطلوبين.", "NameAr, NameEn and Code are required."),
+        [MessageKeys.DepartmentCodeLength] = ("الكود لازم يكون بين حرفين و١٢ حرف.", "Code must be between 2 and 12 characters."),
+        [MessageKeys.DepartmentCodeTaken] = ("فيه قسم تاني بالكود «{0}».", "A department with code '{0}' already exists."),
+        [MessageKeys.DepartmentNotFound] = ("القسم رقم {0} غير موجود.", "Department {0} was not found."),
+        [MessageKeys.DepartmentHasEquipment] = ("القسم ده لسه فيه أجهزة. انقل الأجهزة أو شيلها الأول.", "This department still has equipment. Move or remove the equipment first."),
+        [MessageKeys.DepartmentHasUsers] = ("القسم ده لسه فيه مستخدمين مفعّلين. انقلهم أو وقّفهم الأول.", "This department still has active users. Move or disable them first."),
+        [MessageKeys.DepartmentInactive] = ("القسم ده غير مفعّل.", "This department is not active."),
+        [MessageKeys.DepartmentAdminOnly] = ("إدارة الأقسام للمسؤول فقط.", "Only an administrator can manage departments."),
+
+        [MessageKeys.UserNotFound] = ("المستخدم رقم {0} غير موجود.", "User {0} was not found."),
+        [MessageKeys.UserAdminOnly] = ("إدارة المستخدمين للمسؤول فقط.", "Only an administrator can manage users."),
+
+        [MessageKeys.EquipmentNotFound] = ("الجهاز «{0}» غير موجود.", "Equipment '{0}' was not found."),
+        [MessageKeys.EquipmentFieldsRequired] = ("الليبل والسيريال ورقم القطعة والمدى والدقة مطلوبين.", "Label, serial number, part number, range and accuracy are required."),
+        [MessageKeys.EquipmentIntervalRange] = ("مدة المعايرة لازم تكون بين يوم و٣٦٥٠ يوم.", "Calibration interval must be between 1 and 3650 days."),
+        [MessageKeys.EquipmentLabelTaken] = ("فيه جهاز تاني بالليبل «{0}».", "Equipment with label '{0}' already exists."),
+        [MessageKeys.EquipmentSerialTaken] = ("فيه جهاز تاني بالسيريال «{0}».", "Equipment with serial number '{0}' already exists."),
+        [MessageKeys.EquipmentStateInvalid] = ("الحالة لازم تكون InService أو DueSoon أو Overdue أو OutOfService.", "State must be InService, DueSoon, Overdue or OutOfService."),
+        [MessageKeys.EquipmentImageSize] = ("الصورة لازم تكون أكبر من صفر وأقل من ٥ ميجا.", "The image must be larger than 0 and no more than 5 MB."),
+        [MessageKeys.EquipmentImageType] = ("الصور المسموحة JPEG أو PNG أو WebP.", "Only JPEG, PNG or WebP images are accepted."),
+        [MessageKeys.EquipmentDeleteAdminOnly] = ("حذف الأجهزة للمسؤول فقط.", "Only an administrator can delete equipment."),
+        [MessageKeys.EquipmentOtherDepartment] = ("تقدر تضيف أجهزة لقسمك بس.", "You can only add equipment to your own department."),
+        [MessageKeys.EquipmentNoDepartment] = ("حسابك غير مرتبط بقسم.", "Your account is not assigned to a department."),
+        [MessageKeys.EquipmentDepartmentRequired] = ("لازم تحدد القسم.", "DepartmentId is required."),
+        [MessageKeys.EquipmentDepartmentMissing] = ("القسم رقم {0} غير موجود أو غير مفعّل.", "Department {0} was not found or is not active."),
+
+        [MessageKeys.StateInService] = ("قيد التشغيل", "In service"),
+        [MessageKeys.StateDueSoon] = ("معايرة قريبة", "Due soon"),
+        [MessageKeys.StateOverdue] = ("متأخر عن المعايرة", "Overdue"),
+        [MessageKeys.StateOutOfService] = ("خارج الخدمة", "Out of service"),
+
+        [MessageKeys.RoleAdmin] = ("مسؤول", "Admin"),
+        [MessageKeys.RoleUser] = ("مستخدم", "User"),
+
+        [MessageKeys.TitleValidation] = ("بيانات غير صحيحة", "Validation failed"),
+        [MessageKeys.TitleUnauthorized] = ("غير مصرح", "Unauthorized"),
+        [MessageKeys.TitleForbidden] = ("ممنوع", "Forbidden"),
+        [MessageKeys.TitleNotFound] = ("غير موجود", "Not found"),
+        [MessageKeys.TitleConflict] = ("تعارض", "Conflict"),
+        [MessageKeys.TitleServerError] = ("خطأ غير متوقع", "Unexpected error"),
+        [MessageKeys.ErrorUnexpected] = ("حدث خطأ غير متوقع. كلّم مسؤول النظام.", "An unexpected error happened. Please contact the administrator."),
+
+        [MessageKeys.QrPageTitle] = ("بطاقة الجهاز", "Device card"),
+        [MessageKeys.QrLabel] = ("الليبل", "Label"),
+        [MessageKeys.QrPartNumber] = ("رقم القطعة", "Part number"),
+        [MessageKeys.QrSerial] = ("السيريال", "Serial number"),
+        [MessageKeys.QrRange] = ("المدى", "Range"),
+        [MessageKeys.QrAccuracy] = ("الدقة", "Accuracy"),
+        [MessageKeys.QrDepartment] = ("القسم", "Department"),
+        [MessageKeys.QrState] = ("حالة المعايرة", "Calibration state"),
+        [MessageKeys.QrLastCalibrated] = ("آخر معايرة", "Last calibrated"),
+        [MessageKeys.QrNextDue] = ("المعايرة القادمة", "Next due"),
+        [MessageKeys.QrNeverCalibrated] = ("لم تُسجل معايرة بعد", "Not calibrated yet"),
+        [MessageKeys.QrSignInNote] = ("سجّل الدخول من تطبيق معيار لتسجيل معايرة أو مشاهدة السجل الكامل.", "Sign in to Miyar to record a calibration or see the full history."),
+        [MessageKeys.QrUnknownDevice] = ("الجهاز غير معروف أو الكود غير صحيح.", "Unknown device or invalid code."),
+        [MessageKeys.QrNoDate] = ("—", "—")
+    };
+
+    /// <summary>Resolve a key. An unknown key returns the key itself, so a missing line is visible, not silent.</summary>
+    public static string Get(string key, Language language, params object[] args)
+    {
+        if (!Table.TryGetValue(key, out var entry))
+        {
+            return key;
+        }
+
+        var template = language == Language.Ar ? entry.Ar : entry.En;
+
+        return args.Length == 0
+            ? template
+            : string.Format(CultureInfo.InvariantCulture, template, args);
+    }
+
+    public static string Ar(string key, params object[] args) => Get(key, Language.Ar, args);
+
+    public static string En(string key, params object[] args) => Get(key, Language.En, args);
+
+    /// <summary>The state label in both languages, so a client can show either without translating.</summary>
+    public static (string Ar, string En) StateLabels(Domain.Enums.CalibrationState state) => state switch
+    {
+        Domain.Enums.CalibrationState.DueSoon => (Ar(MessageKeys.StateDueSoon), En(MessageKeys.StateDueSoon)),
+        Domain.Enums.CalibrationState.Overdue => (Ar(MessageKeys.StateOverdue), En(MessageKeys.StateOverdue)),
+        Domain.Enums.CalibrationState.OutOfService => (Ar(MessageKeys.StateOutOfService), En(MessageKeys.StateOutOfService)),
+        _ => (Ar(MessageKeys.StateInService), En(MessageKeys.StateInService))
+    };
+
+    public static (string Ar, string En) RoleLabels(Domain.Enums.UserRole role) => role switch
+    {
+        Domain.Enums.UserRole.Admin => (Ar(MessageKeys.RoleAdmin), En(MessageKeys.RoleAdmin)),
+        _ => (Ar(MessageKeys.RoleUser), En(MessageKeys.RoleUser))
+    };
+}

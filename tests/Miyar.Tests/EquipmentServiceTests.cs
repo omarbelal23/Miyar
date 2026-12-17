@@ -9,12 +9,12 @@ public class EquipmentServiceTests
     private static EquipmentService Build(TestDb db, FakeCurrentUser user) =>
         new(db.Context, user, TestServices.QrCodeService, new StubFileStorage(), new StubAppLinkBuilder());
 
-    private static FakeCurrentUser Admin() => new() { UserId = 1, UserName = "admin", Role = Domain.Enums.UserRole.Admin };
+    private static FakeCurrentUser Admin() => new() { UserId = 1, Email = "admin@test.local", Role = Domain.Enums.UserRole.Admin };
 
     private static FakeCurrentUser Tech(int departmentId) => new()
     {
         UserId = 2,
-        UserName = "tech",
+        Email = "tech@test.local",
         Role = Domain.Enums.UserRole.User,
         DepartmentId = departmentId
     };

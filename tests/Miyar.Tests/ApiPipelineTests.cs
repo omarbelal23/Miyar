@@ -114,7 +114,7 @@ public class ApiPipelineTests : IClassFixture<MiyarApiFactory>
 
     private static async Task<string> LoginAsync(HttpClient client)
     {
-        var response = await client.PostAsJsonAsync("/api/auth/login", new { userName = "admin", password = "Admin@12345" });
+        var response = await client.PostAsJsonAsync("/api/auth/login", new { email = "admin@miyar.local", password = "Admin@12345" });
         response.EnsureSuccessStatusCode();
 
         var body = await response.Content.ReadFromJsonAsync<LoginPayload>();
@@ -128,10 +128,109 @@ public class ApiPipelineTests : IClassFixture<MiyarApiFactory>
     {
         var client = _factory.CreateClient();
 
-        var response = await client.PostAsJsonAsync("/api/auth/login", new { userName = "admin", password = "nope" });
+        var response = await client.PostAsJsonAsync("/api/auth/login", new { email = "admin@miyar.local", password = "nope" });
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.True(response.Headers.Contains(HeaderName));
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
+}
+
+/// <summary>
+/// The bilingual behaviour, checked where a client sees it: the language of an error message,
+/// and the page a phone opens after scanning a device QR code.
+/// </summary>
+public class BilingualApiTests : IClassFixture<MiyarApiFactory>
+{
+    private readonly MiyarApiFactory _factory;
+
+    public BilingualApiTests(MiyarApiFactory factory)
+    {
+        _factory = factory;
+    }
+
+    private static HttpRequestMessage Post(string path, string language, object body)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, path)
+        {
+            Content = JsonContent.Create(body)
+        };
+        request.Headers.AcceptLanguage.ParseAdd(language);
+        return request;
+    }
+
+    [Fact]
+    public async Task An_error_message_defaults_to_arabic()
+    {
+        var client = _factory.CreateClient();
+
+        var response = await client.SendAsync(Post("/api/auth/login", "ar", new { email = "admin@miyar.local", password = "nope" }));
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Contains("غير صحيحة", body);
+        Assert.Contains("\"language\":\"ar\"", body);
+    }
+
+    [Fact]
+    public async Task The_same_error_comes_back_in_english_when_asked_for()
+    {
+        var client = _factory.CreateClient();
+
+        var response = await client.SendAsync(Post("/api/auth/login", "en-US,en;q=0.9", new { email = "admin@miyar.local", password = "nope" }));
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Contains("Invalid email or password.", body);
+        Assert.Contains("\"language\":\"en\"", body);
+    }
+
+    [Fact]
+    public async Task The_qr_page_renders_in_arabic_by_default_and_in_english_on_request()
+    {
+        var client = _factory.CreateClient();
+        var token = await LoginAsync(client);
+
+        var equipmentRequest = new HttpRequestMessage(HttpMethod.Get, "/api/equipment?pageSize=1");
+        equipmentRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var list = await (await client.SendAsync(equipmentRequest)).Content.ReadFromJsonAsync<EquipmentList>();
+        var qrToken = list!.Items[0].QrToken;
+
+        var arabic = await client.GetStringAsync($"/equipment/{qrToken}");
+        var english = await client.GetStringAsync($"/equipment/{qrToken}?lang=en");
+
+        Assert.Contains("dir=\"rtl\"", arabic);
+        Assert.Contains("بطاقة الجهاز", arabic);
+        Assert.Contains("معيار", arabic);
+
+        Assert.Contains("dir=\"ltr\"", english);
+        Assert.Contains("Device card", english);
+        Assert.Contains("Calibration state", english);
+    }
+
+    [Fact]
+    public async Task An_unknown_qr_token_gets_a_404_page_in_the_right_language()
+    {
+        var client = _factory.CreateClient();
+
+        var arabic = await client.GetAsync("/equipment/does-not-exist");
+        var english = await client.GetAsync("/equipment/does-not-exist?lang=en");
+
+        Assert.Equal(HttpStatusCode.NotFound, arabic.StatusCode);
+        Assert.Contains("الجهاز غير معروف", await arabic.Content.ReadAsStringAsync());
+        Assert.Contains("Unknown device", await english.Content.ReadAsStringAsync());
+    }
+
+    private static async Task<string> LoginAsync(HttpClient client)
+    {
+        var response = await client.PostAsJsonAsync("/api/auth/login", new { email = "admin@miyar.local", password = "Admin@12345" });
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<LoginPayload>();
+        return body!.AccessToken;
+    }
+
+    private sealed record LoginPayload(string AccessToken);
+
+    private sealed record EquipmentItem(string QrToken);
+
+    private sealed record EquipmentList(EquipmentItem[] Items);
 }

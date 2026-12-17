@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -7,11 +8,13 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Scalar.AspNetCore;
 using Miyar.Api.Middleware;
+using Miyar.Api.Pages;
 using Miyar.Api.Services;
 using Miyar.Application.Abstractions;
 using Miyar.Application.Auth;
 using Miyar.Application.Departments;
 using Miyar.Application.Devices;
+using Miyar.Application.Localization;
 using Miyar.Application.Users;
 using Miyar.Infrastructure.Identity;
 using Miyar.Infrastructure.Links;
@@ -37,6 +40,7 @@ builder.Services.AddScoped<DbSeeder>();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUserService>();
+builder.Services.AddScoped<ILanguageContext, LanguageContext>();
 
 // ---------- Database ----------
 // One context, two providers. SQLite runs locally with no server to install;
@@ -104,6 +108,8 @@ builder.Services
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        // Arabic text is returned as Arabic, not escaped as \u0645... sequences.
+        options.JsonSerializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
     });
 
 builder.Services.AddOpenApi(options =>
@@ -159,6 +165,37 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "miyar-api", utc = DateTime.UtcNow }))
+   .AllowAnonymous();
+
+// The page a phone opens when it scans a device QR code. It is public on purpose: the code is
+// printed on the device, and the page shows only what is written on the device plus its state.
+app.MapGet("/equipment/{qrToken}", async (
+        string qrToken,
+        string? lang,
+        EquipmentService equipment,
+        ILanguageContext language,
+        CancellationToken cancellationToken) =>
+    {
+        var chosen = lang?.Trim().ToLowerInvariant() switch
+        {
+            "ar" => Language.Ar,
+            "en" => Language.En,
+            _ => language.Current
+        };
+
+        try
+        {
+            var card = await equipment.GetPublicCardAsync(qrToken, cancellationToken);
+            return Results.Content(EquipmentCardPage.Render(card, chosen), "text/html; charset=utf-8");
+        }
+        catch (Miyar.Domain.Common.NotFoundException)
+        {
+            return Results.Content(
+                EquipmentCardPage.RenderNotFound(qrToken, chosen),
+                "text/html; charset=utf-8",
+                statusCode: StatusCodes.Status404NotFound);
+        }
+    })
    .AllowAnonymous();
 
 // ---------- Migrate and seed on startup ----------

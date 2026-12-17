@@ -1,14 +1,23 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using Miyar.Application.Localization;
 using Miyar.Domain.Common;
 
 namespace Miyar.Api.Middleware;
 
 /// <summary>
-/// Turns domain exceptions into HTTP responses in one place, so no controller needs a try/catch
-/// and no exception type leaks a stack trace to the client.
+/// Turns domain exceptions into HTTP responses in one place, in the language the caller asked
+/// for. Exceptions carry a message key, so the same throw produces Arabic or English text
+/// depending on Accept-Language.
 /// </summary>
 public class ExceptionHandlingMiddleware
 {
+    // Arabic must come back as Arabic, not as \u063A\u064A... escapes.
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+
     private readonly RequestDelegate _next;
     private readonly ILogger<ExceptionHandlingMiddleware> _logger;
 
@@ -18,7 +27,7 @@ public class ExceptionHandlingMiddleware
         _logger = logger;
     }
 
-    public async Task InvokeAsync(HttpContext context)
+    public async Task InvokeAsync(HttpContext context, ILanguageContext language)
     {
         try
         {
@@ -26,29 +35,32 @@ public class ExceptionHandlingMiddleware
         }
         catch (Exception exception)
         {
-            await WriteAsync(context, exception);
+            await WriteAsync(context, exception, language.Current);
         }
     }
 
-    private async Task WriteAsync(HttpContext context, Exception exception)
+    private async Task WriteAsync(HttpContext context, Exception exception, Language language)
     {
-        var (status, title) = exception switch
+        var (status, titleKey) = exception switch
         {
-            ValidationException => (StatusCodes.Status400BadRequest, "Validation failed"),
-            UnauthorizedException => (StatusCodes.Status401Unauthorized, "Unauthorized"),
-            ForbiddenException => (StatusCodes.Status403Forbidden, "Forbidden"),
-            NotFoundException => (StatusCodes.Status404NotFound, "Not found"),
-            ConflictException => (StatusCodes.Status409Conflict, "Conflict"),
-            _ => (StatusCodes.Status500InternalServerError, "Unexpected error")
+            ValidationException => (StatusCodes.Status400BadRequest, MessageKeys.TitleValidation),
+            UnauthorizedException => (StatusCodes.Status401Unauthorized, MessageKeys.TitleUnauthorized),
+            ForbiddenException => (StatusCodes.Status403Forbidden, MessageKeys.TitleForbidden),
+            NotFoundException => (StatusCodes.Status404NotFound, MessageKeys.TitleNotFound),
+            ConflictException => (StatusCodes.Status409Conflict, MessageKeys.TitleConflict),
+            _ => (StatusCodes.Status500InternalServerError, MessageKeys.TitleServerError)
         };
 
-        if (status == StatusCodes.Status500InternalServerError)
+        var isServerError = status == StatusCodes.Status500InternalServerError;
+
+        if (isServerError)
         {
             _logger.LogError(exception, "Unhandled exception on {Method} {Path}", context.Request.Method, context.Request.Path);
         }
         else
         {
-            _logger.LogInformation("Request rejected with {Status}: {Message}", status, exception.Message);
+            _logger.LogInformation("Request rejected with {Status}: {Key}", status,
+                exception is MiyarException miyar ? miyar.MessageKey : exception.GetType().Name);
         }
 
         if (context.Response.HasStarted)
@@ -68,20 +80,21 @@ public class ExceptionHandlingMiddleware
             context.Response.Headers[CorrelationIdMiddleware.HeaderName] = id;
         }
 
+        var detail = exception is MiyarException known
+            ? Messages.Get(known.MessageKey, language, known.Args.ToArray())
+            : isServerError
+                ? Messages.Get("error.unexpected", language)
+                : exception.Message;
+
         var payload = new Dictionary<string, object?>
         {
             ["status"] = status,
-            ["title"] = title,
-            ["detail"] = status == StatusCodes.Status500InternalServerError
-                ? "An unexpected error happened. Please contact the administrator."
-                : exception.Message
+            ["title"] = Messages.Get(titleKey, language),
+            ["detail"] = detail,
+            ["language"] = language.ToString().ToLowerInvariant(),
+            ["correlationId"] = context.Items.TryGetValue(CorrelationIdMiddleware.ItemKey, out var cid) ? cid : null
         };
 
-        if (exception is ValidationException validation && validation.Errors.Count > 0)
-        {
-            payload["errors"] = validation.Errors;
-        }
-
-        await context.Response.WriteAsync(JsonSerializer.Serialize(payload));
+        await context.Response.WriteAsync(JsonSerializer.Serialize(payload, JsonOptions));
     }
 }

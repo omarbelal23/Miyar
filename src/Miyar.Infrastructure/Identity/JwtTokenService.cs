@@ -33,9 +33,10 @@ public class JwtTokenService : IJwtTokenService
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N")),
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new(ClaimTypes.Name, user.UserName),
+            new(ClaimTypes.Name, user.Email),
             new(ClaimTypes.Role, user.Role.ToString()),
-            new("full_name", user.FullName)
+            new("full_name", user.FullName),
+            new(JwtRegisteredClaimNames.Email, user.Email)
         };
 
         if (user.DepartmentId is not null)

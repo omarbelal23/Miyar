@@ -68,7 +68,6 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                     Id = table.Column<int>(type: "INTEGER", nullable: false)
                         .Annotation("Sqlite:Autoincrement", true),
                     FullName = table.Column<string>(type: "TEXT", maxLength: 150, nullable: false),
-                    UserName = table.Column<string>(type: "TEXT", maxLength: 32, nullable: false),
                     Email = table.Column<string>(type: "TEXT", maxLength: 200, nullable: false),
                     PasswordHash = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
                     Role = table.Column<string>(type: "TEXT", maxLength: 20, nullable: false),
@@ -124,9 +123,9 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                 column: "DepartmentId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Users_UserName",
+                name: "IX_Users_Email",
                 table: "Users",
-                column: "UserName",
+                column: "Email",
                 unique: true);
         }
 

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Miyar.Application.Abstractions;
 using Miyar.Application.Common;
+using Miyar.Application.Localization;
 using Miyar.Domain.Common;
 using Miyar.Domain.Entities;
 using Miyar.Domain.Enums;
@@ -63,7 +64,7 @@ public class EquipmentService
         {
             if (!Enum.TryParse<CalibrationState>(query.State, ignoreCase: true, out var state))
             {
-                throw new ValidationException("State must be InService, DueSoon, Overdue or OutOfService.");
+                throw new ValidationException(MessageKeys.EquipmentStateInvalid);
             }
 
             var dueSoonLimit = now.AddDays(Equipment.DueSoonWindowDays);
@@ -111,7 +112,7 @@ public class EquipmentService
 
         if (equipment is null || !CanSee(equipment.DepartmentId))
         {
-            throw NotFoundException.For("Equipment", id);
+            throw new NotFoundException(MessageKeys.EquipmentNotFound, id);
         }
 
         return ToDto(equipment, equipment.Department?.NameAr ?? string.Empty, equipment.Department?.NameEn ?? string.Empty, now);
@@ -128,10 +129,39 @@ public class EquipmentService
 
         if (equipment is null || !CanSee(equipment.DepartmentId))
         {
-            throw NotFoundException.For("Equipment", qrToken);
+            throw new NotFoundException(MessageKeys.EquipmentNotFound, qrToken);
         }
 
         return ToDto(equipment, equipment.Department?.NameAr ?? string.Empty, equipment.Department?.NameEn ?? string.Empty, now);
+    }
+
+    /// <summary>
+    /// The public card behind a QR code. It is deliberately not scoped by department: the code is
+    /// printed on the device and anyone holding the device can scan it. It exposes only what is
+    /// written on the device plus its calibration state, never accounts or history.
+    /// </summary>
+    public async Task<PublicEquipmentCardDto> GetPublicCardAsync(string qrToken, CancellationToken cancellationToken)
+    {
+        var equipment = await _db.Equipment
+            .AsNoTracking()
+            .Include(e => e.Department)
+            .FirstOrDefaultAsync(e => e.QrToken == qrToken, cancellationToken)
+            ?? throw new NotFoundException(MessageKeys.EquipmentNotFound, qrToken);
+
+        var labels = Messages.StateLabels(equipment.StateAt(DateTime.UtcNow));
+
+        return new PublicEquipmentCardDto(
+            equipment.Label,
+            equipment.PartNumber,
+            equipment.SerialNumber,
+            equipment.Range,
+            equipment.Accuracy,
+            equipment.Department?.NameAr ?? string.Empty,
+            equipment.Department?.NameEn ?? string.Empty,
+            labels.Ar,
+            labels.En,
+            equipment.LastCalibratedAtUtc,
+            equipment.NextDueAtUtc);
     }
 
     public async Task<QrPayloadDto> GetQrPayloadAsync(int id, CancellationToken cancellationToken)
@@ -139,7 +169,7 @@ public class EquipmentService
         var equipment = await _db.Equipment.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
         if (equipment is null || !CanSee(equipment.DepartmentId))
         {
-            throw NotFoundException.For("Equipment", id);
+            throw new NotFoundException(MessageKeys.EquipmentNotFound, id);
         }
 
         return new QrPayloadDto(equipment.Id, equipment.Label, equipment.QrToken, _linkBuilder.BuildEquipmentScanUrl(equipment.QrToken));
@@ -190,7 +220,7 @@ public class EquipmentService
         var equipment = await _db.Equipment.FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
         if (equipment is null || !CanSee(equipment.DepartmentId))
         {
-            throw NotFoundException.For("Equipment", id);
+            throw new NotFoundException(MessageKeys.EquipmentNotFound, id);
         }
 
         var label = request.Label.Trim().ToUpperInvariant();
@@ -226,11 +256,11 @@ public class EquipmentService
     {
         if (!_currentUser.IsAdmin)
         {
-            throw new ForbiddenException("Only an administrator can delete equipment.");
+            throw new ForbiddenException(MessageKeys.EquipmentDeleteAdminOnly);
         }
 
         var equipment = await _db.Equipment.FirstOrDefaultAsync(e => e.Id == id, cancellationToken)
-                        ?? throw NotFoundException.For("Equipment", id);
+                        ?? throw new NotFoundException(MessageKeys.EquipmentNotFound, id);
 
         _db.Equipment.Remove(equipment);
         await _db.SaveChangesAsync(cancellationToken);
@@ -246,17 +276,17 @@ public class EquipmentService
         var equipment = await _db.Equipment.FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
         if (equipment is null || !CanSee(equipment.DepartmentId))
         {
-            throw NotFoundException.For("Equipment", id);
+            throw new NotFoundException(MessageKeys.EquipmentNotFound, id);
         }
 
         if (length <= 0 || length > MaxImageBytes)
         {
-            throw new ValidationException("The image must be larger than 0 and no more than 5 MB.");
+            throw new ValidationException(MessageKeys.EquipmentImageSize);
         }
 
         if (!AllowedImageTypes.Contains(contentType?.ToLowerInvariant()))
         {
-            throw new ValidationException("Only JPEG, PNG or WebP images are accepted.");
+            throw new ValidationException(MessageKeys.EquipmentImageType);
         }
 
         var previous = equipment.ImagePath;
@@ -281,11 +311,11 @@ public class EquipmentService
         {
             // A normal user cannot file a device into another department, even by sending its id.
             var own = _currentUser.DepartmentId
-                      ?? throw new ForbiddenException("Your account is not assigned to a department.");
+                      ?? throw new ForbiddenException(MessageKeys.EquipmentNoDepartment);
 
             if (requestedDepartmentId is not null && requestedDepartmentId != own)
             {
-                throw new ForbiddenException("You can only add equipment to your own department.");
+                throw new ForbiddenException(MessageKeys.EquipmentOtherDepartment);
             }
 
             return own;
@@ -293,13 +323,13 @@ public class EquipmentService
 
         if (requestedDepartmentId is null)
         {
-            throw new ValidationException("DepartmentId is required.");
+            throw new ValidationException(MessageKeys.EquipmentDepartmentRequired);
         }
 
         var exists = await _db.Departments.AnyAsync(d => d.Id == requestedDepartmentId && d.IsActive, cancellationToken);
         if (!exists)
         {
-            throw new ValidationException($"Department with id '{requestedDepartmentId}' was not found or is not active.");
+            throw new ValidationException(MessageKeys.EquipmentDepartmentMissing, requestedDepartmentId);
         }
 
         return requestedDepartmentId.Value;
@@ -312,7 +342,7 @@ public class EquipmentService
 
         if (labelTaken)
         {
-            throw new ConflictException($"Equipment with label '{label}' already exists.");
+            throw new ConflictException(MessageKeys.EquipmentLabelTaken, label);
         }
 
         var serialTaken = await _db.Equipment.AnyAsync(
@@ -320,7 +350,7 @@ public class EquipmentService
 
         if (serialTaken)
         {
-            throw new ConflictException($"Equipment with serial number '{serialNumber}' already exists.");
+            throw new ConflictException(MessageKeys.EquipmentSerialTaken, serialNumber);
         }
     }
 
@@ -328,17 +358,17 @@ public class EquipmentService
     {
         if (string.IsNullOrWhiteSpace(label) || string.IsNullOrWhiteSpace(serialNumber))
         {
-            throw new ValidationException("Label and SerialNumber are required.");
+            throw new ValidationException(MessageKeys.EquipmentFieldsRequired);
         }
 
         if (string.IsNullOrWhiteSpace(partNumber) || string.IsNullOrWhiteSpace(range) || string.IsNullOrWhiteSpace(accuracy))
         {
-            throw new ValidationException("PartNumber, Range and Accuracy are required.");
+            throw new ValidationException(MessageKeys.EquipmentFieldsRequired);
         }
 
         if (intervalDays is < 1 or > 3650)
         {
-            throw new ValidationException("CalibrationIntervalDays must be between 1 and 3650.");
+            throw new ValidationException(MessageKeys.EquipmentIntervalRange);
         }
     }
 
@@ -348,6 +378,8 @@ public class EquipmentService
         int? daysUntilDue = e.NextDueAtUtc is null
             ? null
             : (int)Math.Ceiling((e.NextDueAtUtc.Value - now).TotalDays);
+
+        var labels = Messages.StateLabels(state);
 
         return new EquipmentDto(
             e.Id,
@@ -366,6 +398,8 @@ public class EquipmentService
             e.NextDueAtUtc,
             e.IsOutOfService,
             state.ToString(),
+            labels.Ar,
+            labels.En,
             daysUntilDue);
     }
 }

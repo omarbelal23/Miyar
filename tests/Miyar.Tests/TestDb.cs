@@ -43,7 +43,6 @@ public sealed class TestDb : IDisposable
         var admin = new User
         {
             FullName = "Admin",
-            UserName = "admin",
             Email = "admin@test.local",
             PasswordHash = PasswordHasher.Hash("Admin@12345"),
             Role = UserRole.Admin
@@ -52,7 +51,6 @@ public sealed class TestDb : IDisposable
         var tech = new User
         {
             FullName = "Tech",
-            UserName = "tech",
             Email = "tech@test.local",
             PasswordHash = PasswordHasher.Hash("User@12345"),
             Role = UserRole.User,

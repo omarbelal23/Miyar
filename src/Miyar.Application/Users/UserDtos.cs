@@ -3,9 +3,10 @@ namespace Miyar.Application.Users;
 public sealed record UserDto(
     int Id,
     string FullName,
-    string UserName,
     string Email,
     string Role,
+    string RoleAr,
+    string RoleEn,
     int? DepartmentId,
     string? DepartmentNameAr,
     string? DepartmentNameEn,
@@ -14,7 +15,6 @@ public sealed record UserDto(
 
 public sealed record CreateUserRequest(
     string FullName,
-    string UserName,
     string Email,
     string Password,
     string Role,

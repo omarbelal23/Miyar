@@ -39,7 +39,6 @@ public class DbSeeder
             new User
             {
                 FullName = "System Administrator",
-                UserName = "admin",
                 Email = "admin@miyar.local",
                 PasswordHash = _passwordHasher.Hash("Admin@12345"),
                 Role = UserRole.Admin
@@ -47,7 +46,6 @@ public class DbSeeder
             new User
             {
                 FullName = "Ahmed Samir",
-                UserName = "el.tech",
                 Email = "ahmed.samir@miyar.local",
                 PasswordHash = _passwordHasher.Hash("User@12345"),
                 Role = UserRole.User,
@@ -56,7 +54,6 @@ public class DbSeeder
             new User
             {
                 FullName = "Mona Adel",
-                UserName = "pr.tech",
                 Email = "mona.adel@miyar.local",
                 PasswordHash = _passwordHasher.Hash("User@12345"),
                 Role = UserRole.User,
@@ -65,7 +62,6 @@ public class DbSeeder
             new User
             {
                 FullName = "Hassan Fouad",
-                UserName = "tq.tech",
                 Email = "hassan.fouad@miyar.local",
                 PasswordHash = _passwordHasher.Hash("User@12345"),
                 Role = UserRole.User,

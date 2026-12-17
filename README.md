@@ -26,17 +26,20 @@ The database file `src/Miyar.Api/miyar.db` is created and seeded on the first ru
 
 ### Seed accounts (development only)
 
-| Username | Password | Role | Department |
+The email address is the identity: it is unique, it is validated, and it is what signs in.
+The full name is only a display name.
+
+| Email | Password | Role | Department |
 | --- | --- | --- | --- |
-| `admin` | `Admin@12345` | Admin | all departments |
-| `el.tech` | `User@12345` | User | Electrical Lab |
-| `pr.tech` | `User@12345` | User | Pressure Lab |
-| `tq.tech` | `User@12345` | User | Torque Lab |
+| `admin@miyar.local` | `Admin@12345` | Admin | all departments |
+| `ahmed.samir@miyar.local` | `User@12345` | User | Electrical Lab |
+| `mona.adel@miyar.local` | `User@12345` | User | Pressure Lab |
+| `hassan.fouad@miyar.local` | `User@12345` | User | Torque Lab |
 
 ```bash
 TOKEN=$(curl -s -X POST http://localhost:5080/api/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"userName":"el.tech","password":"User@12345"}' | jq -r .accessToken)
+  -d '{"email":"ahmed.samir@miyar.local","password":"User@12345"}' | jq -r .accessToken)
 
 curl -s http://localhost:5080/api/equipment -H "Authorization: Bearer $TOKEN" | jq
 ```
@@ -66,6 +69,7 @@ curl -s http://localhost:5080/api/equipment -H "Authorization: Bearer $TOKEN" | 
 | GET | `/api/equipment/{id}/qr` | scoped by department |
 | GET | `/api/equipment/{id}/qr.png` | scoped by department |
 | GET | `/health` | anyone |
+| GET | `/equipment/{qrToken}` | anyone holding the device: the page the QR opens |
 
 `state` accepts `InService`, `DueSoon`, `Overdue`, `OutOfService`. "Due soon" means due within
 30 days. The state is calculated from `NextDueAtUtc` and `IsOutOfService` at read time.
@@ -73,6 +77,23 @@ curl -s http://localhost:5080/api/equipment -H "Authorization: Bearer $TOKEN" | 
 Every response carries an `X-Correlation-ID` header. Send one and it is kept; send none and the
 API generates one. The same id appears on every log line for that request, so a failed request can
 be traced from the client's error message to the server log.
+
+## Arabic and English
+
+The product is Arabic-first and English-second, and both are real:
+
+- **Data carries both languages.** A department has `nameAr` and `nameEn`; a device has `state`
+  (the machine value), `stateAr` and `stateEn`; a user has `role`, `roleAr` and `roleEn`. A client
+  shows the one it wants without translating anything itself.
+- **Messages follow the caller.** Every message the system writes is a key in
+  `Miyar.Application/Localization/MessageKeys.cs` with Arabic and English text in `Messages.cs`.
+  A service throws the key; the API renders the text in the request's language.
+  `Accept-Language` decides it, and **Arabic is the default** when the header is missing or
+  unknown, because this is an Arabic-first system. `Accept-Language: en` switches a request to
+  English. Error responses say which language they came back in (`"language": "ar"`).
+- **The QR page speaks both.** `/equipment/{qrToken}` renders right-to-left Arabic by default and
+  left-to-right English with `?lang=en`, and it shows both the Arabic and English department name
+  in the one page it renders.
 
 ## Structure
 
@@ -83,7 +104,7 @@ src/
   Miyar.Infrastructure/  EF Core, JWT, hashing, QR, file storage; depends on Application
   Miyar.Api/             controllers, auth pipeline, DI; depends on Application + Infrastructure
 tests/
-  Miyar.Tests/           24 tests: rules, scoping, and the real HTTP pipeline
+  Miyar.Tests/           30 tests: rules, scoping, the real HTTP pipeline, both languages
 docs/
   WALKTHROUGH.md         the code read in order, file by file
   DEPLOYMENT.md          MonsterASP.NET deployment and CI/CD
@@ -118,5 +139,6 @@ dotnet test
 - Notifications (a week and a day before the due date, in-app and by email) and the SMTP settings screen.
 - Admin dashboard numbers, monthly compliance PDF report, Excel/PDF export.
 - Reports/issues raised by employees, activity log, certificate files.
-- The React frontend, Arabic/English UI switching, and the public equipment page the QR opens.
+- The React frontend and its language switch. The API side of both languages is done (above), and
+  the QR page is built; the React app that consumes them is not.
 - Refresh tokens and token revocation. The access token lasts 8 hours and cannot be revoked before it expires.

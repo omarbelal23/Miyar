@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Miyar.Application.Abstractions;
+using Miyar.Application.Localization;
 using Miyar.Domain.Common;
 using Miyar.Domain.Entities;
 
@@ -7,6 +8,7 @@ namespace Miyar.Application.Auth;
 
 /// <summary>
 /// Login and password change. There is no registration: accounts are created by an Admin.
+/// The email is the identity; the full name is only a display name and never signs in.
 /// </summary>
 public class AuthService
 {
@@ -23,46 +25,48 @@ public class AuthService
 
     public async Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.UserName) || string.IsNullOrWhiteSpace(request.Password))
+        if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
         {
-            throw new ValidationException("UserName and Password are required.");
+            throw new ValidationException(MessageKeys.AuthEmailRequired);
         }
 
-        var userName = request.UserName.Trim().ToLowerInvariant();
+        var email = User.NormalizeEmail(request.Email);
 
         var user = await _db.Users
             .Include(u => u.Department)
-            .FirstOrDefaultAsync(u => u.UserName.ToLower() == userName, cancellationToken);
+            .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
 
-        // One message for "no such user" and "wrong password": never tell an attacker which one it was.
+        // One message for "no such account" and "wrong password": never tell an attacker which it was.
         if (user is null || !_passwordHasher.Verify(request.Password, user.PasswordHash))
         {
-            throw new UnauthorizedException("Invalid username or password.");
+            throw new UnauthorizedException(MessageKeys.AuthInvalidCredentials);
         }
 
         if (!user.IsActive)
         {
-            throw new ForbiddenException("This account is disabled. Contact the administrator.");
+            throw new ForbiddenException(MessageKeys.AuthAccountDisabled);
         }
 
         if (user.Role == Domain.Enums.UserRole.User && user.DepartmentId is null)
         {
-            throw new ForbiddenException("This account is not assigned to a department yet. Contact the administrator.");
+            throw new ForbiddenException(MessageKeys.AuthNoDepartment);
         }
 
         user.LastLoginAtUtc = DateTime.UtcNow;
         await _db.SaveChangesAsync(cancellationToken);
 
         var token = _jwt.Create(user);
+        var role = Messages.RoleLabels(user.Role);
 
         return new LoginResponse(
             token.AccessToken,
             token.ExpiresAtUtc,
             user.Id,
             user.FullName,
-            user.UserName,
             user.Email,
             user.Role.ToString(),
+            role.Ar,
+            role.En,
             user.DepartmentId,
             user.Department?.NameAr,
             user.Department?.NameEn);
@@ -72,15 +76,15 @@ public class AuthService
     {
         if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 8)
         {
-            throw new ValidationException("The new password must be at least 8 characters.");
+            throw new ValidationException(MessageKeys.AuthPasswordTooShort);
         }
 
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken)
-                   ?? throw NotFoundException.For("User", userId);
+                   ?? throw new NotFoundException(MessageKeys.UserNotFound, userId);
 
         if (!_passwordHasher.Verify(request.CurrentPassword, user.PasswordHash))
         {
-            throw new ValidationException("The current password is not correct.");
+            throw new ValidationException(MessageKeys.AuthCurrentPasswordWrong);
         }
 
         user.PasswordHash = _passwordHasher.Hash(request.NewPassword);
@@ -94,14 +98,17 @@ public class AuthService
             .Include(u => u.Department)
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken)
-            ?? throw NotFoundException.For("User", userId);
+            ?? throw new NotFoundException(MessageKeys.UserNotFound, userId);
+
+        var role = Messages.RoleLabels(user.Role);
 
         return new MeResponse(
             user.Id,
             user.FullName,
-            user.UserName,
             user.Email,
             user.Role.ToString(),
+            role.Ar,
+            role.En,
             user.DepartmentId,
             user.Department?.NameAr,
             user.Department?.NameEn);

@@ -8,7 +8,7 @@ hosting model with the default 32-bit application pool, which is why the workflo
 
 The workflow is `.github/workflows/ci.yml`. It has two jobs:
 
-1. **build-and-test** runs on every push and every pull request: restore, build in Release, run the 24 tests, keep the test report.
+1. **build-and-test** runs on every push and every pull request: restore, build in Release, run the 30 tests, keep the test report.
 2. **deploy** runs only on a push to `main`, after the tests pass. It publishes the API for Windows hosting (`win-x86`) and uploads it through Web Deploy.
 
 ## What has to exist before the first run
@@ -55,4 +55,4 @@ App__PublicBaseUrl               https://<the subdomain>
 
 ## What cannot be checked from here
 
-Everything up to the deploy step is verified locally: the solution builds in Release, all 24 tests pass, `dotnet publish` for `win-x86` produces a runnable build, and that build starts and answers `/health` and `/api/auth/login`. The deploy step itself needs the repository, the site and the four secrets, so it can only be proven on Omar's account.
+Everything up to the deploy step is verified locally: the solution builds in Release, all 30 tests pass, `dotnet publish` for `win-x86` produces a runnable build, and that build starts and answers `/health` and `/api/auth/login`. The deploy step itself needs the repository, the site and the four secrets, so it can only be proven on Omar's account.

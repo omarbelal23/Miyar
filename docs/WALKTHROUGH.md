@@ -26,7 +26,8 @@ index and sort on it.
 ## 2. `src/Miyar.Domain/Entities/Department.cs` and `User.cs`
 
 **What.** A department is the scoping unit. A user belongs to one department and has one of two
-roles, `Admin` or `User`. The password is stored only as a hash.
+roles, `Admin` or `User`. The email is the identity: unique, validated, and what signs in. The full
+name is a display name and authenticates nothing. The password is stored only as a hash.
 
 **Why.** Scoping by department is a data rule, not a screen rule, so the model has to carry it:
 `User.DepartmentId` is nullable exactly because an Admin has no department. Making that explicit
@@ -228,6 +229,46 @@ clearing the response.
 
 ---
 
+## 12d. `src/Miyar.Application/Localization/` and `src/Miyar.Api/Services/LanguageContext.cs`
+
+**What.** `MessageKeys` lists every message the system writes as a key. `Messages` holds the Arabic
+and English text for each key in one table, plus the state and role labels in both languages.
+`LanguageContext` reads `Accept-Language` and answers `Ar` or `En`, defaulting to Arabic.
+
+**Why keys and not sentences.** A service must not decide a language, and it must not contain a
+sentence that a translator has to find inside code. It throws
+`new ValidationException(MessageKeys.EquipmentLabelTaken, label)`; the middleware renders it. The
+same throw serves both languages, and the tests can assert on the key instead of on prose.
+
+**Why the data carries both languages too.** A message is rendered for one reader, but a department
+name is data: the React app may show both at once, or switch without a round trip. So the DTO
+carries `nameAr` and `nameEn`, `stateAr` and `stateEn`, `roleAr` and `roleEn`, and the machine value
+(`state`, `role`) stays as an untranslated enum name for the client to branch on.
+
+**The alternative rejected.** Resx files with satellite assemblies, or a translation service behind
+an interface. Resx is the framework answer for a UI that ships in many languages; here there are
+two, the table is one readable file, and the keys double as the test assertions. If the product
+grows past two languages, `Messages` is the one file that changes.
+
+## 12e. `src/Miyar.Api/Pages/EquipmentCardPage.cs`
+
+**What.** The HTML page a phone opens after scanning a device QR code: label, part number, serial,
+range, accuracy, department, calibration state, last calibration and next due date. Arabic by
+default with `dir="rtl"`, English with `?lang=en` and `dir="ltr"`.
+
+**Why server-rendered HTML with no JavaScript.** The scanner is a phone camera opening a URL. A
+page that needs a frontend build, a login or a JavaScript bundle would fail exactly where the QR is
+supposed to help: a technician standing in front of a device.
+
+**Why it is public, and what it does not show.** The code is printed on the device, so anyone
+holding the device can scan it. The page therefore shows only what is written on the device plus
+its calibration state: no accounts, no history, no internal ids. The QR token is a random
+32-character value, so the page cannot be enumerated. The full record still needs a login.
+
+**The alternative rejected.** Requiring a login before the page renders, or pointing the QR at the
+React app. The first defeats the purpose on a shared phone; the second makes the printed code
+depend on a frontend route that does not exist yet.
+
 ## 13. `src/Miyar.Api/Controllers/EquipmentController.cs`
 
 **What.** The HTTP surface for devices, including `scan/{qrToken}` and `qr.png`.
@@ -256,9 +297,10 @@ leaves no history of what changed.
 
 ## 15. `tests/Miyar.Tests/`
 
-**What.** 24 tests: login rules, department scoping, QR scoping, uniqueness, the calibration
-date rule, password change, and five that boot the real HTTP pipeline to check the correlation id
-and the problem-response shape.
+**What.** 30 tests: login by email, department scoping, QR scoping, uniqueness, the calibration
+date rule, password change, the message table in both languages, five that boot the real HTTP
+pipeline for the correlation id and the problem shape, and four that check the bilingual behaviour
+through the API and the QR page.
 
 **Why.** Each test runs against a real SQLite database, so the EF model and the LINQ are actually
 exercised. The scoping tests are the important ones: they are the tests that fail if someone

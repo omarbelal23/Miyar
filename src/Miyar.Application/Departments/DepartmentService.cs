@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Miyar.Application.Abstractions;
 using Miyar.Application.Common;
+using Miyar.Application.Localization;
 using Miyar.Domain.Common;
 using Miyar.Domain.Entities;
 
@@ -37,14 +38,14 @@ public class DepartmentService
 
         if (dto is null)
         {
-            throw NotFoundException.For("Department", id);
+            throw new NotFoundException(MessageKeys.DepartmentNotFound, id);
         }
 
         // A normal user asking for another department gets 404, not 403:
         // the system does not confirm that a department they cannot see exists.
         if (!_currentUser.IsAdmin && _currentUser.DepartmentId != id)
         {
-            throw NotFoundException.For("Department", id);
+            throw new NotFoundException(MessageKeys.DepartmentNotFound, id);
         }
 
         return dto;
@@ -59,7 +60,7 @@ public class DepartmentService
         var exists = await _db.Departments.AnyAsync(d => d.Code == code, cancellationToken);
         if (exists)
         {
-            throw new ConflictException($"A department with code '{code}' already exists.");
+            throw new ConflictException(MessageKeys.DepartmentCodeTaken, code);
         }
 
         var department = new Department
@@ -82,13 +83,13 @@ public class DepartmentService
         Validate(request.NameAr, request.NameEn, request.Code);
 
         var department = await _db.Departments.FirstOrDefaultAsync(d => d.Id == id, cancellationToken)
-                         ?? throw NotFoundException.For("Department", id);
+                         ?? throw new NotFoundException(MessageKeys.DepartmentNotFound, id);
 
         var code = request.Code.Trim().ToUpperInvariant();
         var codeTaken = await _db.Departments.AnyAsync(d => d.Code == code && d.Id != id, cancellationToken);
         if (codeTaken)
         {
-            throw new ConflictException($"A department with code '{code}' already exists.");
+            throw new ConflictException(MessageKeys.DepartmentCodeTaken, code);
         }
 
         department.NameAr = request.NameAr.Trim();
@@ -106,20 +107,20 @@ public class DepartmentService
         EnsureAdmin();
 
         var department = await _db.Departments.FirstOrDefaultAsync(d => d.Id == id, cancellationToken)
-                         ?? throw NotFoundException.For("Department", id);
+                         ?? throw new NotFoundException(MessageKeys.DepartmentNotFound, id);
 
         // A department that still holds devices or active staff is not deleted by accident:
         // its equipment would become invisible to everyone except Admins.
         var hasEquipment = await _db.Equipment.AnyAsync(e => e.DepartmentId == id, cancellationToken);
         if (hasEquipment)
         {
-            throw new ConflictException("This department still has equipment. Move or remove the equipment first.");
+            throw new ConflictException(MessageKeys.DepartmentHasEquipment);
         }
 
         var hasUsers = await _db.Users.AnyAsync(u => u.DepartmentId == id && u.IsActive, cancellationToken);
         if (hasUsers)
         {
-            throw new ConflictException("This department still has active users. Move or disable them first.");
+            throw new ConflictException(MessageKeys.DepartmentHasUsers);
         }
 
         department.IsActive = false;
@@ -131,7 +132,7 @@ public class DepartmentService
     {
         if (!_currentUser.IsAdmin)
         {
-            throw new ForbiddenException("Only an administrator can manage departments.");
+            throw new ForbiddenException(MessageKeys.DepartmentAdminOnly);
         }
     }
 
@@ -139,12 +140,12 @@ public class DepartmentService
     {
         if (string.IsNullOrWhiteSpace(nameAr) || string.IsNullOrWhiteSpace(nameEn) || string.IsNullOrWhiteSpace(code))
         {
-            throw new ValidationException("NameAr, NameEn and Code are required.");
+            throw new ValidationException(MessageKeys.DepartmentFieldsRequired);
         }
 
         if (code.Trim().Length is < 2 or > 12)
         {
-            throw new ValidationException("Code must be between 2 and 12 characters.");
+            throw new ValidationException(MessageKeys.DepartmentCodeLength);
         }
     }
 

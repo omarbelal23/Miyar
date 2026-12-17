@@ -7,6 +7,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
     name: Build and test
@@ -39,25 +42,43 @@ jobs:
   deploy:
     name: Deploy to MonsterASP.NET
     needs: build-and-test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
     environment: production
 
     steps:
+      # The four Web Deploy secrets are optional. Without them this job builds and stops here,
+      # so a repository that has not been wired to a site yet still shows a green pipeline.
+      - name: Are the deployment secrets configured?
+        id: check
+        shell: bash
+        run: |
+          if [ -n "${{ secrets.WEBSITE_NAME }}" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "No WEBSITE_NAME secret: skipping the Web Deploy step."
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.check.outputs.configured == 'true'
 
       - name: Setup .NET 10
+        if: steps.check.outputs.configured == 'true'
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
 
       - name: Restore
+        if: steps.check.outputs.configured == 'true'
         run: dotnet restore Miyar.sln
 
       - name: Publish for Windows hosting
+        if: steps.check.outputs.configured == 'true'
         run: dotnet publish src/Miyar.Api/Miyar.Api.csproj --configuration Release --output ./publish --runtime win-x86 --self-contained false
 
       - name: Deploy through Web Deploy
+        if: steps.check.outputs.configured == 'true'
         uses: rasmusbuchholdt/simply-web-deploy@2.1.0
         with:
           website-name: ${{ secrets.WEBSITE_NAME }}

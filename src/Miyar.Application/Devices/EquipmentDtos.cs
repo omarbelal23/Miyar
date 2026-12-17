@@ -17,6 +17,8 @@ public sealed record EquipmentDto(
     DateTime? NextDueAtUtc,
     bool IsOutOfService,
     string State,
+    string StateAr,
+    string StateEn,
     int? DaysUntilDue);
 
 public sealed record CreateEquipmentRequest(
@@ -46,3 +48,20 @@ public sealed record EquipmentQuery(
     int PageSize = 20);
 
 public sealed record QrPayloadDto(int EquipmentId, string Label, string QrToken, string ScanUrl);
+
+/// <summary>
+/// What the public QR page may show: the device as it is printed on the device itself, its
+/// department and its calibration dates. No accounts, no history, no internal ids.
+/// </summary>
+public sealed record PublicEquipmentCardDto(
+    string Label,
+    string PartNumber,
+    string SerialNumber,
+    string Range,
+    string Accuracy,
+    string DepartmentNameAr,
+    string DepartmentNameEn,
+    string StateAr,
+    string StateEn,
+    DateTime? LastCalibratedAtUtc,
+    DateTime? NextDueAtUtc);
