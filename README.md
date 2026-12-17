@@ -8,6 +8,10 @@ device carries a QR code that opens it on a phone.
 This repository is the **backend** (ASP.NET Core 10 on .NET 10 LTS, Clean Architecture, EF Core).
 The React frontend is not built yet.
 
+- Live: https://miyar.runasp.net (health: https://miyar.runasp.net/health)
+- Repository: https://github.com/omarbelal23/Miyar
+- CI runs the build and the 30 tests on every push (`.github/workflows/ci.yml`).
+
 ## Run it
 
 Requirements: the .NET 10 SDK only. No database server to install: the local database is SQLite.

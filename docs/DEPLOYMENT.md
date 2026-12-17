@@ -6,6 +6,29 @@ it takes (https://www.monsterasp.net/.NET10-Hosting/). Their recommended setup i
 hosting model with the default 32-bit application pool, which is why the workflow publishes
 `--runtime win-x86`.
 
+## What is live right now
+
+- **Site:** https://miyar.runasp.net (MonsterASP.NET, site `site119017`, Free plan, EU datacenter, .NET 10, 32-bit).
+- **Repository:** https://github.com/omarbelal23/Miyar (public, `main`).
+- **HTTPS:** Let's Encrypt certificate issued and renewing automatically (expires 04.03.2027).
+- **Deployment:** MonsterASP's own **Git deploy** ("Build .NET app"), pointed at the repository and `main`.
+  Their server pulls the commit, runs `dotnet publish` on `src/Miyar.Api/Miyar.Api.csproj`, and promotes
+  the output to `/wwwroot`. On the Free plan this is manual: pull the latest commit, then "Build & publish".
+- **Environment variables on the site:** `Jwt__Key` (a random 48-character key, set once in the panel) and
+  `App__PublicBaseUrl=https://miyar.runasp.net`. `ASPNETCORE_ENVIRONMENT` is left at the default, which is
+  `Production`, so the OpenAPI document and Scalar UI are not exposed on the live site.
+- **Database on the site:** SQLite, the file `miyar.db` in the site folder, migrated and seeded on first
+  start. This is the one part that should move before real use; see the caveats below.
+
+### Why the pipeline's deploy job is not the path that was used
+
+`ci.yml` still contains a deploy job that publishes for `win-x86` and pushes through Web Deploy. It stays
+disabled (it skips itself when `WEBSITE_NAME` is missing) because the Web Deploy password would have to be
+copied into a repository secret, and MonsterASP already builds straight from the repository. If he prefers
+the Actions deploy, add the four secrets below and the job takes over.
+
+## The workflow
+
 The workflow is `.github/workflows/ci.yml`. It has two jobs:
 
 1. **build-and-test** runs on every push and every pull request: restore, build in Release, run the 30 tests, keep the test report.
@@ -51,7 +74,11 @@ App__PublicBaseUrl               https://<the subdomain>
 ## Two things to know about this host
 
 - **Migrations run at startup.** `Database:MigrateOnStartup` is true, so the first request after a deploy creates the tables. The database user therefore needs permission to create tables. If the host does not allow that, run `dotnet ef database update` against the production connection string once and set `Database__MigrateOnStartup` to `false`.
-- **Uploaded photos.** Web Deploy replaces the site folder, so files written under `wwwroot/uploads` can be lost on the next deploy. Before real use, move `FileStorage__RootPath` outside the site folder (or switch `IFileStorage` to blob storage) and serve the images through the API. This is a known limitation of the current chunk, not a finished feature.
+- **Uploaded photos and the database file.** A deploy replaces the site folder, so anything written under
+  `wwwroot/uploads` and the SQLite file itself can be lost on the next "Build & publish". Before real use:
+  move `FileStorage__RootPath` outside the site folder (or switch `IFileStorage` to blob storage), and move
+  the database to the SQL Server that the hosting package includes. Both are configuration plus one new
+  class, not a redesign.
 
 ## What cannot be checked from here
 
