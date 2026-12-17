@@ -164,6 +164,16 @@ public class EquipmentService
             equipment.NextDueAtUtc);
     }
 
+    /// <summary>
+    /// The QR token of one device, so the landing page can link to a real card instead of an example.
+    /// Null when the database has no equipment yet.
+    /// </summary>
+    public async Task<string?> GetSampleQrTokenAsync(CancellationToken cancellationToken) =>
+        await _db.Equipment.AsNoTracking()
+            .OrderBy(e => e.Id)
+            .Select(e => e.QrToken)
+            .FirstOrDefaultAsync(cancellationToken);
+
     public async Task<QrPayloadDto> GetQrPayloadAsync(int id, CancellationToken cancellationToken)
     {
         var equipment = await _db.Equipment.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
