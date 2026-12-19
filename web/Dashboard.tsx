@@ -4,6 +4,7 @@ import { api } from './client';
 import type { Dashboard as DashboardData, DashboardDevice, Inspection } from './types';
 import { useAuth } from './auth';
 import { useLanguage } from './i18n';
+import { formatDate } from './format';
 import { Card, EmptyState, ErrorNote, Loading, PageHeader, StateChip } from './ui';
 
 /** Numbers settle instead of snapping, unless the reader asked for reduced motion. */
@@ -102,9 +103,7 @@ function InspectionRow({ inspection }: { inspection: Inspection }) {
         <span className={`pill ${inspection.passed ? 'pill-ok' : 'pill-danger'}`}>
           {inspection.passed ? t('inspection.passed') : t('inspection.failed')}
         </span>
-        <span className="row-days">
-          {date.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { day: '2-digit', month: 'short' })}
-        </span>
+        <span className="row-days">{formatDate(inspection.inspectedAtUtc, lang)}</span>
       </span>
     </Link>
   );
@@ -212,22 +211,24 @@ export default function Dashboard() {
               <Card title={t('dash.trend')}>
                 <div className="trend">
                   {data.trend.map((month) => (
-                    <div className="trend-col" key={month.month}>
-                      <div className="trend-bars">
-                        <span
-                          className="trend-bar fail"
-                          style={{ height: `${(month.failed / maxTrend) * 100}%` }}
-                          title={`${month.failed}`}
-                        />
-                        <span
-                          className="trend-bar pass"
-                          style={{ height: `${(month.passed / maxTrend) * 100}%` }}
-                          title={`${month.passed}`}
-                        />
-                      </div>
-                      <span className="trend-label">
-                        {new Date(`${month.month}-01T00:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { month: 'short' })}
-                      </span>
+                    <div className={`trend-col ${month.total === 0 ? 'is-empty' : ''}`} key={month.month}>
+                      {month.total === 0 ? (
+                        <div className="trend-empty" title={t('dash.noInspections')}>
+                          <span>{t('dash.noInspectionsShort')}</span>
+                        </div>
+                      ) : (
+                        <div className="trend-bars" title={`${month.passed} / ${month.failed}`}>
+                          <span
+                            className="trend-bar fail"
+                            style={{ height: `${(month.failed / maxTrend) * 100}%` }}
+                          />
+                          <span
+                            className="trend-bar pass"
+                            style={{ height: `${(month.passed / maxTrend) * 100}%` }}
+                          />
+                        </div>
+                      )}
+                      <span className="trend-label">{formatDate(`${month.month}-01T00:00:00Z`, lang).replace(/\s*\d{4}$/, '')}</span>
                     </div>
                   ))}
                 </div>
@@ -266,11 +267,20 @@ export default function Dashboard() {
                       {department.total} · {department.complianceRate}%
                     </span>
                   </div>
-                  <div className="dept-stack" role="img" aria-label={`${department.total}`}>
+                  <div
+                    className="dept-stack"
+                    role="img"
+                    aria-label={`${department.total}`}
+                    title={`${t('dash.inservice')} ${department.inService} · ${t('dash.duesoon')} ${department.dueSoon} · ${t('dash.overdue')} ${department.overdue} · ${t('dash.outofservice')} ${department.outOfService}`}
+                  >
                     <span className="seg-in" style={{ width: `${(department.inService / department.total) * 100}%` }} />
                     <span className="seg-soon" style={{ width: `${(department.dueSoon / department.total) * 100}%` }} />
                     <span className="seg-late" style={{ width: `${(department.overdue / department.total) * 100}%` }} />
                     <span className="seg-out" style={{ width: `${(department.outOfService / department.total) * 100}%` }} />
+                  </div>
+                  <div className="dept-scale">
+                    <span>0</span>
+                    <span>{department.total}</span>
                   </div>
                 </div>
               ))}

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { api } from './client';
 import type { Inspection } from './types';
 import { useLanguage } from './i18n';
+import { formatDate } from './format';
 import { ErrorNote, Field, Loading, Modal, Notice } from './ui';
 
 /**
@@ -94,7 +95,7 @@ export default function InspectionPanel({
               <span className="row-main">
                 <span className="row-title mono">{row.certificateNumber}</span>
                 <span className="row-sub">
-                  {row.inspectorName} · {new Date(row.inspectedAtUtc).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB')}
+                  {row.inspectorName} · {formatDate(row.inspectedAtUtc, lang)}
                   {row.notes ? ` · ${row.notes.slice(0, 70)}` : ''}
                 </span>
               </span>

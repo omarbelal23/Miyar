@@ -1,0 +1,138 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from './client';
+import type { Inspection } from './types';
+import { useLanguage } from './i18n';
+import { formatDate } from './format';
+import { Card, EmptyState, ErrorNote, Loading, PageHeader, Pager } from './ui';
+
+const PAGE_SIZE = 20;
+
+/**
+ * Every inspection the caller may see, newest first, with the certificate number as the
+ * identifier people actually quote. Filtering is server-side so the totals stay honest.
+ */
+export default function Inspections() {
+  const { t, lang, pick } = useLanguage();
+
+  const [rows, setRows] = useState<Inspection[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const [result, setResult] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<unknown>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await api.listInspections({
+        search: search.trim() || undefined,
+        result: result || undefined,
+        page,
+        pageSize: PAGE_SIZE
+      });
+      setRows(data.items);
+      setTotal(data.totalCount);
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setLoading(false);
+    }
+  }, [search, result, page]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <>
+      <PageHeader
+        title={t('inspection.title')}
+        lead={t('inspection.lead', { n: total })}
+      />
+
+      <Card>
+        <div className="toolbar">
+          <input
+            className="input"
+            type="search"
+            placeholder={t('inspection.searchPlaceholder')}
+            value={search}
+            onChange={(event) => {
+              setPage(1);
+              setSearch(event.target.value);
+            }}
+          />
+          <select
+            className="input"
+            value={result}
+            onChange={(event) => {
+              setPage(1);
+              setResult(event.target.value);
+            }}
+          >
+            <option value="">{t('inspection.allResults')}</option>
+            <option value="pass">{t('inspection.passed')}</option>
+            <option value="fail">{t('inspection.failed')}</option>
+          </select>
+        </div>
+
+        {error ? <ErrorNote error={error} onRetry={() => void load()} /> : null}
+        {loading && rows === null ? <Loading /> : null}
+
+        {rows && rows.length === 0 ? (
+          <EmptyState title={t('inspection.empty')} />
+        ) : null}
+
+        {rows && rows.length > 0 ? (
+          <>
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>{t('inspection.certificate')}</th>
+                    <th>{t('inspection.device')}</th>
+                    <th>{t('inspection.inspector')}</th>
+                    <th>{t('inspection.date')}</th>
+                    <th>{t('inspection.result')}</th>
+                    <th>{t('inspection.nextDue')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.id}>
+                      <td className="mono">{row.certificateNumber}</td>
+                      <td>
+                        <Link to={`/equipment/${row.equipmentId}`} className="table-link">
+                          <span className="mono">{row.equipmentLabel}</span>
+                          <span className="table-sub">{pick(row.departmentNameAr, row.departmentNameEn)}</span>
+                        </Link>
+                      </td>
+                      <td>{row.inspectorName}</td>
+                      <td className="mono">{formatDate(row.inspectedAtUtc, lang)}</td>
+                      <td>
+                        <span className={`pill ${row.passed ? 'pill-ok' : 'pill-danger'}`}>
+                          {row.passed ? t('inspection.passed') : t('inspection.failed')}
+                        </span>
+                      </td>
+                      <td className="mono">{formatDate(row.nextDueAtUtc, lang)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <Pager
+              page={page}
+              pageSize={PAGE_SIZE}
+              totalCount={total}
+              onPage={(next) => setPage(next)}
+            />
+          </>
+        ) : null}
+      </Card>
+    </>
+  );
+}

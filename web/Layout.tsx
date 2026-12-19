@@ -11,6 +11,7 @@ export default function Layout() {
   const links: Array<{ to: string; label: string; end?: boolean }> = [
     { to: '/', label: t('nav.dashboard'), end: true },
     { to: '/equipment', label: t('nav.equipment') },
+    { to: '/inspections', label: t('nav.inspections') },
     ...(isAdmin ? [{ to: '/departments', label: t('nav.departments') }] : []),
     ...(isAdmin ? [{ to: '/users', label: t('nav.users') }] : [])
   ];

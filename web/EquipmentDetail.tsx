@@ -7,6 +7,7 @@ import { useLanguage } from './i18n';
 import { formatDate, formatNumber } from './format';
 import { Card, ErrorNote, Loading, Modal, Notice, StateChip } from './ui';
 import { DueText } from './Due';
+import InspectionPanel from './InspectionPanel';
 
 export default function EquipmentDetail() {
   const { id } = useParams<{ id: string }>();
@@ -211,6 +212,12 @@ export default function EquipmentDetail() {
               ))}
             </dl>
           </Card>
+
+          <InspectionPanel
+            equipmentId={equipmentId}
+            defaultValidityDays={device.calibrationIntervalDays}
+            onRecorded={() => void load()}
+          />
         </div>
 
         <aside className="detail-side">
