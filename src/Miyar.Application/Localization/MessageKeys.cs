@@ -56,6 +56,13 @@ public static class MessageKeys
     public const string TitleValidation = "title.validation";
     public const string TitleUnauthorized = "title.unauthorized";
     public const string TitleForbidden = "title.forbidden";
+    public const string InspectionNotFound = "inspection.not_found";
+    public const string InspectionValidityRange = "inspection.validity_range";
+    public const string InspectionDateInvalid = "inspection.date_invalid";
+    public const string InspectionNotesTooLong = "inspection.notes_too_long";
+    public const string InspectionAlreadyPassed = "inspection.already_passed";
+    public const string CertificateNotFound = "inspection.certificate_not_found";
+
     public const string TitleNotFound = "title.not_found";
     public const string TitleConflict = "title.conflict";
     public const string TitleServerError = "title.server_error";

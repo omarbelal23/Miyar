@@ -45,6 +45,9 @@ public class Equipment : BaseEntity
     /// <summary>Set when an inspection fails; the device stays out of service until it passes again.</summary>
     public bool IsOutOfService { get; set; }
 
+    /// <summary>Every inspection ever recorded for this device.</summary>
+    public List<Inspection> Inspections { get; set; } = new();
+
     /// <summary>How many days before the due date a device counts as "due soon".</summary>
     public const int DueSoonWindowDays = 30;
 

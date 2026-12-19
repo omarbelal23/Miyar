@@ -1,0 +1,302 @@
+using Microsoft.EntityFrameworkCore;
+using Miyar.Application.Abstractions;
+using Miyar.Application.Common;
+using Miyar.Application.Localization;
+using Miyar.Domain.Common;
+using Miyar.Domain.Entities;
+
+namespace Miyar.Application.Inspections;
+
+/// <summary>
+/// Inspections are the heart of the product: they are what a lab signs, what a certificate is
+/// printed from, and what moves a device's due date. The rules live here, once:
+/// a passed inspection recalibrates the device and puts it back in service; a failed one takes
+/// the device out of service until something passes.
+/// </summary>
+public class InspectionService
+{
+    private const int MaxValidityDays = 3650;
+    private const int MaxNotesLength = 2000;
+
+    private readonly IApplicationDbContext _db;
+    private readonly ICurrentUser _currentUser;
+
+    public InspectionService(IApplicationDbContext db, ICurrentUser currentUser)
+    {
+        _db = db;
+        _currentUser = currentUser;
+    }
+
+    public async Task<PagedResult<InspectionDto>> ListAsync(InspectionQuery query, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+
+        var rows = _db.Inspections
+            .AsNoTracking()
+            .Include(i => i.Equipment)
+            .Include(i => i.Department)
+            .AsQueryable();
+
+        if (!_currentUser.IsAdmin)
+        {
+            var departmentId = _currentUser.DepartmentId
+                ?? throw new ForbiddenException(MessageKeys.AuthNoDepartment);
+            rows = rows.Where(i => i.DepartmentId == departmentId);
+        }
+        else if (query.DepartmentId is not null)
+        {
+            rows = rows.Where(i => i.DepartmentId == query.DepartmentId.Value);
+        }
+
+        if (query.EquipmentId is not null)
+        {
+            rows = rows.Where(i => i.EquipmentId == query.EquipmentId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var term = query.Search.Trim();
+            rows = rows.Where(i =>
+                i.CertificateNumber.Contains(term) ||
+                i.Equipment!.Label.Contains(term) ||
+                i.Equipment!.SerialNumber.Contains(term) ||
+                i.InspectorName.Contains(term));
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Result))
+        {
+            rows = query.Result.Trim().ToLowerInvariant() switch
+            {
+                "pass" or "passed" => rows.Where(i => i.Passed),
+                "fail" or "failed" => rows.Where(i => !i.Passed),
+                _ => throw new ValidationException(MessageKeys.EquipmentStateInvalid)
+            };
+        }
+
+        var total = await rows.CountAsync(cancellationToken);
+
+        var page = query.Page < 1 ? 1 : query.Page;
+        var pageSize = query.PageSize is < 1 or > 200 ? 20 : query.PageSize;
+
+        var items = await rows
+            .OrderByDescending(i => i.InspectedAtUtc)
+            .ThenByDescending(i => i.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(i => new InspectionDto(
+                i.Id,
+                i.EquipmentId,
+                i.Equipment!.Label,
+                i.Equipment!.SerialNumber,
+                i.Equipment!.Range,
+                i.Equipment!.Accuracy,
+                i.DepartmentId,
+                i.Department!.NameAr,
+                i.Department!.NameEn,
+                i.InspectorName,
+                i.InspectedAtUtc,
+                i.Passed,
+                i.ValidityDays,
+                i.NextDueAtUtc,
+                i.Notes,
+                i.CertificateNumber,
+                i.DeviceWasOutOfService,
+                i.Equipment!.NextDueAtUtc == i.NextDueAtUtc,
+                (int)Math.Floor((i.NextDueAtUtc - now).TotalDays)))
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<InspectionDto>(items, page, pageSize, total);
+    }
+
+    public async Task<InspectionDto> GetAsync(int id, CancellationToken cancellationToken)
+    {
+        var inspection = await _db.Inspections
+            .AsNoTracking()
+            .Include(i => i.Equipment)
+            .Include(i => i.Department)
+            .FirstOrDefaultAsync(i => i.Id == id, cancellationToken);
+
+        if (inspection is null || !CanSee(inspection.DepartmentId))
+        {
+            throw new NotFoundException(MessageKeys.InspectionNotFound, id);
+        }
+
+        return ToDto(inspection, DateTime.UtcNow);
+    }
+
+    public async Task<InspectionDto> GetByCertificateAsync(string certificateNumber, CancellationToken cancellationToken)
+    {
+        var inspection = await _db.Inspections
+            .AsNoTracking()
+            .Include(i => i.Equipment)
+            .Include(i => i.Department)
+            .FirstOrDefaultAsync(i => i.CertificateNumber == certificateNumber, cancellationToken);
+
+        if (inspection is null || !CanSee(inspection.DepartmentId))
+        {
+            throw new NotFoundException(MessageKeys.CertificateNotFound, certificateNumber);
+        }
+
+        return ToDto(inspection, DateTime.UtcNow);
+    }
+
+    /// <summary>
+    /// Records an inspection. Everything a certificate needs is fixed here, at signing time:
+    /// the inspector's name, the interval, the next due date and the certificate number.
+    /// </summary>
+    public async Task<InspectionDto> CreateAsync(CreateInspectionRequest request, CancellationToken cancellationToken)
+    {
+        if (!_currentUser.IsAuthenticated || _currentUser.UserId is null)
+        {
+            throw new UnauthorizedException(MessageKeys.AuthInvalidCredentials);
+        }
+
+        var equipment = await _db.Equipment
+            .Include(e => e.Department)
+            .FirstOrDefaultAsync(e => e.Id == request.EquipmentId, cancellationToken);
+
+        if (equipment is null || !CanSee(equipment.DepartmentId))
+        {
+            throw new NotFoundException(MessageKeys.EquipmentNotFound, request.EquipmentId);
+        }
+
+        var now = DateTime.UtcNow;
+        var inspectedAt = request.InspectedAtUtc?.ToUniversalTime() ?? now;
+
+        // A little clock skew is fine; a future inspection is not: it would move a due date
+        // forward without anyone having inspected anything.
+        if (inspectedAt > now.AddHours(12) || inspectedAt < now.AddYears(-10))
+        {
+            throw new ValidationException(MessageKeys.InspectionDateInvalid);
+        }
+
+        var validityDays = request.ValidityDays ?? equipment.CalibrationIntervalDays;
+        if (validityDays is < 1 or > MaxValidityDays)
+        {
+            throw new ValidationException(MessageKeys.InspectionValidityRange);
+        }
+
+        var notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
+        if (notes is { Length: > MaxNotesLength })
+        {
+            throw new ValidationException(MessageKeys.InspectionNotesTooLong);
+        }
+
+        var inspectorName = await _db.Users
+            .Where(u => u.Id == _currentUser.UserId!.Value)
+            .Select(u => u.FullName)
+            .FirstOrDefaultAsync(cancellationToken) ?? _currentUser.Email ?? "—";
+
+        var inspection = new Inspection
+        {
+            EquipmentId = equipment.Id,
+            DepartmentId = equipment.DepartmentId,
+            InspectorUserId = _currentUser.UserId.Value,
+            InspectorName = inspectorName,
+            InspectedAtUtc = inspectedAt,
+            Passed = request.Passed,
+            ValidityDays = validityDays,
+            NextDueAtUtc = inspectedAt.AddDays(validityDays),
+            Notes = notes,
+            DeviceWasOutOfService = equipment.IsOutOfService,
+            CertificateNumber = await NextCertificateNumberAsync(inspectedAt, cancellationToken)
+        };
+
+        if (request.Passed)
+        {
+            // A passed inspection is the calibration event: it clears the fault and sets the
+            // next due date from the day of the inspection, not from today.
+            equipment.IsOutOfService = false;
+            equipment.ApplyCalibration(inspectedAt, validityDays);
+        }
+        else
+        {
+            // A failed inspection takes the device out of service. The due date is left alone:
+            // the certificate records what was found, and the device waits for a pass.
+            equipment.IsOutOfService = true;
+            equipment.UpdatedAtUtc = now;
+        }
+
+        _db.Inspections.Add(inspection);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return ToDto(inspection, equipment, DateTime.UtcNow);
+    }
+
+    /// <summary>
+    /// MIYAR-2026-000042. The sequence is per year and is read from the rows themselves, so a
+    /// restored backup keeps counting from where it was. The unique index on the number is the
+    /// real guard: a collision is retried instead of being silently accepted.
+    /// </summary>
+    private async Task<string> NextCertificateNumberAsync(DateTime inspectedAt, CancellationToken cancellationToken)
+    {
+        var year = inspectedAt.Year;
+        var prefix = $"MIYAR-{year}-";
+
+        var lastNumber = await _db.Inspections
+            .Where(i => i.CertificateNumber.StartsWith(prefix))
+            .OrderByDescending(i => i.CertificateNumber)
+            .Select(i => i.CertificateNumber)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var next = 1;
+        if (lastNumber is not null && int.TryParse(lastNumber[prefix.Length..], out var last))
+        {
+            next = last + 1;
+        }
+
+        return $"{prefix}{next:D6}";
+    }
+
+    public async Task<InspectionStatsDto> GetStatsAsync(CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        var from = now.AddDays(-30);
+
+        var rows = _db.Inspections.AsNoTracking().AsQueryable();
+        if (!_currentUser.IsAdmin)
+        {
+            var departmentId = _currentUser.DepartmentId
+                ?? throw new ForbiddenException(MessageKeys.AuthNoDepartment);
+            rows = rows.Where(i => i.DepartmentId == departmentId);
+        }
+
+        var last30 = rows.Where(i => i.InspectedAtUtc >= from);
+        var passed = await last30.CountAsync(i => i.Passed, cancellationToken);
+        var failed = await last30.CountAsync(i => !i.Passed, cancellationToken);
+
+        return new InspectionStatsDto(
+            Last30Days: passed + failed,
+            PassedLast30Days: passed,
+            FailedLast30Days: failed,
+            DevicesInspectedThisYear: await rows.CountAsync(i => i.InspectedAtUtc.Year == now.Year, cancellationToken));
+    }
+
+    private bool CanSee(int departmentId) =>
+        _currentUser.IsAdmin || _currentUser.DepartmentId == departmentId;
+
+    private static InspectionDto ToDto(Inspection inspection, DateTime now) =>
+        ToDto(inspection, inspection.Equipment!, now);
+
+    private static InspectionDto ToDto(Inspection inspection, Equipment equipment, DateTime now) =>
+        new(
+            inspection.Id,
+            inspection.EquipmentId,
+            equipment.Label,
+            equipment.SerialNumber,
+            equipment.Range,
+            equipment.Accuracy,
+            inspection.DepartmentId,
+            inspection.Department?.NameAr ?? string.Empty,
+            inspection.Department?.NameEn ?? string.Empty,
+            inspection.InspectorName,
+            inspection.InspectedAtUtc,
+            inspection.Passed,
+            inspection.ValidityDays,
+            inspection.NextDueAtUtc,
+            inspection.Notes,
+            inspection.CertificateNumber,
+            inspection.DeviceWasOutOfService,
+            equipment.NextDueAtUtc == inspection.NextDueAtUtc,
+            (int)Math.Floor((inspection.NextDueAtUtc - now).TotalDays));
+}

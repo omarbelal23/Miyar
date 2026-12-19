@@ -9,3 +9,7 @@ obj/
 *.db-wal
 src/Miyar.Api/wwwroot/uploads/*
 !src/Miyar.Api/wwwroot/uploads/.gitkeep
+
+# web build output and dependencies
+web/node_modules/
+web/dist/

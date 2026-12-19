@@ -19,6 +19,11 @@ public static class EquipmentCardPage
 
         string T(string key) => Messages.Get(key, language);
 
+        // Most values here are Latin and numeric (part numbers, ranges, accuracies, dates), and the
+        // bidi algorithm reorders them inside an Arabic page: "0-1000 V AC/DC" prints backwards.
+        // Each value carries dir="auto", so it takes its direction from its own first strong
+        // character and is isolated from the Arabic text beside it. An Arabic department name
+        // stays right-to-left, a Latin range reads left-to-right.
         var rows = new (string Label, string Value)[]
         {
             (T(MessageKeys.QrPartNumber), card.PartNumber),
@@ -44,7 +49,7 @@ public static class EquipmentCardPage
             rows.Select(r => $"""
                     <div class="row">
                       <dt>{WebUtility.HtmlEncode(r.Label)}</dt>
-                      <dd>{WebUtility.HtmlEncode(r.Value)}</dd>
+                      <dd dir="auto">{WebUtility.HtmlEncode(r.Value)}</dd>
                     </div>
                 """));
 
@@ -95,7 +100,7 @@ public static class EquipmentCardPage
         <span>معيار · Miyar</span>
         <a href="?lang={{otherLanguage}}">{{otherLabel}}</a>
       </div>
-      <h1>{{WebUtility.HtmlEncode(card.Label)}}</h1>
+      <h1 dir="auto">{{WebUtility.HtmlEncode(card.Label)}}</h1>
       <span class="state {{stateClass}}">{{WebUtility.HtmlEncode(isArabic ? card.StateAr : card.StateEn)}}</span>
     </header>
     <dl>

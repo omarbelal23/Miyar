@@ -25,6 +25,9 @@ public class DbSeeder
     {
         if (await _db.Departments.AnyAsync(cancellationToken))
         {
+            // The demo data is already there; only the inspection history may be missing, for
+            // example on a database created before inspections existed.
+            await SeedInspectionsAsync(cancellationToken);
             return;
         }
 
@@ -86,6 +89,8 @@ public class DbSeeder
 
         _db.Equipment.AddRange(devices);
         await _db.SaveChangesAsync(cancellationToken);
+
+        await SeedInspectionsAsync(cancellationToken);
     }
 
     private static Equipment NewDevice(
@@ -111,5 +116,95 @@ public class DbSeeder
 
         device.ApplyCalibration(lastCalibratedAtUtc, intervalDays);
         return device;
+    }
+
+    /// <summary>
+    /// A believable inspection history: each device was inspected by the technician of its lab,
+    /// the out-of-service device failed its most recent inspection, and the certificate numbers
+    /// run in the same sequence the app itself would produce. It runs only when there is no
+    /// history yet, so a restart never duplicates it.
+    /// </summary>
+    private async Task SeedInspectionsAsync(CancellationToken cancellationToken)
+    {
+        if (await _db.Inspections.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        var devices = await _db.Equipment.OrderBy(e => e.Label).ToListAsync(cancellationToken);
+        var users = await _db.Users.ToListAsync(cancellationToken);
+        if (devices.Count == 0 || users.Count == 0)
+        {
+            return;
+        }
+
+        var sequence = 1;
+        var inspections = new List<Inspection>();
+
+        string NextNumber(DateTime at) => $"MIYAR-{at.Year}-{sequence++:D6}";
+
+        foreach (var device in devices)
+        {
+            var inspector = users.FirstOrDefault(u => u.DepartmentId == device.DepartmentId)
+                ?? users.First(u => u.Role == UserRole.Admin);
+            var lastCalibrated = device.LastCalibratedAtUtc ?? DateTime.UtcNow.AddDays(-90);
+
+            inspections.Add(new Inspection
+            {
+                EquipmentId = device.Id,
+                DepartmentId = device.DepartmentId,
+                InspectorUserId = inspector.Id,
+                InspectorName = inspector.FullName,
+                InspectedAtUtc = lastCalibrated,
+                Passed = true,
+                ValidityDays = device.CalibrationIntervalDays,
+                NextDueAtUtc = lastCalibrated.AddDays(device.CalibrationIntervalDays),
+                Notes = "معايرة دورية على معيار مرجعي مُعاير. Periodic calibration against a calibrated reference standard.",
+                CertificateNumber = NextNumber(lastCalibrated),
+                DeviceWasOutOfService = false
+            });
+
+            var earlier = lastCalibrated.AddDays(-device.CalibrationIntervalDays);
+            inspections.Add(new Inspection
+            {
+                EquipmentId = device.Id,
+                DepartmentId = device.DepartmentId,
+                InspectorUserId = inspector.Id,
+                InspectorName = inspector.FullName,
+                InspectedAtUtc = earlier,
+                Passed = true,
+                ValidityDays = device.CalibrationIntervalDays,
+                NextDueAtUtc = lastCalibrated,
+                Notes = null,
+                CertificateNumber = NextNumber(earlier),
+                DeviceWasOutOfService = false
+            });
+        }
+
+        var faulty = devices.FirstOrDefault(d => d.IsOutOfService);
+        if (faulty is not null)
+        {
+            var inspector = users.FirstOrDefault(u => u.DepartmentId == faulty.DepartmentId)
+                ?? users.First(u => u.Role == UserRole.Admin);
+            var failedAt = DateTime.UtcNow.AddDays(-3);
+
+            inspections.Add(new Inspection
+            {
+                EquipmentId = faulty.Id,
+                DepartmentId = faulty.DepartmentId,
+                InspectorUserId = inspector.Id,
+                InspectorName = inspector.FullName,
+                InspectedAtUtc = failedAt,
+                Passed = false,
+                ValidityDays = faulty.CalibrationIntervalDays,
+                NextDueAtUtc = faulty.NextDueAtUtc ?? failedAt,
+                Notes = "انحراف في القراءة عند ٧٥٪ من المدى، أعلى من حد السماحية. الجهاز خارج الخدمة لحين الإصلاح وإعادة المعايرة. Reading drifted at 75% of range beyond the allowed tolerance; out of service until repaired and recalibrated.",
+                CertificateNumber = NextNumber(failedAt),
+                DeviceWasOutOfService = false
+            });
+        }
+
+        _db.Inspections.AddRange(inspections);
+        await _db.SaveChangesAsync(cancellationToken);
     }
 }

@@ -1,0 +1,91 @@
+import React from 'react';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { useAuth } from './auth';
+import { useLanguage } from './i18n';
+import Layout from './Layout';
+import { Loading } from './ui';
+import Login from './Login';
+import Dashboard from './Dashboard';
+import EquipmentList from './EquipmentList';
+import EquipmentDetail from './EquipmentDetail';
+import EquipmentForm from './EquipmentForm';
+import Departments from './Departments';
+import Users from './Users';
+import Account from './Account';
+
+function RequireAuth({ children }: { children: React.ReactNode }) {
+  const { user, ready } = useAuth();
+  const location = useLocation();
+
+  if (!ready) {
+    return (
+      <div className="center-screen">
+        <Loading />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
+
+  return <>{children}</>;
+}
+
+function AdminOnly({ children }: { children: React.ReactNode }) {
+  const { isAdmin } = useAuth();
+  if (!isAdmin) return <Navigate to="/" replace />;
+  return <>{children}</>;
+}
+
+function NotFound() {
+  const { t } = useLanguage();
+  return (
+    <div className="card narrow center-text">
+      <h1>{t('common.notFound')}</h1>
+      <p className="page-lead">{t('common.notFoundHint')}</p>
+      <Link className="btn btn-primary" to="/">
+        {t('common.goHome')}
+      </Link>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route
+        element={
+          <RequireAuth>
+            <Layout />
+          </RequireAuth>
+        }
+      >
+        <Route index element={<Dashboard />} />
+        <Route path="equipment" element={<EquipmentList />} />
+        <Route path="equipment/new" element={<EquipmentForm mode="create" />} />
+        <Route path="equipment/:id" element={<EquipmentDetail />} />
+        <Route path="equipment/:id/edit" element={<EquipmentForm mode="edit" />} />
+        <Route
+          path="departments"
+          element={
+            <AdminOnly>
+              <Departments />
+            </AdminOnly>
+          }
+        />
+        <Route
+          path="users"
+          element={
+            <AdminOnly>
+              <Users />
+            </AdminOnly>
+          }
+        />
+        <Route path="account" element={<Account />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  );
+}

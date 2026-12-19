@@ -14,6 +14,8 @@ using Miyar.Application.Abstractions;
 using Miyar.Application.Auth;
 using Miyar.Application.Departments;
 using Miyar.Application.Devices;
+using Miyar.Application.Inspections;
+using Miyar.Application.Dashboard;
 using Miyar.Application.Localization;
 using Miyar.Application.Users;
 using Miyar.Infrastructure.Identity;
@@ -30,6 +32,8 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<DepartmentService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<EquipmentService>();
+builder.Services.AddScoped<InspectionService>();
+builder.Services.AddScoped<DashboardService>();
 
 builder.Services.AddScoped<IPasswordHasher, PasswordHasherAdapter>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
@@ -153,18 +157,49 @@ app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-    app.MapScalarApiReference();
-}
+// The API documentation is part of the product, not a development-only extra: the landing page
+// links to it, and a government client evaluating the API should be able to read it. It documents
+// routes only; every one of them still requires a token.
+app.MapOpenApi();
+app.MapScalarApiReference();
 
+// "/app" without the trailing slash is not a directory request, so UseDefaultFiles leaves it alone
+// and it would 404. Send it to "/app/". This is an exact path comparison on purpose: endpoint
+// routing treats "/app" and "/app/" as the same route, so a mapped route here would redirect
+// "/app/" to itself and loop.
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path == "/app")
+    {
+        context.Response.Redirect("/app/", permanent: false);
+        return;
+    }
+
+    await next();
+});
+
+// The React app lives in wwwroot/app. UseDefaultFiles must run before UseStaticFiles: it rewrites
+// a directory request such as /app/ to /app/index.html, and UseStaticFiles is what then serves it.
+app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "miyar-api", utc = DateTime.UtcNow }))
+   .AllowAnonymous();
+
+// The root. An API that answers 404 at "/" looks broken, and the product has to introduce
+// itself in Arabic first. It is one server-rendered page, not a frontend.
+app.MapGet("/", async (string? lang, EquipmentService equipment, ILanguageContext language, CancellationToken cancellationToken) =>
+    {
+        // Arabic first, as the product's own voice. English only when it is asked for with ?lang=en;
+        // the browser's Accept-Language does not decide the language of these two pages.
+        var chosen = lang?.Trim().ToLowerInvariant() == "en" ? Language.En : Language.Ar;
+
+        var sampleQrToken = await equipment.GetSampleQrTokenAsync(cancellationToken);
+        return Results.Content(LandingPage.Render(chosen, sampleQrToken), "text/html; charset=utf-8");
+    })
    .AllowAnonymous();
 
 // The page a phone opens when it scans a device QR code. It is public on purpose: the code is
@@ -176,12 +211,8 @@ app.MapGet("/equipment/{qrToken}", async (
         ILanguageContext language,
         CancellationToken cancellationToken) =>
     {
-        var chosen = lang?.Trim().ToLowerInvariant() switch
-        {
-            "ar" => Language.Ar,
-            "en" => Language.En,
-            _ => language.Current
-        };
+        // Arabic by default on the page a phone opens; ?lang=en switches it.
+        var chosen = lang?.Trim().ToLowerInvariant() == "en" ? Language.En : Language.Ar;
 
         try
         {

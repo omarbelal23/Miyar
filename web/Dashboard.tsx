@@ -1,0 +1,315 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from './client';
+import type { Dashboard as DashboardData, DashboardDevice, Inspection } from './types';
+import { useAuth } from './auth';
+import { useLanguage } from './i18n';
+import { Card, EmptyState, ErrorNote, Loading, PageHeader, StateChip } from './ui';
+
+/** Numbers settle instead of snapping, unless the reader asked for reduced motion. */
+function useCountUp(target: number | null, duration = 700): number | null {
+  const [value, setValue] = useState<number | null>(target === null ? null : 0);
+  const frame = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (target === null) {
+      setValue(null);
+      return;
+    }
+
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      setValue(target);
+      return;
+    }
+
+    const start = performance.now();
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setValue(Math.round(target * eased));
+      if (progress < 1) frame.current = requestAnimationFrame(step);
+    };
+
+    frame.current = requestAnimationFrame(step);
+    return () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+    };
+  }, [target, duration]);
+
+  return value;
+}
+
+function ComplianceRing({ value }: { value: number }) {
+  const radius = 62;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (Math.min(100, Math.max(0, value)) / 100) * circumference;
+
+  return (
+    <div className="ov-ring">
+      <svg viewBox="0 0 150 150" role="img" aria-label={`${value}%`}>
+        <circle className="ring-track" cx="75" cy="75" r={radius} />
+        <circle
+          className="ring-value"
+          cx="75"
+          cy="75"
+          r={radius}
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+        />
+      </svg>
+      <div className="ring-center">
+        <span className="ring-number">{Math.round(value)}%</span>
+        <span className="ring-label">{value >= 100 ? '—' : ''}</span>
+      </div>
+    </div>
+  );
+}
+
+function DeviceRow({ device }: { device: DashboardDevice }) {
+  const { pick, t } = useLanguage();
+  const days = device.daysUntilDue;
+
+  return (
+    <Link className="row-link" to={`/equipment/${device.id}`}>
+      <span className="row-main">
+        <span className="row-title mono">{device.label}</span>
+        <span className="row-sub">{pick(device.departmentNameAr, device.departmentNameEn)}</span>
+      </span>
+      <span className="row-side">
+        <StateChip state={device.state} />
+        <span className={`row-days ${days !== null && days < 0 ? 'is-late' : ''}`}>
+          {days === null ? '—' : days < 0 ? t('dash.daysLate', { n: Math.abs(days) }) : t('dash.daysLeft', { n: days })}
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+function InspectionRow({ inspection }: { inspection: Inspection }) {
+  const { t, lang } = useLanguage();
+  const date = new Date(inspection.inspectedAtUtc);
+
+  return (
+    <Link className="row-link" to={`/equipment/${inspection.equipmentId}`}>
+      <span className="row-main">
+        <span className="row-title mono">{inspection.equipmentLabel}</span>
+        <span className="row-sub">
+          {inspection.inspectorName} · <span className="mono">{inspection.certificateNumber}</span>
+        </span>
+      </span>
+      <span className="row-side">
+        <span className={`pill ${inspection.passed ? 'pill-ok' : 'pill-danger'}`}>
+          {inspection.passed ? t('inspection.passed') : t('inspection.failed')}
+        </span>
+        <span className="row-days">
+          {date.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { day: '2-digit', month: 'short' })}
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+export default function Dashboard() {
+  const { t, pick, lang } = useLanguage();
+  const { user, isAdmin } = useAuth();
+
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<unknown>(null);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      setData(await api.dashboard());
+      setUpdatedAt(new Date());
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const scope = isAdmin ? t('dash.allDepartments') : pick(user?.departmentNameAr, user?.departmentNameEn);
+  const compliance = useCountUp(data ? data.complianceRate : null, 900);
+  const attention = data ? data.dueSoon + data.overdue : null;
+  const total = useCountUp(data ? data.totalEquipment : null, 700);
+  const attentionCount = useCountUp(attention, 760);
+  const outCount = useCountUp(data ? data.outOfService : null, 820);
+
+  if (loading) return <Loading label={t('common.loading')} />;
+  if (error) return <ErrorNote error={error} onRetry={() => void load()} />;
+  if (!data) return null;
+
+  const maxTrend = Math.max(1, ...data.trend.map((month) => month.total));
+
+  return (
+    <>
+      <PageHeader
+        title={t('dash.title')}
+        lead={t('dash.lead', { scope })}
+        actions={
+          <div className="dash-actions">
+            {updatedAt ? (
+              <span className="tiny muted">
+                {t('dash.updated')}{' '}
+                <span dir="ltr">
+                  {updatedAt.toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}
+                </span>
+              </span>
+            ) : null}
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => void load()}>
+              {t('action.refresh')}
+            </button>
+          </div>
+        }
+      />
+
+      {data.totalEquipment === 0 ? (
+        <Card>
+          <EmptyState title={t('dash.emptyTitle')} hint={t('dash.emptyBody')} />
+        </Card>
+      ) : (
+        <>
+          <section className="ov-grid reveal">
+            <div className="ov-figure">
+              <ComplianceRing value={compliance ?? 0} />
+
+              <div className="ov-copy">
+                <p className="ov-headline">
+                  {attention && attention > 0
+                    ? t('dash.headlineAttention', { n: attention })
+                    : t('dash.headlineClear')}
+                </p>
+
+                <div className="ov-stats">
+                  <div className="ov-stat">
+                    <span className="ov-num">{total === null ? '—' : total.toLocaleString()}</span>
+                    <span className="ov-stat-label">{t('dash.total')}</span>
+                  </div>
+                  <div className={`ov-stat ${attention ? 'is-alert' : ''}`}>
+                    <span className="ov-num">{attentionCount === null ? '—' : attentionCount.toLocaleString()}</span>
+                    <span className="ov-stat-label">{t('dash.attentionShort')}</span>
+                  </div>
+                  <div className={`ov-stat ${data.outOfService ? 'is-alert' : ''}`}>
+                    <span className="ov-num">{outCount === null ? '—' : outCount.toLocaleString()}</span>
+                    <span className="ov-stat-label">{t('dash.outofservice')}</span>
+                  </div>
+                </div>
+
+                <p className="tiny" style={{ color: 'rgba(234,243,239,.55)' }}>
+                  {t('dash.complianceHint')}
+                </p>
+              </div>
+            </div>
+
+            <div className="ov-side">
+              <Card title={t('dash.trend')}>
+                <div className="trend">
+                  {data.trend.map((month) => (
+                    <div className="trend-col" key={month.month}>
+                      <div className="trend-bars">
+                        <span
+                          className="trend-bar fail"
+                          style={{ height: `${(month.failed / maxTrend) * 100}%` }}
+                          title={`${month.failed}`}
+                        />
+                        <span
+                          className="trend-bar pass"
+                          style={{ height: `${(month.passed / maxTrend) * 100}%` }}
+                          title={`${month.passed}`}
+                        />
+                      </div>
+                      <span className="trend-label">
+                        {new Date(`${month.month}-01T00:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { month: 'short' })}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="trend-legend">
+                  <span><i style={{ background: 'var(--accent)' }} />{t('inspection.passed')}</span>
+                  <span><i style={{ background: '#d96a5f' }} />{t('inspection.failed')}</span>
+                  <span style={{ marginInlineStart: 'auto' }}>
+                    {t('dash.passRate')} {data.inspections.last30Days > 0
+                      ? `${Math.round((data.inspections.passedLast30Days * 100) / data.inspections.last30Days)}%`
+                      : '—'}
+                  </span>
+                </div>
+              </Card>
+
+              <Card title={t('dash.soonest')}>
+                {data.dueThisWeekList.length === 0 ? (
+                  <EmptyState title={t('dash.thisWeekEmpty')} />
+                ) : (
+                  <div className="row-list">
+                    {data.dueThisWeekList.slice(0, 4).map((device) => (
+                      <DeviceRow key={device.id} device={device} />
+                    ))}
+                  </div>
+                )}
+              </Card>
+            </div>
+          </section>
+
+          <Card title={t('dash.deptBreakdown')} className="reveal" style={{ animationDelay: '120ms' }}>
+            <div className="dept-list">
+              {data.departments.map((department) => (
+                <div key={department.departmentId}>
+                  <div className="dept-head">
+                    <span className="dept-title">{pick(department.nameAr, department.nameEn)}</span>
+                    <span className="dept-figure" dir="ltr">
+                      {department.total} · {department.complianceRate}%
+                    </span>
+                  </div>
+                  <div className="dept-stack" role="img" aria-label={`${department.total}`}>
+                    <span className="seg-in" style={{ width: `${(department.inService / department.total) * 100}%` }} />
+                    <span className="seg-soon" style={{ width: `${(department.dueSoon / department.total) * 100}%` }} />
+                    <span className="seg-late" style={{ width: `${(department.overdue / department.total) * 100}%` }} />
+                    <span className="seg-out" style={{ width: `${(department.outOfService / department.total) * 100}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="trend-legend">
+              <span><i className="seg-in" />{t('dash.inservice')}</span>
+              <span><i className="seg-soon" />{t('dash.duesoon')}</span>
+              <span><i className="seg-late" />{t('dash.overdue')}</span>
+              <span><i className="seg-out" />{t('dash.outofservice')}</span>
+            </div>
+          </Card>
+
+          <div className="dash-columns" style={{ marginTop: 18 }}>
+            <Card title={t('dash.outList')}>
+              {data.outOfServiceList.length === 0 ? (
+                <EmptyState title={t('dash.outEmpty')} />
+              ) : (
+                <div className="row-list">
+                  {data.outOfServiceList.map((device) => (
+                    <DeviceRow key={device.id} device={device} />
+                  ))}
+                </div>
+              )}
+            </Card>
+
+            <Card title={t('dash.recent')}>
+              {data.recentInspections.length === 0 ? (
+                <EmptyState title={t('dash.recentEmpty')} />
+              ) : (
+                <div className="row-list">
+                  {data.recentInspections.map((inspection) => (
+                    <InspectionRow key={inspection.id} inspection={inspection} />
+                  ))}
+                </div>
+              )}
+            </Card>
+          </div>
+        </>
+      )}
+    </>
+  );
+}

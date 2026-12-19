@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Miyar.Application.Abstractions;
 using Miyar.Domain.Common;
 using Miyar.Domain.Entities;
@@ -6,13 +7,19 @@ using Miyar.Domain.Entities;
 namespace Miyar.Infrastructure.Persistence;
 
 /// <summary>
-/// The EF Core context. It implements the application's IApplicationDbContext,
-/// so the layers above never reference EF Core types.
+/// The EF Core context. It implements the application's IApplicationDbContext, so the layers
+/// above never reference EF Core types. It also writes the audit trail itself: logging lives
+/// next to the only code that knows what actually changed, instead of in every service.
 /// </summary>
 public class MiyarDbContext : DbContext, IApplicationDbContext
 {
-    public MiyarDbContext(DbContextOptions<MiyarDbContext> options) : base(options)
+    private readonly ICurrentUser? _currentUser;
+    private bool _writingAudit;
+
+    public MiyarDbContext(DbContextOptions<MiyarDbContext> options, ICurrentUser? currentUser = null)
+        : base(options)
     {
+        _currentUser = currentUser;
     }
 
     public DbSet<Department> Departments => Set<Department>();
@@ -20,6 +27,10 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
     public DbSet<User> Users => Set<User>();
 
     public DbSet<Equipment> Equipment => Set<Equipment>();
+
+    public DbSet<Inspection> Inspections => Set<Inspection>();
+
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -29,10 +40,35 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
         base.OnModelCreating(modelBuilder);
     }
 
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         StampAuditFields();
-        return base.SaveChangesAsync(cancellationToken);
+
+        var pending = _writingAudit ? new List<(EntityEntry Entry, AuditEntry Audit)>() : CollectAuditEntries();
+        var affected = await base.SaveChangesAsync(cancellationToken);
+
+        if (pending.Count > 0)
+        {
+            // An added row only has its identity after the first save, so the audit rows are
+            // written in a second pass. The flag stops that pass from auditing itself.
+            _writingAudit = true;
+            try
+            {
+                foreach (var (entry, audit) in pending)
+                {
+                    audit.EntityId ??= (entry.Entity as BaseEntity)?.Id.ToString();
+                    AuditEntries.Add(audit);
+                }
+
+                await base.SaveChangesAsync(cancellationToken);
+            }
+            finally
+            {
+                _writingAudit = false;
+            }
+        }
+
+        return affected;
     }
 
     private void StampAuditFields()
@@ -51,4 +87,85 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
             }
         }
     }
+
+    private List<(EntityEntry Entry, AuditEntry Audit)> CollectAuditEntries()
+    {
+        var now = DateTime.UtcNow;
+        var result = new List<(EntityEntry, AuditEntry)>();
+
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            if (entry.Entity is not BaseEntity entity || entry.State is EntityState.Unchanged or EntityState.Detached)
+            {
+                continue;
+            }
+
+            var action = entry.State switch
+            {
+                EntityState.Added => "Added",
+                EntityState.Modified => "Modified",
+                EntityState.Deleted => "Deleted",
+                _ => null
+            };
+
+            if (action is null)
+            {
+                continue;
+            }
+
+            var summary = entry.State == EntityState.Modified
+                ? DescribeChanges(entry)
+                : DescribeEntity(entity);
+
+            result.Add((entry, new AuditEntry
+            {
+                AtUtc = now,
+                UserId = _currentUser?.UserId,
+                UserEmail = _currentUser?.Email,
+                Entity = entry.Metadata.ClrType.Name,
+                EntityId = entry.State == EntityState.Added ? null : entity.Id.ToString(),
+                Action = action,
+                Summary = Truncate(summary, 1000)
+            }));
+        }
+
+        return result;
+    }
+
+    /// <summary>Reads the name an entity is known by, so an audit line is readable on its own.</summary>
+    private static string DescribeEntity(BaseEntity entity) => entity switch
+    {
+        Equipment e => $"{e.Label} · {e.SerialNumber}",
+        Inspection i => $"{i.CertificateNumber} · device {i.EquipmentId}",
+        User u => u.Email,
+        Department d => d.Code,
+        _ => entity.GetType().Name
+    };
+
+    private static string DescribeChanges(EntityEntry entry)
+    {
+        var changes = new List<string>();
+
+        foreach (var property in entry.Properties)
+        {
+            if (!property.IsModified || Equals(property.OriginalValue, property.CurrentValue))
+            {
+                continue;
+            }
+
+            changes.Add($"{property.Metadata.Name}: {Format(property.OriginalValue)} -> {Format(property.CurrentValue)}");
+        }
+
+        return changes.Count == 0 ? "no visible field changed" : string.Join("; ", changes);
+    }
+
+    private static string Format(object? value) => value switch
+    {
+        null => "null",
+        DateTime dt => dt.ToString("yyyy-MM-dd HH:mm"),
+        bool b => b ? "true" : "false",
+        _ => value.ToString() ?? "null"
+    };
+
+    private static string Truncate(string text, int max) => text.Length <= max ? text : text[..max];
 }

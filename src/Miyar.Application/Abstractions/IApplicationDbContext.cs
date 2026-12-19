@@ -15,5 +15,9 @@ public interface IApplicationDbContext
 
     DbSet<Equipment> Equipment { get; }
 
+    DbSet<Inspection> Inspections { get; }
+
+    DbSet<AuditEntry> AuditEntries { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
