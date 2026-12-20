@@ -614,6 +614,29 @@ a {
   white-space: nowrap;
 }
 
+.chip-Added {
+  background: #e6f6ee;
+  color: #167a4c;
+}
+
+.chip-Modified {
+  background: #eef3fb;
+  color: #27548a;
+}
+
+.chip-Deleted {
+  background: #fdeceb;
+  color: #9a2723;
+}
+
+.audit-summary {
+  max-width: 520px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.nowrap { white-space: nowrap; }
+
 .chip-InService {
   background: var(--ok-soft);
   color: var(--ok);

@@ -18,6 +18,7 @@ import type {
   ResetPasswordRequest,
   SessionUser,
   SmtpSettings,
+  AuditEntry,
   UpdateSmtpSettingsRequest,
   UpdateDepartmentRequest,
   UpdateEquipmentRequest,
@@ -266,6 +267,9 @@ export const api = {
     request<SmtpSettings>('/settings/smtp', { method: 'PUT', body: payload }),
   sendTestEmail: (to: string | null) =>
     request<{ sent: boolean; to: string }>('/settings/smtp/test', { method: 'POST', body: { to } }),
+
+  listAudit: (params: { search?: string; entity?: string; action?: string; page?: number; pageSize?: number }) =>
+    request<Paged<AuditEntry>>(`/audit${query({ ...params })}`),
 
   dashboard: () => request<Dashboard>('/dashboard'),
 

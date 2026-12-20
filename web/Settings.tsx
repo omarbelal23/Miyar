@@ -221,14 +221,14 @@ export default function Settings() {
               </Field>
 
               <div className="field" style={{ gridColumn: '1 / -1' }}>
-                <label className="check-row" htmlFor="smtp-enabled">
+                <label className="check-row" htmlFor="smtp-enabled" style={{ alignItems: 'flex-start', alignSelf: 'auto', paddingBottom: 0 }}>
                   <input
                     id="smtp-enabled"
                     type="checkbox"
                     checked={enabled}
                     onChange={(event) => setEnabled(event.target.checked)}
                   />
-                  <span>
+                  <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <strong>{t('settings.enabled')}</strong>
                     <span className="field-hint">{t('settings.enabledHint')}</span>
                   </span>

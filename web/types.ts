@@ -285,3 +285,13 @@ export interface UpdateSmtpSettingsRequest {
   fromName: string;
   enabled: boolean;
 }
+
+export interface AuditEntry {
+  id: number;
+  atUtc: string;
+  userEmail: string | null;
+  entity: string;
+  entityId: string | null;
+  action: 'Added' | 'Modified' | 'Deleted' | string;
+  summary: string;
+}

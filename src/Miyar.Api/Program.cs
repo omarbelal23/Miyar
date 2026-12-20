@@ -17,6 +17,7 @@ using Miyar.Application.Departments;
 using Miyar.Application.Devices;
 using Miyar.Application.Inspections;
 using Miyar.Application.Dashboard;
+using Miyar.Application.Audit;
 using Miyar.Application.Faults;
 using Miyar.Application.Settings;
 using Miyar.Infrastructure.Certificates;
@@ -43,6 +44,7 @@ builder.Services.AddScoped<InspectionService>();
 builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<FaultService>();
 builder.Services.AddScoped<SmtpSettingsService>();
+builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<ISmtpSettingsStore, SmtpSettingsStore>();
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
@@ -192,6 +194,25 @@ app.Use(async (context, next) =>
     if (context.Request.Path == "/app")
     {
         context.Response.Redirect("/app/", permanent: false);
+        return;
+    }
+
+    await next();
+});
+
+// The database file lives next to the app, and the static file middleware is what would hand it
+// over if its extension ever became servable. This refuses those paths outright, before anything
+// looks at the disk, so the file can never be downloaded however the server is configured.
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path.Value ?? string.Empty;
+
+    if (path.EndsWith(".db", StringComparison.OrdinalIgnoreCase) ||
+        path.EndsWith(".db-shm", StringComparison.OrdinalIgnoreCase) ||
+        path.EndsWith(".db-wal", StringComparison.OrdinalIgnoreCase) ||
+        path.EndsWith(".sqlite", StringComparison.OrdinalIgnoreCase))
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
         return;
     }
 
