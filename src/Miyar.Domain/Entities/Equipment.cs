@@ -11,9 +11,85 @@ public class Equipment : BaseEntity
     /// <summary>Business label printed on the device, e.g. ELEC-0001. Unique.</summary>
     public string Label { get; set; } = string.Empty;
 
-    public string PartNumber { get; set; } = string.Empty;
+    /// <summary>Model (P.N in the government register). Null when the source has none.</summary>
+    public string? PartNumber { get; set; }
 
-    public string SerialNumber { get; set; } = string.Empty;
+    /// <summary>Serial number (S.N). Null when the source has none: never invented to fill a gap.</summary>
+    public string? SerialNumber { get; set; }
+
+    // ---------- The real register's own fields ----------
+    // These come from the government equipment register (ن/202/52). Everything here is nullable
+    // on purpose: the register leaves fields empty, and an empty field must stay empty rather than
+    // be filled with a plausible-looking guess.
+
+    /// <summary>The device code the register uses as its business key, e.g. AR/P:01.</summary>
+    public string? DeviceCode { get; set; }
+
+    /// <summary>Responsible person for the device.</summary>
+    public string? ResponsibleName { get; set; }
+
+    /// <summary>That person's registry number (سجل). It identifies the person, never the device.</summary>
+    public string? ResponsibleRegisterNumber { get; set; }
+
+    public decimal? RangeFrom { get; set; }
+
+    public decimal? RangeTo { get; set; }
+
+    /// <summary>Normalised unit, e.g. bar, MPa, kg/cm².</summary>
+    public string? Unit { get; set; }
+
+    /// <summary>Acceptance criteria as written, e.g. "+/-1% FS". Separate from accuracy.</summary>
+    public string? AcceptanceCriteria { get; set; }
+
+    public string? Resolution { get; set; }
+
+    /// <summary>Calibration interval in months (the register works in months, not days).</summary>
+    public int? IntervalMonths { get; set; }
+
+    public int? DueMonth { get; set; }
+
+    public int? DueYear { get; set; }
+
+    /// <summary>Centre code, present for only part of the register.</summary>
+    public string? CentreCode { get; set; }
+
+    public string? ClassificationCode { get; set; }
+
+    public string? DeviceType { get; set; }
+
+    public string? ActivityCode { get; set; }
+
+    public string? RankCode { get; set; }
+
+    /// <summary>Where the calibration is performed (the register names two).</summary>
+    public string? CalibrationLocation { get; set; }
+
+    public int? PlanWeek { get; set; }
+
+    public int? PlanYear { get; set; }
+
+    public DateTime? LastCalibrationDate { get; set; }
+
+    public DateTime? LastReportDate { get; set; }
+
+    public DateTime? PurchaseDate { get; set; }
+
+    public DateTime? ServiceStartDate { get; set; }
+
+    public string? RepairState { get; set; }
+
+    public string? RepairCode { get; set; }
+
+    /// <summary>The engineer who calibrates, as distinct from the person responsible for the device.</summary>
+    public string? CalibratingEngineer { get; set; }
+
+    /// <summary>Which page and row of the source register this record came from, for tracing back.</summary>
+    public int? SourcePage { get; set; }
+
+    public int? SourceRow { get; set; }
+
+    /// <summary>Set when the register repeats this device code on another device.</summary>
+    public bool HasDuplicateCode { get; set; }
 
     /// <summary>Measurement range as text, e.g. "0-1000 kPa". Kept as text because units vary per device.</summary>
     public string Range { get; set; } = string.Empty;

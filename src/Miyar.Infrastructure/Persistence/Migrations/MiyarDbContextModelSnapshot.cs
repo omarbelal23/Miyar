@@ -128,13 +128,37 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("AcceptanceCriteria")
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Accuracy")
                         .IsRequired()
                         .HasMaxLength(60)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ActivityCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CalibratingEngineer")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("CalibrationIntervalDays")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("CalibrationLocation")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CentreCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClassificationCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("TEXT");
@@ -142,9 +166,29 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                     b.Property<int>("DepartmentId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("DeviceCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DeviceType")
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("DueMonth")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("DueYear")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("HasDuplicateCode")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("ImagePath")
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("IntervalMonths")
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsOutOfService")
                         .HasColumnType("INTEGER");
@@ -157,12 +201,26 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("LastCalibratedAtUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("LastCalibrationDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastReportDate")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("NextDueAtUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("PartNumber")
-                        .IsRequired()
                         .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("PlanWeek")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("PlanYear")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("PurchaseDate")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("QrToken")
@@ -175,9 +233,53 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("RangeFrom")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("RangeTo")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RankCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RepairCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RepairState")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Resolution")
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ResponsibleName")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ResponsibleRegisterNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("SerialNumber")
-                        .IsRequired()
                         .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ServiceStartDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("SourcePage")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("SourceRow")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -185,13 +287,12 @@ namespace Miyar.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DeviceCode");
+
                     b.HasIndex("Label")
                         .IsUnique();
 
                     b.HasIndex("QrToken")
-                        .IsUnique();
-
-                    b.HasIndex("SerialNumber")
                         .IsUnique();
 
                     b.HasIndex("DepartmentId", "NextDueAtUtc");
