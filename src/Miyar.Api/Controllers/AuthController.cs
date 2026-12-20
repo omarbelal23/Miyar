@@ -31,7 +31,7 @@ public class AuthController : ControllerBase
     /// <summary>Change my own sign-in email. Requires my current password.</summary>
     [HttpPost("change-email")]
     [Authorize]
-    public async Task<ActionResult<MeResponse>> ChangeEmail(ChangeEmailRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<ChangeEmailResponse>> ChangeEmail(ChangeEmailRequest request, CancellationToken cancellationToken)
     {
         var userId = _currentUser.UserId ?? throw new UnauthorizedException("The token has no user id.");
         return Ok(await _authService.ChangeEmailAsync(userId, request, cancellationToken));
@@ -49,10 +49,9 @@ public class AuthController : ControllerBase
     /// <summary>Change my own password.</summary>
     [HttpPost("change-password")]
     [Authorize]
-    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<ChangePasswordResponse>> ChangePassword(ChangePasswordRequest request, CancellationToken cancellationToken)
     {
         var userId = _currentUser.UserId ?? throw new UnauthorizedException("The token has no user id.");
-        await _authService.ChangePasswordAsync(userId, request, cancellationToken);
-        return NoContent();
+        return Ok(await _authService.ChangePasswordAsync(userId, request, cancellationToken));
     }
 }

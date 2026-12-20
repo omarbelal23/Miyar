@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { api } from './client';
+import { api, setToken } from './client';
 import { useAuth } from './auth';
 import { useLanguage } from './i18n';
 import { Card, ErrorNote, Field, Notice, PageHeader } from './ui';
 
 export default function Account() {
-  const { user } = useAuth();
+  const { user, applySession } = useAuth();
   const { t, lang, setLang, pick } = useLanguage();
 
   const [current, setCurrent] = useState('');
@@ -28,7 +28,10 @@ export default function Account() {
     setEmailNotice(null);
     setEmailBusy(true);
     try {
-      await api.changeEmail({ currentPassword: emailCurrent, newEmail: newEmail.trim() });
+      const result = await api.changeEmail({ currentPassword: emailCurrent, newEmail: newEmail.trim() });
+      // The API returns the updated account and a token minted after the change, so the
+      // address on screen is the new one without a reload and the session stays signed in.
+      applySession(result.user, result.accessToken);
       setEmailNotice(t('account.emailSaved'));
       setEmailCurrent('');
       setNewEmail('');
@@ -52,7 +55,10 @@ export default function Account() {
 
     setBusy(true);
     try {
-      await api.changePassword({ currentPassword: current, newPassword: next });
+      const result = await api.changePassword({ currentPassword: current, newPassword: next });
+      // Changing the password invalidates every session, this one included: keep it alive
+      // with the token the API just issued.
+      if (result?.accessToken) setToken(result.accessToken);
       setNotice(t('account.saved'));
       setCurrent('');
       setNext('');

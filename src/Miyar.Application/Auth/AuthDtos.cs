@@ -19,6 +19,10 @@ public sealed record LoginResponse(
     string? DepartmentNameAr,
     string? DepartmentNameEn);
 
+public sealed record ChangeEmailResponse(MeResponse User, string? AccessToken);
+
+public sealed record ChangePasswordResponse(string AccessToken);
+
 public sealed record MeResponse(
     int UserId,
     string FullName,

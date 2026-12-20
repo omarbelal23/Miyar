@@ -72,7 +72,7 @@ public class AuthService
             user.Department?.NameEn);
     }
 
-    public async Task ChangePasswordAsync(int userId, ChangePasswordRequest request, CancellationToken cancellationToken)
+    public async Task<ChangePasswordResponse> ChangePasswordAsync(int userId, ChangePasswordRequest request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 8)
         {
@@ -91,6 +91,9 @@ public class AuthService
         user.SecurityStamp = Guid.NewGuid().ToString("N");
         user.UpdatedAtUtc = DateTime.UtcNow;
         await _db.SaveChangesAsync(cancellationToken);
+
+        // Every other session is now invalid. This one gets a token for the new stamp.
+        return new ChangePasswordResponse(_jwt.Create(user).AccessToken);
     }
 
     /// <summary>
@@ -98,7 +101,7 @@ public class AuthService
     /// and checked against every other account, and the token stays valid because it is keyed to
     /// the user id, not to the email.
     /// </summary>
-    public async Task<MeResponse> ChangeEmailAsync(int userId, ChangeEmailRequest request, CancellationToken cancellationToken)
+    public async Task<ChangeEmailResponse> ChangeEmailAsync(int userId, ChangeEmailRequest request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.CurrentPassword))
         {
@@ -121,7 +124,7 @@ public class AuthService
         var email = User.NormalizeEmail(request.NewEmail);
         if (string.Equals(email, user.Email, StringComparison.OrdinalIgnoreCase))
         {
-            return await GetMeAsync(userId, cancellationToken);
+            return new ChangeEmailResponse(await GetMeAsync(userId, cancellationToken), null);
         }
 
         var taken = await _db.Users.AnyAsync(u => u.Email == email && u.Id != userId, cancellationToken);
@@ -135,7 +138,10 @@ public class AuthService
         user.UpdatedAtUtc = DateTime.UtcNow;
         await _db.SaveChangesAsync(cancellationToken);
 
-        return await GetMeAsync(userId, cancellationToken);
+        // The stamp bump kills every other session, this one included. Hand this session a token
+        // minted with the new stamp so the screen keeps working and shows the new address.
+        var me = await GetMeAsync(userId, cancellationToken);
+        return new ChangeEmailResponse(me, _jwt.Create(user).AccessToken);
     }
 
     public async Task<MeResponse> GetMeAsync(int userId, CancellationToken cancellationToken)

@@ -9,6 +9,8 @@ interface AuthContextValue {
   isAdmin: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => void;
+  /** Replace the cached user (and optionally the token) after the API returns a fresh session. */
+  applySession: (me: SessionUser, accessToken?: string | null) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -71,9 +73,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   }, []);
 
+  const applySession = useCallback((me: SessionUser, accessToken?: string | null) => {
+    if (accessToken) setToken(accessToken);
+    setUser(me);
+  }, []);
+
   const value = useMemo<AuthContextValue>(
-    () => ({ user, ready, isAdmin: user?.role === 'Admin', signIn, signOut }),
-    [user, ready, signIn, signOut]
+    () => ({ user, ready, isAdmin: user?.role === 'Admin', signIn, signOut, applySession }),
+    [user, ready, signIn, signOut, applySession]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

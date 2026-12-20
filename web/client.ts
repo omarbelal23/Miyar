@@ -222,9 +222,12 @@ export const api = {
     }),
   me: () => request<SessionUser>('/auth/me'),
   changePassword: (payload: ChangePasswordRequest) =>
-    request<void>('/auth/change-password', { method: 'POST', body: payload }),
+    request<{ accessToken: string }>('/auth/change-password', { method: 'POST', body: payload }),
   changeEmail: (payload: { currentPassword: string; newEmail: string }) =>
-    request<SessionUser>('/auth/change-email', { method: 'POST', body: payload }),
+    request<{ user: SessionUser; accessToken: string | null }>('/auth/change-email', {
+      method: 'POST',
+      body: payload
+    }),
 
   // ---- equipment ----
   listEquipment: (params: EquipmentQuery) =>
