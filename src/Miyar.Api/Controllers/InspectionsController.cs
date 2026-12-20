@@ -65,13 +65,17 @@ public class InspectionsController : ControllerBase
 
         var stamp = DateTime.UtcNow.ToString("yyyyMMdd-HHmm");
 
+        Response.Headers["X-Export-Rows"] = rows.Rows.Count.ToString();
+        Response.Headers["X-Export-Total"] = rows.TotalCount.ToString();
+        Response.Headers["X-Export-Truncated"] = rows.Truncated ? "true" : "false";
+
         if (string.Equals(format, "pdf", StringComparison.OrdinalIgnoreCase))
         {
-            var pdf = _export.ToReport(rows, arabic, DateTime.UtcNow);
+            var pdf = _export.ToReport(rows.Rows, arabic, DateTime.UtcNow, rows.Truncated, rows.RowLimit);
             return File(pdf, "application/pdf", $"miyar-inspections-{stamp}.pdf");
         }
 
-        var workbook = _export.ToWorkbook(rows, arabic);
+        var workbook = _export.ToWorkbook(rows.Rows, arabic, rows.Truncated, rows.RowLimit);
         return File(
             workbook,
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

@@ -112,7 +112,7 @@ public class InspectionService
     /// Every inspection matching the current filters, for an export. It pages through the same
     /// query the screen uses, so the file always matches what the user is looking at.
     /// </summary>
-    public async Task<IReadOnlyList<InspectionDto>> ExportAsync(InspectionQuery query, CancellationToken cancellationToken)
+    public async Task<InspectionExportResult> ExportAsync(InspectionQuery query, CancellationToken cancellationToken)
     {
         const int pageSize = 200;
         const int maxRows = 5000;
@@ -133,7 +133,10 @@ public class InspectionService
             page++;
         }
 
-        return all.Count > maxRows ? all.Take(maxRows).ToList() : all;
+        var total = await _db.Inspections.AsNoTracking().AsQueryable().CountAsync(cancellationToken);
+        var rows = all.Count > maxRows ? all.Take(maxRows).ToList() : all;
+
+        return new InspectionExportResult(rows, total, maxRows);
     }
 
     public async Task<InspectionDto> GetAsync(int id, CancellationToken cancellationToken)

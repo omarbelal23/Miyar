@@ -27,7 +27,7 @@ public class InspectionExportService : IInspectionExport
     private const string Ok = "#167a4c";
     private const string Danger = "#9a2723";
 
-    public byte[] ToWorkbook(IReadOnlyList<InspectionDto> rows, bool arabic)
+    public byte[] ToWorkbook(IReadOnlyList<InspectionDto> rows, bool arabic, bool truncated = false, int rowLimit = 0)
     {
         using var workbook = new XLWorkbook();
         var sheet = workbook.Worksheets.Add(arabic ? "الفحوصات" : "Inspections");
@@ -43,9 +43,13 @@ public class InspectionExportService : IInspectionExport
         sheet.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(15).Font.SetFontColor(XLColor.FromHtml(Deep));
         sheet.Row(1).Height = 24;
 
-        sheet.Cell(2, 1).Value = arabic
-            ? $"أُنشئ في {DateTime.UtcNow:yyyy-MM-dd HH:mm} · {rows.Count} فحصًا"
-            : $"Generated {DateTime.UtcNow:yyyy-MM-dd HH:mm} · {rows.Count} inspections";
+        sheet.Cell(2, 1).Value = truncated
+            ? (arabic
+                ? $"أُنشئ في {DateTime.UtcNow:yyyy-MM-dd HH:mm} · أول {rows.Count} فحصًا فقط (الحد {rowLimit}) — ضيّق الفلاتر لتصدير الباقي"
+                : $"Generated {DateTime.UtcNow:yyyy-MM-dd HH:mm} · first {rows.Count} inspections only (limit {rowLimit}) - narrow the filters to export the rest")
+            : (arabic
+                ? $"أُنشئ في {DateTime.UtcNow:yyyy-MM-dd HH:mm} · {rows.Count} فحصًا"
+                : $"Generated {DateTime.UtcNow:yyyy-MM-dd HH:mm} · {rows.Count} inspections");
         sheet.Range(2, 1, 2, headers.Length).Merge();
         sheet.Cell(2, 1).Style.Font.SetFontColor(XLColor.FromHtml(Muted)).Font.SetFontSize(10);
 
@@ -105,7 +109,7 @@ public class InspectionExportService : IInspectionExport
         return stream.ToArray();
     }
 
-    public byte[] ToReport(IReadOnlyList<InspectionDto> rows, bool arabic, DateTime generatedAtUtc)
+    public byte[] ToReport(IReadOnlyList<InspectionDto> rows, bool arabic, DateTime generatedAtUtc, bool truncated = false, int rowLimit = 0)
     {
         EnsureFonts();
 
