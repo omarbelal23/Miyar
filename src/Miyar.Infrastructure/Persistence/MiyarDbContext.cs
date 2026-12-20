@@ -43,7 +43,10 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
     {
         // SQL Server: Miyar's tables live in their own schema. The shared database also holds
         // another application's tables in dbo, so Miyar must not claim dbo. SQLite has no schemas.
-        if (Database.IsSqlServer())
+        // Checked through the provider name, not Database.IsSqlServer(): the model is built
+        // before a connection exists, and this must agree with the generated migration or EF
+        // looks for its history table in dbo while the tables live in the miyar schema.
+        if (Database.ProviderName?.Contains("SqlServer", StringComparison.OrdinalIgnoreCase) == true)
         {
             modelBuilder.HasDefaultSchema(SqlServerSchema);
         }

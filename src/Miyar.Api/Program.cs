@@ -85,7 +85,13 @@ builder.Services.AddDbContext<MiyarDbContext>(options =>
         // cannot be replayed on SQL Server, so the two providers keep separate sets.
         options.UseSqlServer(
             configuration.GetConnectionString("SqlServer"),
-            sql => sql.MigrationsAssembly("Miyar.Infrastructure.SqlServer"));
+            sql =>
+            {
+                sql.MigrationsAssembly("Miyar.Infrastructure.SqlServer");
+                // EF otherwise looks for the history table in the connection's default schema (dbo),
+                // where the other application's history lives, and re-runs our migration.
+                sql.MigrationsHistoryTable("__EFMigrationsHistory", MiyarDbContext.SqlServerSchema);
+            });
     }
     else
     {
