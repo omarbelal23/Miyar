@@ -113,9 +113,12 @@ public class CertificatePdfService : ICertificatePdf
 
     private static void Body(IContainer container, InspectionCertificateDto certificate)
     {
-        container.PaddingVertical(18).Column(column =>
+        container.PaddingVertical(8).Column(column =>
         {
-            column.Spacing(14);
+            // One page is the whole point of a certificate: a sheet that spills its signature onto
+            // a second page looks like a mistake. The spacing here is tuned to keep it on one sheet
+            // even with long notes.
+            column.Spacing(8);
 
             column.Item().Element(c => Section(c, "بيانات الجهاز", "Device"));
             column.Item().Element(c => Field(c, "الرقم التعريفي", "Label", certificate.DeviceLabel));
@@ -152,23 +155,27 @@ public class CertificatePdfService : ICertificatePdf
 
             column.Item().Element(c => Field(c, "تاريخ الفحص", "Inspected", certificate.InspectedAtUtc.ToString("yyyy-MM-dd")));
             column.Item().Element(c => Field(c, "مدة الصلاحية", "Validity", $"{certificate.ValidityDays} يوم / days"));
-            column.Item().Element(c => Field(c, "الاستحقاق القادم", "Next due", certificate.NextDueAtUtc.ToString("yyyy-MM-dd")));
+
+            // A failed inspection has no next due date: nothing is due, the device is out of service
+            // until it passes. Printing a date there would be a promise the lab is not making.
+            var nextDue = certificate.Passed ? certificate.NextDueAtUtc.ToString("yyyy-MM-dd") : "—";
+            column.Item().Element(c => Field(c, "الاستحقاق القادم", "Next due", nextDue));
 
             if (!string.IsNullOrWhiteSpace(certificate.Notes))
             {
                 column.Item().PaddingTop(4).Element(c => Section(c, "ملاحظات", "Notes"));
                 column.Item()
-                    .Border(1).BorderColor(Line).Padding(12)
-                    .Text(certificate.Notes).FontSize(10.5f);
+                    .Border(1).BorderColor(Line).Padding(10)
+                    .Text(certificate.Notes).FontSize(9.5f).LineHeight(1.35f);
             }
 
             if (!certificate.Passed)
             {
-                column.Item().PaddingTop(6).Text("الجهاز خارج الخدمة حتى يجتاز فحصاً جديداً. The device is out of service until it passes a new inspection.")
+                column.Item().PaddingTop(2).Text("الجهاز خارج الخدمة حتى يجتاز فحصاً جديداً. The device is out of service until it passes a new inspection.")
                     .FontSize(10).FontColor(Danger);
             }
 
-            column.Item().PaddingTop(30).Table(table =>
+            column.Item().PaddingTop(10).Table(table =>
             {
                 table.ColumnsDefinition(columns =>
                 {
@@ -180,7 +187,7 @@ public class CertificatePdfService : ICertificatePdf
                 table.Cell().Column(signature =>
                 {
                     signature.Item().Text("توقيع الفاحص / Inspector signature").FontSize(9).FontColor(Muted);
-                    signature.Item().PaddingTop(30).LineHorizontal(1).LineColor("#9aaba4");
+                    signature.Item().PaddingTop(16).LineHorizontal(1).LineColor("#9aaba4");
                     signature.Item().PaddingTop(6).Text(certificate.InspectorName).FontSize(10).Bold();
                 });
 
