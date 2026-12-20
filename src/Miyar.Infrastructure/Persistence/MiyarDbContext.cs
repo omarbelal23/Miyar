@@ -117,6 +117,13 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
                 continue;
             }
 
+            // A sign-in stamps LastLoginAtUtc on the user row. Logging that would bury the real
+            // changes under one line per login, so a change that touches nothing else is skipped.
+            if (entry.State == EntityState.Modified && OnlyLoginStampChanged(entry))
+            {
+                continue;
+            }
+
             var summary = entry.State == EntityState.Modified
                 ? DescribeChanges(entry)
                 : DescribeEntity(entity);
@@ -145,6 +152,11 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
         Department d => d.Code,
         _ => entity.GetType().Name
     };
+
+    private static bool OnlyLoginStampChanged(EntityEntry entry) =>
+        entry.Properties
+            .Where(p => p.IsModified && !Equals(p.OriginalValue, p.CurrentValue))
+            .All(p => p.Metadata.Name is "LastLoginAtUtc" or "UpdatedAtUtc");
 
     private static string DescribeChanges(EntityEntry entry)
     {
