@@ -533,7 +533,7 @@ namespace Miyar.Infrastructure.SqlServer.Migrations
                     b.HasOne("Miyar.Domain.Entities.Equipment", "Equipment")
                         .WithMany()
                         .HasForeignKey("EquipmentId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Miyar.Domain.Entities.User", "ReportedBy")
@@ -562,7 +562,7 @@ namespace Miyar.Infrastructure.SqlServer.Migrations
                     b.HasOne("Miyar.Domain.Entities.Equipment", "Equipment")
                         .WithMany("Inspections")
                         .HasForeignKey("EquipmentId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Miyar.Domain.Entities.User", "Inspector")

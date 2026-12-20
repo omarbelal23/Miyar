@@ -272,6 +272,17 @@ public class EquipmentService
         var equipment = await _db.Equipment.FirstOrDefaultAsync(e => e.Id == id, cancellationToken)
                         ?? throw new NotFoundException(MessageKeys.EquipmentNotFound, id);
 
+        // A device that has ever been inspected or reported faulty carries records a client may
+        // quote years later. It is retired (out of service), never deleted.
+        var hasRecords =
+            await _db.Inspections.AnyAsync(i => i.EquipmentId == id, cancellationToken) ||
+            await _db.FaultReports.AnyAsync(f => f.EquipmentId == id, cancellationToken);
+
+        if (hasRecords)
+        {
+            throw new ValidationException(MessageKeys.EquipmentDeleteHasRecords);
+        }
+
         _db.Equipment.Remove(equipment);
         await _db.SaveChangesAsync(cancellationToken);
 

@@ -41,6 +41,7 @@ public static class MessageKeys
     public const string EquipmentImageSize = "equipment.image_size";
     public const string EquipmentImageType = "equipment.image_type";
     public const string EquipmentDeleteAdminOnly = "equipment.delete_admin_only";
+    public const string EquipmentDeleteHasRecords = "equipment.delete_has_records";
     public const string EquipmentOtherDepartment = "equipment.other_department";
     public const string EquipmentNoDepartment = "equipment.no_department";
     public const string EquipmentDepartmentRequired = "equipment.department_required";

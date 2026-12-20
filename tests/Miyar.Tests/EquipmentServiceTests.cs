@@ -1,4 +1,6 @@
+using Microsoft.EntityFrameworkCore;
 using Miyar.Application.Devices;
+using Miyar.Application.Localization;
 using Miyar.Domain.Common;
 using Xunit;
 
@@ -130,5 +132,45 @@ public class EquipmentServiceTests
         Assert.Equal("ELEC-0001", overdue.Items[0].Label);
         Assert.Single(outOfService.Items);
         Assert.Equal("ELEC-0002", outOfService.Items[0].Label);
+    }
+
+    [Fact]
+    public async Task A_device_that_has_been_inspected_cannot_be_deleted()
+    {
+        using var db = new TestDb();
+        var seed = db.Seed();
+        var device = db.AddDevice("ELEC-0001", "SN-1", seed.Electrical.Id, DateTime.UtcNow.AddDays(-10));
+        db.Context.Inspections.Add(new Domain.Entities.Inspection
+        {
+            EquipmentId = device.Id,
+            DepartmentId = seed.Electrical.Id,
+            InspectorUserId = seed.Admin.Id,
+            InspectorName = "م. أحمد",
+            CertificateNumber = "ن/202/52-0001",
+            InspectedAtUtc = DateTime.UtcNow,
+            Passed = true,
+            ValidityDays = 365,
+            NextDueAtUtc = DateTime.UtcNow.AddDays(365)
+        });
+        await db.Context.SaveChangesAsync();
+
+        var error = await Assert.ThrowsAsync<ValidationException>(
+            () => Build(db, Admin()).DeleteAsync(device.Id, CancellationToken.None));
+
+        Assert.Equal(MessageKeys.EquipmentDeleteHasRecords, error.MessageKey);
+        Assert.NotNull(await db.Context.Equipment.FindAsync(device.Id));
+        Assert.Equal(1, await db.Context.Inspections.CountAsync());
+    }
+
+    [Fact]
+    public async Task A_device_with_no_records_can_still_be_deleted()
+    {
+        using var db = new TestDb();
+        var seed = db.Seed();
+        var device = db.AddDevice("ELEC-0009", "SN-9", seed.Electrical.Id, DateTime.UtcNow.AddDays(-10));
+
+        await Build(db, Admin()).DeleteAsync(device.Id, CancellationToken.None);
+
+        Assert.Null(await db.Context.Equipment.FindAsync(device.Id));
     }
 }

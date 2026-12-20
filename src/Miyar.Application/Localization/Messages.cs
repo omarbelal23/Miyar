@@ -60,6 +60,7 @@ public static class Messages
         [MessageKeys.EquipmentImageSize] = ("الصورة لازم تكون أكبر من صفر وأقل من ٥ ميجا.", "The image must be larger than 0 and no more than 5 MB."),
         [MessageKeys.EquipmentImageType] = ("الصور المسموحة JPEG أو PNG أو WebP.", "Only JPEG, PNG or WebP images are accepted."),
         [MessageKeys.EquipmentDeleteAdminOnly] = ("حذف الأجهزة للمسؤول فقط.", "Only an administrator can delete equipment."),
+        [MessageKeys.EquipmentDeleteHasRecords] = ("لا يمكن حذف جهاز له سجلات فحص أو بلاغات أعطال. أوقفه عن الخدمة بدلًا من حذفه.", "This device has inspection or fault records, so it cannot be deleted. Take it out of service instead."),
         [MessageKeys.EquipmentOtherDepartment] = ("تقدر تضيف أجهزة لقسمك بس.", "You can only add equipment to your own department."),
         [MessageKeys.EquipmentNoDepartment] = ("حسابك غير مرتبط بقسم.", "Your account is not assigned to a department."),
         [MessageKeys.EquipmentDepartmentRequired] = ("لازم تحدد القسم.", "DepartmentId is required."),

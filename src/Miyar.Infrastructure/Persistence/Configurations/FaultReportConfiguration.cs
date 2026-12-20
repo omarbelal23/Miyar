@@ -20,10 +20,11 @@ public class FaultReportConfiguration : IEntityTypeConfiguration<FaultReport>
         builder.HasIndex(f => new { f.DepartmentId, f.IsClosed, f.ReportedAtUtc });
         builder.HasIndex(f => f.EquipmentId);
 
+        // Same rule as inspections: a fault report is a record, not a child of the device.
         builder.HasOne(f => f.Equipment)
             .WithMany()
             .HasForeignKey(f => f.EquipmentId)
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(f => f.Department)
             .WithMany()

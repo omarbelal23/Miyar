@@ -22,10 +22,12 @@ public class InspectionConfiguration : IEntityTypeConfiguration<Inspection>
         builder.HasIndex(i => new { i.EquipmentId, i.InspectedAtUtc });
         builder.HasIndex(i => new { i.DepartmentId, i.InspectedAtUtc });
 
+        // A certificate must never disappear because someone deleted the device. Deleting a
+        // device that has history is refused in EquipmentService; the database refuses it too.
         builder.HasOne(i => i.Equipment)
             .WithMany(e => e.Inspections)
             .HasForeignKey(i => i.EquipmentId)
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(i => i.Department)
             .WithMany()
