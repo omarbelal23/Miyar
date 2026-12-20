@@ -169,6 +169,14 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
                 continue;
             }
 
+            // A password hash is not a readable change and has no business sitting in a log that
+            // administrators read: record that it changed, never its value.
+            if (property.Metadata.Name.Contains("Password", StringComparison.OrdinalIgnoreCase))
+            {
+                changes.Add($"{property.Metadata.Name}: [changed]");
+                continue;
+            }
+
             changes.Add($"{property.Metadata.Name}: {Format(property.OriginalValue)} -> {Format(property.CurrentValue)}");
         }
 
