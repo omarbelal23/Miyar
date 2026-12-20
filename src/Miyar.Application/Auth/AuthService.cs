@@ -88,6 +88,7 @@ public class AuthService
         }
 
         user.PasswordHash = _passwordHasher.Hash(request.NewPassword);
+        user.SecurityStamp = Guid.NewGuid().ToString("N");
         user.UpdatedAtUtc = DateTime.UtcNow;
         await _db.SaveChangesAsync(cancellationToken);
     }
@@ -130,6 +131,7 @@ public class AuthService
         }
 
         user.Email = email;
+        user.SecurityStamp = Guid.NewGuid().ToString("N");
         user.UpdatedAtUtc = DateTime.UtcNow;
         await _db.SaveChangesAsync(cancellationToken);
 

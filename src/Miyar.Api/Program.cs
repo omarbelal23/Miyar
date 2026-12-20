@@ -241,6 +241,7 @@ app.Use(async (context, next) =>
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseAuthentication();
+app.UseMiddleware<Miyar.Api.Middleware.SecurityStampMiddleware>();
 app.UseAuthorization();
 app.MapControllers();
 

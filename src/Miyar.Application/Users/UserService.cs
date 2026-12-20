@@ -169,6 +169,7 @@ public class UserService
         user.Role = role;
         user.DepartmentId = departmentId;
         user.IsActive = request.IsActive;
+        user.SecurityStamp = Guid.NewGuid().ToString("N");
         user.UpdatedAtUtc = DateTime.UtcNow;
 
         await _db.SaveChangesAsync(cancellationToken);
@@ -188,6 +189,8 @@ public class UserService
                    ?? throw new NotFoundException(MessageKeys.UserNotFound, id);
 
         user.PasswordHash = _passwordHasher.Hash(request.NewPassword);
+        // An admin reset also signs the person out everywhere: any token they hold is now stale.
+        user.SecurityStamp = Guid.NewGuid().ToString("N");
         user.UpdatedAtUtc = DateTime.UtcNow;
         await _db.SaveChangesAsync(cancellationToken);
     }

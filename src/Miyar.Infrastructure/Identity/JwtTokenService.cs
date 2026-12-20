@@ -14,6 +14,7 @@ namespace Miyar.Infrastructure.Identity;
 /// </summary>
 public class JwtTokenService : IJwtTokenService
 {
+    public const string SecurityStampClaim = "stamp";
     public const string DepartmentIdClaim = "department_id";
     public const string DepartmentNameClaim = "department_name";
 
@@ -36,7 +37,8 @@ public class JwtTokenService : IJwtTokenService
             new(ClaimTypes.Name, user.Email),
             new(ClaimTypes.Role, user.Role.ToString()),
             new("full_name", user.FullName),
-            new(JwtRegisteredClaimNames.Email, user.Email)
+            new(JwtRegisteredClaimNames.Email, user.Email),
+            new(SecurityStampClaim, user.SecurityStamp)
         };
 
         if (user.DepartmentId is not null)

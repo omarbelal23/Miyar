@@ -30,6 +30,13 @@ public class User : BaseEntity
 
     public DateTime? LastLoginAtUtc { get; set; }
 
+    /// <summary>
+    /// Changes whenever the account's security-relevant state changes (password, email, role,
+    /// department, active flag). Every token carries it, and a request whose stamp no longer
+    /// matches is rejected, so a change takes effect immediately instead of when the token expires.
+    /// </summary>
+    public string SecurityStamp { get; set; } = Guid.NewGuid().ToString("N");
+
     /// <summary>Emails are compared case-insensitively, so they are stored trimmed and lower case.</summary>
     public static string NormalizeEmail(string email) => (email ?? string.Empty).Trim().ToLowerInvariant();
 

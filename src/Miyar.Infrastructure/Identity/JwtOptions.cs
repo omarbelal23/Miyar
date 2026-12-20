@@ -11,5 +11,5 @@ public class JwtOptions
     /// <summary>Symmetric signing key. Must be at least 32 characters.</summary>
     public string Key { get; set; } = string.Empty;
 
-    public int ExpiryMinutes { get; set; } = 480;
+    public int ExpiryMinutes { get; set; } = 60;
 }
