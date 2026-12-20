@@ -51,6 +51,9 @@ builder.Services.AddScoped<InventoryImporter>();
 builder.Services.AddScoped<AnnualPlanService>();
 builder.Services.AddScoped<ISmtpSettingsStore, SmtpSettingsStore>();
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+builder.Services.Configure<Miyar.Infrastructure.Backups.BackupOptions>(builder.Configuration.GetSection(Miyar.Infrastructure.Backups.BackupOptions.SectionName));
+builder.Services.AddScoped<Miyar.Infrastructure.Backups.BackupService>();
+builder.Services.AddHostedService<Miyar.Infrastructure.Backups.NightlyBackupService>();
 builder.Services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
 
 // Stored credentials are encrypted with the host's data protection keys. If the key ring is ever

@@ -1,0 +1,348 @@
+using System.Globalization;
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Miyar.Infrastructure.Persistence;
+
+namespace Miyar.Infrastructure.Backups;
+
+/// <summary>
+/// Where backups go and how many are kept. On the shared host the site folder is the only
+/// writable place the application owns, so the default sits beside the database.
+/// </summary>
+public class BackupOptions
+{
+    public const string SectionName = "Backup";
+
+    /// <summary>Folder for backup files. Relative paths resolve against the content root.</summary>
+    public string Directory { get; set; } = "data/backups";
+
+    /// <summary>How many nightly files to keep. The oldest are deleted once there are more.</summary>
+    public int Retention { get; set; } = 14;
+
+    /// <summary>Local hour (0-23) the nightly backup runs.</summary>
+    public int HourLocal { get; set; } = 2;
+
+    /// <summary>Set false to stop the nightly job (the manual endpoint keeps working).</summary>
+    public bool Enabled { get; set; } = true;
+}
+
+public sealed record BackupFileInfo(string Name, long Bytes, DateTimeOffset ModifiedUtc);
+
+public sealed record BackupResult(string FileName, long Bytes, Dictionary<string, int> Counts);
+
+/// <summary>
+/// Logical backups: every table written to one JSON document and gzipped. Logical rather than
+/// BACKUP DATABASE because the database user on this hosting plan has no rights to write server
+/// files, and because a logical file can be read, diffed and restored by the application itself.
+/// </summary>
+public class BackupService
+{
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        WriteIndented = false,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles
+    };
+
+    private readonly MiyarDbContext _db;
+    private readonly BackupOptions _options;
+    private readonly string _directory;
+
+    public BackupService(MiyarDbContext db, IOptions<BackupOptions> options, IHostEnvironment environment)
+    {
+        _db = db;
+        _options = options.Value;
+        _directory = Path.IsPathRooted(_options.Directory)
+            ? _options.Directory
+            : Path.Combine(environment.ContentRootPath, _options.Directory);
+    }
+
+    public string Directory_ => _directory;
+
+    public async Task<BackupResult> CreateAsync(CancellationToken cancellationToken = default)
+    {
+        Directory.CreateDirectory(_directory);
+
+        var payload = new BackupPayload
+        {
+            FormatVersion = 1,
+            CreatedAtUtc = DateTime.UtcNow,
+            Departments = await _db.Departments.AsNoTracking().ToListAsync(cancellationToken),
+            Users = await _db.Users.AsNoTracking().ToListAsync(cancellationToken),
+            Equipment = await _db.Equipment.AsNoTracking().ToListAsync(cancellationToken),
+            Inspections = await _db.Inspections.AsNoTracking().ToListAsync(cancellationToken),
+            FaultReports = await _db.FaultReports.AsNoTracking().ToListAsync(cancellationToken),
+            AuditEntries = await _db.AuditEntries.AsNoTracking().ToListAsync(cancellationToken),
+            AppSettings = await _db.AppSettings.AsNoTracking().ToListAsync(cancellationToken)
+        };
+
+        var name = $"miyar-backup-{DateTime.Now:yyyyMMdd-HHmmss}.json.gz";
+        var path = Path.Combine(_directory, name);
+
+        await using (var file = File.Create(path))
+        await using (var gzip = new GZipStream(file, CompressionLevel.Optimal))
+        {
+            await JsonSerializer.SerializeAsync(gzip, payload, Json, cancellationToken);
+        }
+
+        var counts = payload.Counts();
+        ApplyRetention();
+
+        return new BackupResult(name, new FileInfo(path).Length, counts);
+    }
+
+    public IReadOnlyList<BackupFileInfo> List()
+    {
+        if (!Directory.Exists(_directory))
+        {
+            return Array.Empty<BackupFileInfo>();
+        }
+
+        return Directory.GetFiles(_directory, "miyar-backup-*.json.gz")
+            .Select(f => new FileInfo(f))
+            .OrderByDescending(f => f.LastWriteTimeUtc)
+            .Select(f => new BackupFileInfo(f.Name, f.Length, f.LastWriteTimeUtc))
+            .ToList();
+    }
+
+    public string? Resolve(string name)
+    {
+        // Only a bare file name from our own list, never a path.
+        if (string.IsNullOrWhiteSpace(name) || name.Contains('/') || name.Contains('\\') || name.Contains(".."))
+        {
+            return null;
+        }
+
+        var path = Path.Combine(_directory, name);
+        return File.Exists(path) ? path : null;
+    }
+
+    public async Task<BackupPayload?> ReadAsync(string name, CancellationToken cancellationToken = default)
+    {
+        var path = Resolve(name);
+        if (path is null)
+        {
+            return null;
+        }
+
+        await using var file = File.OpenRead(path);
+        await using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        return await JsonSerializer.DeserializeAsync<BackupPayload>(gzip, Json, cancellationToken);
+    }
+
+    /// <summary>
+    /// Writes a backup file into an empty database. It refuses a database that already holds data
+    /// unless <paramref name="replace"/> is set, so a stray call cannot wipe the live register.
+    /// </summary>
+    public async Task<Dictionary<string, int>> RestoreAsync(BackupPayload payload, bool replace, CancellationToken cancellationToken = default)
+    {
+        var hasData = await _db.Equipment.AnyAsync(cancellationToken) || await _db.Departments.AnyAsync(cancellationToken);
+        if (hasData && !replace)
+        {
+            throw new InvalidOperationException("The database already holds data. Pass replace=true to overwrite it.");
+        }
+
+        if (hasData)
+        {
+            _db.AuditEntries.RemoveRange(_db.AuditEntries);
+            _db.Inspections.RemoveRange(_db.Inspections);
+            _db.FaultReports.RemoveRange(_db.FaultReports);
+            _db.Equipment.RemoveRange(_db.Equipment);
+            _db.Users.RemoveRange(_db.Users);
+            _db.Departments.RemoveRange(_db.Departments);
+            _db.AppSettings.RemoveRange(_db.AppSettings);
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
+        _db.Departments.AddRange(payload.Departments);
+        _db.Users.AddRange(payload.Users);
+        _db.Equipment.AddRange(payload.Equipment);
+        _db.Inspections.AddRange(payload.Inspections);
+        _db.FaultReports.AddRange(payload.FaultReports);
+        _db.AuditEntries.AddRange(payload.AuditEntries);
+        _db.AppSettings.AddRange(payload.AppSettings);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return payload.Counts();
+    }
+
+    private void ApplyRetention()
+    {
+        var keep = _options.Retention < 1 ? 1 : _options.Retention;
+        foreach (var file in Directory.GetFiles(_directory, "miyar-backup-*.json.gz")
+                     .Select(f => new FileInfo(f))
+                     .OrderByDescending(f => f.LastWriteTimeUtc)
+                     .Skip(keep))
+        {
+            try
+            {
+                file.Delete();
+            }
+            catch (IOException)
+            {
+                // A file in use is retried on the next run; it is not worth failing the backup.
+            }
+        }
+    }
+}
+
+/// <summary>The nightly job. The solution has no scheduler, so this is the scheduler.</summary>
+public class NightlyBackupService : BackgroundService
+{
+    private readonly IServiceScopeFactory _scopes;
+    private readonly IOptions<BackupOptions> _options;
+    private readonly ILogger<NightlyBackupService> _logger;
+
+    public NightlyBackupService(IServiceScopeFactory scopes, IOptions<BackupOptions> options, ILogger<NightlyBackupService> logger)
+    {
+        _scopes = scopes;
+        _options = options;
+        _logger = logger;
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        if (!_options.Value.Enabled)
+        {
+            _logger.LogInformation("Nightly backup is disabled by configuration");
+            return;
+        }
+
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            var delay = TimeUntilNextRun();
+            _logger.LogInformation("Next automatic backup in {Hours:F1} hours", delay.TotalHours);
+
+            try
+            {
+                await Task.Delay(delay, stoppingToken);
+            }
+            catch (TaskCanceledException)
+            {
+                return;
+            }
+
+            try
+            {
+                using var scope = _scopes.CreateScope();
+                var service = scope.ServiceProvider.GetRequiredService<BackupService>();
+                var result = await service.CreateAsync(stoppingToken);
+                _logger.LogInformation(
+                    "Automatic backup {File} written ({Bytes} bytes): {Counts}",
+                    result.FileName, result.Bytes, JsonSerializer.Serialize(result.Counts));
+            }
+            catch (Exception ex)
+            {
+                // Never let one failed night kill the job; log it and try again tomorrow.
+                _logger.LogError(ex, "Automatic backup failed");
+            }
+        }
+    }
+
+    private TimeSpan TimeUntilNextRun()
+    {
+        var now = DateTime.Now;
+        var next = now.Date.AddHours(Math.Clamp(_options.Value.HourLocal, 0, 23));
+        if (next <= now)
+        {
+            next = next.AddDays(1);
+        }
+
+        return next - now;
+    }
+}
+
+public class BackupPayload
+{
+    public int FormatVersion { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public List<Miyar.Domain.Entities.Department> Departments { get; set; } = new();
+    public List<Miyar.Domain.Entities.User> Users { get; set; } = new();
+    public List<Miyar.Domain.Entities.Equipment> Equipment { get; set; } = new();
+    public List<Miyar.Domain.Entities.Inspection> Inspections { get; set; } = new();
+    public List<Miyar.Domain.Entities.FaultReport> FaultReports { get; set; } = new();
+    public List<Miyar.Domain.Entities.AuditEntry> AuditEntries { get; set; } = new();
+    public List<Miyar.Domain.Entities.AppSetting> AppSettings { get; set; } = new();
+
+    public Dictionary<string, int> Counts() => new(StringComparer.Ordinal)
+    {
+        ["Departments"] = Departments.Count,
+        ["Users"] = Users.Count,
+        ["Equipment"] = Equipment.Count,
+        ["Inspections"] = Inspections.Count,
+        ["FaultReports"] = FaultReports.Count,
+        ["AuditEntries"] = AuditEntries.Count,
+        ["AppSettings"] = AppSettings.Count
+    };
+}
+
+/// <summary>Uncapped register export: a second copy of the devices that does not need the database.</summary>
+public static class EquipmentCsv
+{
+    public static byte[] Build(IEnumerable<Miyar.Domain.Entities.Equipment> devices, IEnumerable<Miyar.Domain.Entities.Department> departments)
+    {
+        var byId = departments.ToDictionary(d => d.Id, d => d);
+        var sb = new StringBuilder();
+
+        sb.AppendLine(string.Join(',', new[]
+        {
+            "Id","DeviceCode","Label","PartNumber","SerialNumber","Department","DepartmentCode","ResponsibleName",
+            "ResponsibleRegisterNumber","DeviceType","ClassificationCode","ActivityCode","RankCode","Unit","RangeFrom",
+            "RangeTo","Accuracy","Resolution","AcceptanceCriteria","CalibrationLocation","IntervalMonths","PlanWeek",
+            "PlanYear","CentreCode","LastCalibrationDate","LastReportDate","PurchaseDate","ServiceStartDate",
+            "RepairState","RepairCode","CalibratingEngineer","NextDueAtUtc","IsOutOfService","SourcePage","SourceRow",
+            "QrToken","CreatedAtUtc","UpdatedAtUtc"
+        }));
+
+        foreach (var e in devices.OrderBy(e => e.Id))
+        {
+            byId.TryGetValue(e.DepartmentId, out var department);
+            sb.AppendLine(string.Join(',', new[]
+            {
+                e.Id.ToString(CultureInfo.InvariantCulture),
+                Q(e.DeviceCode), Q(e.Label), Q(e.PartNumber), Q(e.SerialNumber),
+                Q(department?.NameAr ?? ""), Q(department?.Code ?? ""),
+                Q(e.ResponsibleName), Q(e.ResponsibleRegisterNumber), Q(e.DeviceType), Q(e.ClassificationCode),
+                Q(e.ActivityCode), Q(e.RankCode), Q(e.Unit), N(e.RangeFrom), N(e.RangeTo), Q(e.Accuracy),
+                Q(e.Resolution), Q(e.AcceptanceCriteria), Q(e.CalibrationLocation),
+                e.IntervalMonths?.ToString(CultureInfo.InvariantCulture) ?? "",
+                e.PlanWeek?.ToString(CultureInfo.InvariantCulture) ?? "",
+                e.PlanYear?.ToString(CultureInfo.InvariantCulture) ?? "",
+                Q(e.CentreCode),
+                D(e.LastCalibrationDate), D(e.LastReportDate), D(e.PurchaseDate), D(e.ServiceStartDate),
+                Q(e.RepairState), Q(e.RepairCode), Q(e.CalibratingEngineer),
+                e.NextDueAtUtc?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "",
+                e.IsOutOfService ? "true" : "false",
+                e.SourcePage?.ToString(CultureInfo.InvariantCulture) ?? "",
+                e.SourceRow?.ToString(CultureInfo.InvariantCulture) ?? "",
+                Q(e.QrToken),
+                e.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+                e.UpdatedAtUtc?.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) ?? ""
+            }));
+        }
+
+        // A BOM so Excel opens Arabic in the right encoding on a Windows machine.
+        return Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
+    }
+
+    private static string D(DateTime? value) => value?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
+
+    private static string N(decimal? value) => value?.ToString(CultureInfo.InvariantCulture) ?? "";
+
+    private static string Q(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return "";
+        }
+
+        var needsQuotes = value.Contains(',') || value.Contains('"') || value.Contains('\n') || value.Contains('\r');
+        return needsQuotes ? '"' + value.Replace("\"", "\"\"") + '"' : value;
+    }
+}

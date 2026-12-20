@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Miyar.Application.Abstractions;
 using Miyar.Application.Common;
 using Miyar.Application.Devices;
+using Miyar.Infrastructure.Backups;
 
 namespace Miyar.Api.Controllers;
 
@@ -14,10 +16,31 @@ namespace Miyar.Api.Controllers;
 public class EquipmentController : ControllerBase
 {
     private readonly EquipmentService _service;
+    private readonly IApplicationDbContext _db;
 
-    public EquipmentController(EquipmentService service)
+    public EquipmentController(EquipmentService service, IApplicationDbContext db)
     {
         _service = service;
+        _db = db;
+    }
+
+    /// <summary>
+    /// The whole register as one CSV, uncapped. This is the second copy of the devices that does
+    /// not depend on the database surviving: no paging, no row limit, every column in the file.
+    /// </summary>
+    [HttpGet("export")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Export(CancellationToken cancellationToken)
+    {
+        var devices = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions
+            .ToListAsync(Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions
+                .AsNoTracking(_db.Equipment), cancellationToken);
+        var departments = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions
+            .ToListAsync(Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions
+                .AsNoTracking(_db.Departments), cancellationToken);
+
+        var bytes = EquipmentCsv.Build(devices, departments);
+        return File(bytes, "text/csv", $"miyar-register-{DateTime.Now:yyyyMMdd-HHmm}.csv");
     }
 
     [HttpGet]
