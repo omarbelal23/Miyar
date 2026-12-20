@@ -19,7 +19,8 @@ public sealed record EquipmentDto(
     string State,
     string StateAr,
     string StateEn,
-    int? DaysUntilDue);
+    int? DaysUntilDue,
+    int Version);
 
 public sealed record CreateEquipmentRequest(
     string Label,
@@ -38,7 +39,8 @@ public sealed record UpdateEquipmentRequest(
     string Range,
     string Accuracy,
     int CalibrationIntervalDays,
-    DateTime? LastCalibratedAtUtc);
+    DateTime? LastCalibratedAtUtc,
+    int? Version = null);
 
 public sealed record EquipmentQuery(
     int? DepartmentId,

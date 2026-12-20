@@ -11,6 +11,12 @@ public class Equipment : BaseEntity
     /// <summary>Business label printed on the device, e.g. ELEC-0001. Unique.</summary>
     public string Label { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Bumped on every edit and checked in the WHERE clause, so two admins editing the same
+    /// device cannot silently overwrite each other: the second save is refused instead.
+    /// </summary>
+    public int Version { get; set; }
+
     /// <summary>Model (P.N in the government register). Null when the source has none.</summary>
     public string? PartNumber { get; set; }
 

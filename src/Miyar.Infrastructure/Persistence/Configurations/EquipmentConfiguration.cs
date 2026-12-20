@@ -53,5 +53,7 @@ public class EquipmentConfiguration : IEntityTypeConfiguration<Equipment>
             .WithMany(d => d.Equipment)
             .HasForeignKey(e => e.DepartmentId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Property(e => e.Version).IsConcurrencyToken();
     }
 }

@@ -233,6 +233,13 @@ public class EquipmentService
             throw new NotFoundException(MessageKeys.EquipmentNotFound, id);
         }
 
+        // The editor sends the version it read. If the row has moved on since then, this edit
+        // is refused rather than overwriting whatever was saved in between.
+        if (request.Version is not null && request.Version != equipment.Version)
+        {
+            throw new ConflictException(MessageKeys.EquipmentModifiedBySomeoneElse);
+        }
+
         var label = request.Label.Trim().ToUpperInvariant();
         await EnsureUniqueAsync(label, request.SerialNumber.Trim(), id, cancellationToken);
 
@@ -257,7 +264,18 @@ public class EquipmentService
         }
 
         equipment.UpdatedAtUtc = DateTime.UtcNow;
-        await _db.SaveChangesAsync(cancellationToken);
+        equipment.Version++;
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Someone else saved this device between the read and this write. Their edit is
+            // kept and this one is refused, rather than quietly replacing what they wrote.
+            throw new ConflictException(MessageKeys.EquipmentModifiedBySomeoneElse);
+        }
 
         return await GetAsync(id, cancellationToken);
     }
@@ -421,6 +439,7 @@ public class EquipmentService
             state.ToString(),
             labels.Ar,
             labels.En,
-            daysUntilDue);
+            daysUntilDue,
+            e.Version);
     }
 }
