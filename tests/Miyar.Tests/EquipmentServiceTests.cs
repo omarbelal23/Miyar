@@ -173,4 +173,24 @@ public class EquipmentServiceTests
 
         Assert.Null(await db.Context.Equipment.FindAsync(device.Id));
     }
+
+    [Fact]
+    public async Task A_stale_edit_is_refused_instead_of_overwriting()
+    {
+        using var db = new TestDb();
+        var seed = db.Seed();
+        var device = db.AddDevice("ELEC-0001", "SN-1", seed.Electrical.Id, DateTime.UtcNow.AddDays(-10));
+        var service = Build(db, Admin());
+        var current = await service.GetAsync(device.Id, CancellationToken.None);
+
+        var edit = new UpdateEquipmentRequest(
+            "ELEC-0001", "PN-1", "SN-1", "0-10", "0.1", 365, current.LastCalibratedAtUtc, current.Version);
+
+        await service.UpdateAsync(device.Id, edit, CancellationToken.None);
+
+        var error = await Assert.ThrowsAsync<ConflictException>(
+            () => service.UpdateAsync(device.Id, edit, CancellationToken.None));
+
+        Assert.Equal(MessageKeys.EquipmentModifiedBySomeoneElse, error.MessageKey);
+    }
 }

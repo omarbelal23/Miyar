@@ -31,6 +31,7 @@ export interface Equipment {
   state: CalibrationState;
   stateAr: string;
   stateEn: string;
+  version: number;
   daysUntilDue: number | null;
 }
 
@@ -101,6 +102,8 @@ export interface UpdateEquipmentRequest {
   accuracy: string;
   calibrationIntervalDays: number;
   lastCalibratedAtUtc: string | null;
+  /** The version this screen was showing. The API refuses the edit if the device moved on. */
+  version?: number;
 }
 
 export interface CreateDepartmentRequest {

@@ -42,6 +42,7 @@ export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [touched, setTouched] = useState(false);
+  const [version, setVersion] = useState<number | undefined>(undefined);
 
   useEffect(() => {
     api
@@ -75,6 +76,7 @@ export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
         calibrationIntervalDays: String(device.calibrationIntervalDays),
         lastCalibratedAt: toDateInputValue(device.lastCalibratedAtUtc)
       });
+      setVersion(device.version);
       setDepartmentLabel(pick(device.departmentNameAr, device.departmentNameEn));
     } catch (caught) {
       setError(caught);
@@ -117,7 +119,8 @@ export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
         range: form.range.trim(),
         accuracy: form.accuracy.trim(),
         calibrationIntervalDays: interval,
-        lastCalibratedAtUtc: fromDateInputValue(form.lastCalibratedAt)
+        lastCalibratedAtUtc: fromDateInputValue(form.lastCalibratedAt),
+        ...(mode === 'edit' && version !== undefined ? { version } : {})
       };
 
       if (mode === 'create') {
