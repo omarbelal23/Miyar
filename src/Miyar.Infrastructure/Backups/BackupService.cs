@@ -53,11 +53,13 @@ public class BackupService
     private readonly MiyarDbContext _db;
     private readonly BackupOptions _options;
     private readonly string _directory;
+    private readonly ILogger<BackupService> _logger;
 
-    public BackupService(MiyarDbContext db, IOptions<BackupOptions> options, IHostEnvironment environment)
+    public BackupService(MiyarDbContext db, IOptions<BackupOptions> options, IHostEnvironment environment, ILogger<BackupService> logger)
     {
         _db = db;
         _options = options.Value;
+        _logger = logger;
         _directory = Path.IsPathRooted(_options.Directory)
             ? _options.Directory
             : Path.Combine(environment.ContentRootPath, _options.Directory);
@@ -109,6 +111,52 @@ public class BackupService
             .OrderByDescending(f => f.LastWriteTimeUtc)
             .Select(f => new BackupFileInfo(f.Name, f.Length, f.LastWriteTimeUtc))
             .ToList();
+    }
+
+    private static readonly SemaphoreSlim DueLock = new(1, 1);
+    private static DateTime _lastDueCheckUtc = DateTime.MinValue;
+
+    /// <summary>
+    /// Take a backup if the newest one is older than <paramref name="maxAge"/>. A timer inside a
+    /// web app is not a guarantee: shared hosting unloads an idle process and the timer dies with
+    /// it. This is called at startup and on requests, so a process that has just woken up catches
+    /// up instead of waiting for a night that may never come.
+    /// </summary>
+    public async Task<BackupResult?> CreateIfDueAsync(TimeSpan maxAge, CancellationToken cancellationToken = default)
+    {
+        if (DateTime.UtcNow - _lastDueCheckUtc < TimeSpan.FromMinutes(5))
+        {
+            return null;
+        }
+
+        if (!await DueLock.WaitAsync(0, cancellationToken))
+        {
+            return null;
+        }
+
+        try
+        {
+            _lastDueCheckUtc = DateTime.UtcNow;
+
+            var newest = List().FirstOrDefault();
+            if (newest is not null && newest.ModifiedUtc > DateTimeOffset.UtcNow - maxAge)
+            {
+                return null;
+            }
+
+            var result = await CreateAsync(cancellationToken);
+            _logger.LogInformation("Catch-up backup {File} written ({Bytes} bytes)", result.FileName, result.Bytes);
+            return result;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Catch-up backup failed");
+            return null;
+        }
+        finally
+        {
+            DueLock.Release();
+        }
     }
 
     public string? Resolve(string name)
@@ -212,6 +260,18 @@ public class NightlyBackupService : BackgroundService
         {
             _logger.LogInformation("Nightly backup is disabled by configuration");
             return;
+        }
+
+        // A process that was unloaded overnight never fired the job. Catch up on the way up.
+        try
+        {
+            using var catchUpScope = _scopes.CreateScope();
+            var catchUp = catchUpScope.ServiceProvider.GetRequiredService<BackupService>();
+            await catchUp.CreateIfDueAsync(TimeSpan.FromHours(25), stoppingToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Startup catch-up backup failed; the nightly loop continues");
         }
 
         while (!stoppingToken.IsCancellationRequested)

@@ -192,6 +192,31 @@ var app = builder.Build();
 //                       still being logged and still carrying the correlation id.
 // 4. Authentication     fills HttpContext.User before anything that reads it runs.
 // 5. Authorization      decides, then the controllers run.
+// A nightly timer does not survive an unloaded process, and this host unloads idle sites. Any
+// request that finds the newest backup older than a day starts one in the background, so the
+// site catches up the moment someone opens it instead of waiting for a night that never runs.
+app.Use(async (context, next) =>
+{
+    if (!context.Request.Path.StartsWithSegments("/health"))
+    {
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using var scope = context.RequestServices.CreateScope();
+                var backups = scope.ServiceProvider.GetRequiredService<Miyar.Infrastructure.Backups.BackupService>();
+                await backups.CreateIfDueAsync(TimeSpan.FromHours(25), CancellationToken.None);
+            }
+            catch
+            {
+                // The nightly loop still runs; a failed catch-up must not break a request.
+            }
+        });
+    }
+
+    await next();
+});
+
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
