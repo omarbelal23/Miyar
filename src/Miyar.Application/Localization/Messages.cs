@@ -40,6 +40,13 @@ public static class Messages
         [MessageKeys.InspectionAlreadyPassed] = ("الجهاز ده سليم بالفعل. سجّل فحص جديد بدل ما تعيد اعتماده.", "This device is already in service. Record a new inspection instead of re-approving it."),
         [MessageKeys.CertificateNotFound] = ("شهادة الفحص رقم {0} غير موجودة.", "Certificate {0} was not found."),
 
+        [MessageKeys.FaultNotFound] = ("بلاغ العطل رقم {0} غير موجود.", "Fault report {0} was not found."),
+        [MessageKeys.FaultDescriptionRequired] = ("اكتب وصف العطل.", "Describe the fault."),
+        [MessageKeys.FaultDescriptionTooLong] = ("وصف العطل أطول من المسموح (٢٠٠٠ حرف).", "The fault description is longer than allowed (2000 characters)."),
+        [MessageKeys.FaultSeverityInvalid] = ("الخطورة لازم تكون Low أو Medium أو High.", "Severity must be Low, Medium or High."),
+        [MessageKeys.FaultAlreadyClosed] = ("البلاغ رقم {0} مغلق بالفعل.", "Fault report {0} is already closed."),
+        [MessageKeys.FaultResolutionTooLong] = ("ملاحظات الإغلاق أطول من المسموح (٢٠٠٠ حرف).", "The closing note is longer than allowed (2000 characters)."),
+
         [MessageKeys.UserNotFound] = ("المستخدم رقم {0} غير موجود.", "User {0} was not found."),
         [MessageKeys.UserAdminOnly] = ("إدارة المستخدمين للمسؤول فقط.", "Only an administrator can manage users."),
 

@@ -16,6 +16,8 @@ using Miyar.Application.Departments;
 using Miyar.Application.Devices;
 using Miyar.Application.Inspections;
 using Miyar.Application.Dashboard;
+using Miyar.Application.Faults;
+using Miyar.Infrastructure.Certificates;
 using Miyar.Application.Localization;
 using Miyar.Application.Users;
 using Miyar.Infrastructure.Identity;
@@ -23,6 +25,8 @@ using Miyar.Infrastructure.Links;
 using Miyar.Infrastructure.Persistence;
 using Miyar.Infrastructure.Qr;
 using Miyar.Infrastructure.Storage;
+
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
 var builder = WebApplication.CreateBuilder(args);
 var configuration = builder.Configuration;
@@ -34,6 +38,8 @@ builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<EquipmentService>();
 builder.Services.AddScoped<InspectionService>();
 builder.Services.AddScoped<DashboardService>();
+builder.Services.AddScoped<FaultService>();
+builder.Services.AddSingleton<ICertificatePdf, CertificatePdfService>();
 
 builder.Services.AddScoped<IPasswordHasher, PasswordHasherAdapter>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();

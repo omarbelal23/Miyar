@@ -63,6 +63,13 @@ public static class MessageKeys
     public const string InspectionAlreadyPassed = "inspection.already_passed";
     public const string CertificateNotFound = "inspection.certificate_not_found";
 
+    public const string FaultNotFound = "fault.not_found";
+    public const string FaultDescriptionRequired = "fault.description_required";
+    public const string FaultDescriptionTooLong = "fault.description_too_long";
+    public const string FaultSeverityInvalid = "fault.severity_invalid";
+    public const string FaultAlreadyClosed = "fault.already_closed";
+    public const string FaultResolutionTooLong = "fault.resolution_too_long";
+
     public const string TitleNotFound = "title.not_found";
     public const string TitleConflict = "title.conflict";
     public const string TitleServerError = "title.server_error";

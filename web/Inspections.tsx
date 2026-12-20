@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from './client';
 import type { Inspection } from './types';
 import { useLanguage } from './i18n';
-import { formatDate } from './format';
+import { downloadBlob, formatDate } from './format';
 import { Card, EmptyState, ErrorNote, Loading, PageHeader, Pager } from './ui';
 
 const PAGE_SIZE = 20;
@@ -13,7 +13,17 @@ const PAGE_SIZE = 20;
  * identifier people actually quote. Filtering is server-side so the totals stay honest.
  */
 export default function Inspections() {
+  const { t: translate } = useLanguage();
   const { t, lang, pick } = useLanguage();
+
+  const downloadCertificate = async (row: Inspection) => {
+    try {
+      const blob = await api.getCertificatePdf(row.id);
+      downloadBlob(blob, `${row.certificateNumber}.pdf`);
+    } catch {
+      /* the row's own error surface is enough: a failed download leaves the screen as it was */
+    }
+  };
 
   const [rows, setRows] = useState<Inspection[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -98,6 +108,7 @@ export default function Inspections() {
                     <th>{t('inspection.date')}</th>
                     <th>{t('inspection.result')}</th>
                     <th>{t('inspection.nextDue')}</th>
+                    <th aria-label={t('inspection.download')} />
                   </tr>
                 </thead>
                 <tbody>
@@ -118,6 +129,15 @@ export default function Inspections() {
                         </span>
                       </td>
                       <td className="mono">{formatDate(row.nextDueAtUtc, lang)}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => void downloadCertificate(row)}
+                        >
+                          {t('inspection.download')}
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

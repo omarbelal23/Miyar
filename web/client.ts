@@ -1,5 +1,8 @@
 import type {
   ChangePasswordRequest,
+  CloseFaultRequest,
+  CreateFaultRequest,
+  Fault,
   CreateInspectionRequest,
   Dashboard,
   Inspection,
@@ -242,8 +245,16 @@ export const api = {
   getInspectionByCertificate: (certificateNumber: string) =>
     request<Inspection>(`/inspections/certificate/${encodeURIComponent(certificateNumber)}`),
   inspectionStats: () => request<InspectionStats>('/inspections/stats'),
+  getCertificatePdf: (id: number) => fetchBlob(`/inspections/${id}/certificate.pdf`),
   createInspection: (payload: CreateInspectionRequest) =>
     request<Inspection>('/inspections', { method: 'POST', body: payload }),
+
+  // ---- faults ----
+  listFaults: (params: { equipmentId?: number; departmentId?: number; status?: string; page?: number; pageSize?: number }) =>
+    request<Paged<Fault>>(`/faults${query({ ...params })}`),
+  createFault: (payload: CreateFaultRequest) => request<Fault>('/faults', { method: 'POST', body: payload }),
+  closeFault: (id: number, payload: CloseFaultRequest) =>
+    request<Fault>(`/faults/${id}/close`, { method: 'POST', body: payload }),
 
   // ---- dashboard ----
   dashboard: () => request<Dashboard>('/dashboard'),

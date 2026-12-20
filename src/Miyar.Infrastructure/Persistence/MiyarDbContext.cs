@@ -32,6 +32,8 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
 
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
+    public DbSet<FaultReport> FaultReports => Set<FaultReport>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Every IEntityTypeConfiguration in this assembly is applied automatically,

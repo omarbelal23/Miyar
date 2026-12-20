@@ -140,6 +140,41 @@ public class InspectionService
         return ToDto(inspection, DateTime.UtcNow);
     }
 
+    /// <summary>The data a certificate is printed from, with the public verification link.</summary>
+    public async Task<InspectionCertificateDto> GetCertificateAsync(int id, string verificationBaseUrl, CancellationToken cancellationToken)
+    {
+        var inspection = await _db.Inspections
+            .AsNoTracking()
+            .Include(i => i.Equipment)
+            .Include(i => i.Department)
+            .FirstOrDefaultAsync(i => i.Id == id, cancellationToken);
+
+        if (inspection is null || !CanSee(inspection.DepartmentId))
+        {
+            throw new NotFoundException(MessageKeys.InspectionNotFound, id);
+        }
+
+        var equipment = inspection.Equipment!;
+
+        return new InspectionCertificateDto(
+            inspection.CertificateNumber,
+            equipment.Label,
+            equipment.SerialNumber,
+            equipment.PartNumber,
+            equipment.Range,
+            equipment.Accuracy,
+            inspection.Department?.NameAr ?? string.Empty,
+            inspection.Department?.NameEn ?? string.Empty,
+            inspection.InspectorName,
+            inspection.InspectedAtUtc,
+            inspection.Passed,
+            inspection.ValidityDays,
+            inspection.NextDueAtUtc,
+            inspection.Notes,
+            $"{verificationBaseUrl.TrimEnd('/')}/api/inspections/certificate/{inspection.CertificateNumber}",
+            DateTime.UtcNow);
+    }
+
     /// <summary>
     /// Records an inspection. Everything a certificate needs is fixed here, at signing time:
     /// the inspector's name, the interval, the next due date and the certificate number.

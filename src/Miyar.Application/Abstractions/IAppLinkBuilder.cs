@@ -7,4 +7,7 @@ namespace Miyar.Application.Abstractions;
 public interface IAppLinkBuilder
 {
     string BuildEquipmentScanUrl(string qrToken);
+
+    /// <summary>The site's public base URL, used wherever a printed document must point back at us.</summary>
+    string PublicBaseUrl { get; }
 }

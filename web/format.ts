@@ -71,3 +71,16 @@ export function fromDateInputValue(value: string): string | null {
   if (!year || !month || !day) return null;
   return new Date(Date.UTC(year, month - 1, day, 0, 0, 0)).toISOString();
 }
+
+/** Saves a blob the browser has already fetched (the certificate needs the bearer token). */
+export function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // Give the browser a moment to start the download before the object URL is released.
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}

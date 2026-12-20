@@ -10,6 +10,7 @@ import EquipmentList from './EquipmentList';
 import EquipmentDetail from './EquipmentDetail';
 import EquipmentForm from './EquipmentForm';
 import Inspections from './Inspections';
+import Faults from './Faults';
 import Departments from './Departments';
 import Users from './Users';
 import Account from './Account';
@@ -69,6 +70,7 @@ export default function App() {
         <Route path="equipment/:id" element={<EquipmentDetail />} />
         <Route path="equipment/:id/edit" element={<EquipmentForm mode="edit" />} />
         <Route path="inspections" element={<Inspections />} />
+        <Route path="faults" element={<Faults />} />
         <Route
           path="departments"
           element={

@@ -19,5 +19,7 @@ public interface IApplicationDbContext
 
     DbSet<AuditEntry> AuditEntries { get; }
 
+    DbSet<FaultReport> FaultReports { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

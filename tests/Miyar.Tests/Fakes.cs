@@ -31,6 +31,8 @@ public class StubFileStorage : IFileStorage
 
 public class StubAppLinkBuilder : IAppLinkBuilder
 {
+    public string PublicBaseUrl => "https://miyar.test";
+
     public string BuildEquipmentScanUrl(string qrToken) => $"https://miyar.test/equipment/{qrToken}";
 }
 

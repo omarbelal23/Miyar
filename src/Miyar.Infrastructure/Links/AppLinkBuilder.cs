@@ -16,6 +16,8 @@ public class AppLinkBuilder : IAppLinkBuilder
         _publicBaseUrl = (configuration["App:PublicBaseUrl"] ?? "http://localhost:5080").TrimEnd('/');
     }
 
+    public string PublicBaseUrl => _publicBaseUrl;
+
     public string BuildEquipmentScanUrl(string qrToken) =>
         $"{_publicBaseUrl}/equipment/{qrToken}";
 }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Miyar.Application.Abstractions;
 using Miyar.Application.Common;
 using Miyar.Application.Inspections;
 
@@ -15,10 +16,14 @@ namespace Miyar.Api.Controllers;
 public class InspectionsController : ControllerBase
 {
     private readonly InspectionService _service;
+    private readonly ICertificatePdf _certificatePdf;
+    private readonly IAppLinkBuilder _linkBuilder;
 
-    public InspectionsController(InspectionService service)
+    public InspectionsController(InspectionService service, ICertificatePdf certificatePdf, IAppLinkBuilder linkBuilder)
     {
         _service = service;
+        _certificatePdf = certificatePdf;
+        _linkBuilder = linkBuilder;
     }
 
     [HttpGet]
@@ -44,6 +49,15 @@ public class InspectionsController : ControllerBase
     [HttpGet("stats")]
     public async Task<ActionResult<InspectionStatsDto>> Stats(CancellationToken cancellationToken) =>
         Ok(await _service.GetStatsAsync(cancellationToken));
+
+    /// <summary>The printable certificate for one inspection, as an A4 PDF.</summary>
+    [HttpGet("{id:int}/certificate.pdf")]
+    public async Task<IActionResult> Certificate(int id, CancellationToken cancellationToken)
+    {
+        var certificate = await _service.GetCertificateAsync(id, _linkBuilder.PublicBaseUrl, cancellationToken);
+        var pdf = _certificatePdf.Render(certificate);
+        return File(pdf, "application/pdf", $"{certificate.CertificateNumber}.pdf");
+    }
 
     [HttpPost]
     public async Task<ActionResult<InspectionDto>> Create(CreateInspectionRequest request, CancellationToken cancellationToken)

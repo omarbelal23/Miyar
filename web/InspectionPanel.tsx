@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { api } from './client';
 import type { Inspection } from './types';
 import { useLanguage } from './i18n';
-import { formatDate } from './format';
+import { downloadBlob, formatDate } from './format';
 import { ErrorNote, Field, Loading, Modal, Notice } from './ui';
 
 /**
@@ -104,6 +104,16 @@ export default function InspectionPanel({
                   {row.passed ? t('inspection.passed') : t('inspection.failed')}
                 </span>
                 <span className="row-days">{row.validityDays} {t('inspection.days')}</span>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={async () => {
+                    const blob = await api.getCertificatePdf(row.id);
+                    downloadBlob(blob, `${row.certificateNumber}.pdf`);
+                  }}
+                >
+                  {t('inspection.download')}
+                </button>
               </span>
             </div>
           ))}

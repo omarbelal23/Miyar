@@ -230,3 +230,35 @@ export interface Dashboard {
   inspections: InspectionStats;
   trend: MonthlyTrend[];
 }
+
+// ---- faults ----
+export type FaultSeverity = 'Low' | 'Medium' | 'High';
+
+export interface Fault {
+  id: number;
+  equipmentId: number;
+  equipmentLabel: string;
+  equipmentSerial: string;
+  departmentId: number;
+  departmentNameAr: string;
+  departmentNameEn: string;
+  reportedByName: string;
+  reportedAtUtc: string;
+  description: string;
+  severity: FaultSeverity;
+  isClosed: boolean;
+  closedAtUtc: string | null;
+  closedByName: string | null;
+  resolution: string | null;
+  daysOpen: number;
+}
+
+export interface CreateFaultRequest {
+  equipmentId: number;
+  description: string;
+  severity?: string;
+}
+
+export interface CloseFaultRequest {
+  resolution?: string | null;
+}
