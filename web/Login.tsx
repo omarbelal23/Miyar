@@ -29,11 +29,6 @@ export default function Login() {
     }
   };
 
-  const useDemo = () => {
-    setEmail('admin@miyar.local');
-    setPassword('Admin@12345');
-    setError(null);
-  };
 
   return (
     <div className="login-v2">
@@ -115,19 +110,6 @@ export default function Login() {
               {busy ? t('common.loading') : t('action.login')}
             </button>
           </form>
-
-          <div className="demo-box">
-            <div className="demo-head">
-              <span>{t('login.demo')}</span>
-              <span className="tiny muted">{t('login.demoNote')}</span>
-            </div>
-            <div className="demo-row mono" dir="ltr">
-              admin@miyar.local · Admin@12345
-            </div>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={useDemo}>
-              {t('login.useDemo')}
-            </button>
-          </div>
 
           <p className="login-foot">
             {t('app.name')} · {t('app.tagline')}

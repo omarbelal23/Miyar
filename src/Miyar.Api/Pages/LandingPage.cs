@@ -89,21 +89,11 @@ public static class LandingPage
       </p>
     </section>
 
-    <h2>{{T("حساب تجريبي", "Demo account")}}</h2>
-    <div class="creds">
-      <div class="cred">
-        <span>{{T("البريد الإلكتروني", "Email")}}</span>
-        <code>admin@miyar.local</code>
-      </div>
-      <div class="cred">
-        <span>{{T("كلمة المرور", "Password")}}</span>
-        <code>Admin@12345</code>
-      </div>
-    </div>
+    <h2>{{T("الوصول", "Access")}}</h2>
     <p class="note">
       {{T(
-        "بيانات تجريبية: ثلاثة معامل، ستة أجهزة، وحساب لكل معمل (كلمة المرور User@12345). للتجربة من سطر أوامر: POST /api/auth/login.",
-        "Seed data: three labs, six devices, and one account per lab (password User@12345). To try it from a terminal: POST /api/auth/login.")}}
+        "النظام مغلق: الدخول بحساب شخصي يُنشأ من داخل التطبيق، ولا تُنشر بيانات الدخول على هذه الصفحة.",
+        "This instance is closed: accounts are created inside the app by an administrator, and sign-in details are never published on this page.")}}
     </p>
 
     <h2>{{T("الروابط", "Where to go")}}</h2>

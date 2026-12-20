@@ -81,7 +81,7 @@ builder.Services.AddDbContext<MiyarDbContext>(options =>
     }
     else
     {
-        options.UseSqlite(configuration.GetConnectionString("Sqlite"));
+        options.UseSqlite(SqlitePath.Resolve(configuration.GetConnectionString("Sqlite"), builder.Environment.ContentRootPath));
     }
 });
 
