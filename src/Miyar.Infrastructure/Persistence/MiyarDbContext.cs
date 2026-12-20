@@ -28,6 +28,9 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
 
     public DbSet<Equipment> Equipment => Set<Equipment>();
 
+    /// <summary>The SQL Server schema Miyar owns. Kept in one place so code and migrations agree.</summary>
+    public const string SqlServerSchema = "miyar";
+
     public DbSet<Inspection> Inspections => Set<Inspection>();
 
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
@@ -38,6 +41,13 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // SQL Server: Miyar's tables live in their own schema. The shared database also holds
+        // another application's tables in dbo, so Miyar must not claim dbo. SQLite has no schemas.
+        if (Database.IsSqlServer())
+        {
+            modelBuilder.HasDefaultSchema(SqlServerSchema);
+        }
+
         // Every IEntityTypeConfiguration in this assembly is applied automatically,
         // so a new entity is configured in its own file, not in this growing method.
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MiyarDbContext).Assembly);

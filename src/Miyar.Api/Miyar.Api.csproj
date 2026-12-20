@@ -14,5 +14,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Miyar.Application\Miyar.Application.csproj" />
     <ProjectReference Include="..\Miyar.Infrastructure\Miyar.Infrastructure.csproj" />
+    <ProjectReference Include="..\Miyar.Infrastructure.SqlServer\Miyar.Infrastructure.SqlServer.csproj" />
   </ItemGroup>
 </Project>

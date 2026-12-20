@@ -81,7 +81,11 @@ builder.Services.AddDbContext<MiyarDbContext>(options =>
 {
     if (provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
     {
-        options.UseSqlServer(configuration.GetConnectionString("SqlServer"));
+        // SQL Server migrations live in their own assembly: a migration generated for SQLite
+        // cannot be replayed on SQL Server, so the two providers keep separate sets.
+        options.UseSqlServer(
+            configuration.GetConnectionString("SqlServer"),
+            sql => sql.MigrationsAssembly("Miyar.Infrastructure.SqlServer"));
     }
     else
     {
