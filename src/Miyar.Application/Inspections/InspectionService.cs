@@ -281,7 +281,32 @@ public class InspectionService
         }
 
         _db.Inspections.Add(inspection);
-        await _db.SaveChangesAsync(cancellationToken);
+
+        // Two inspectors can save at the same moment and compute the same next number. The
+        // unique index rejects the loser; it takes the next free number and saves again
+        // rather than showing the inspector an error about something they did not do.
+        const int maxAttempts = 5;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await _db.SaveChangesAsync(cancellationToken);
+                break;
+            }
+            catch (DbUpdateException) when (attempt < maxAttempts)
+            {
+                var taken = await _db.Inspections
+                    .AsNoTracking()
+                    .AnyAsync(i => i.CertificateNumber == inspection.CertificateNumber, cancellationToken);
+
+                if (!taken)
+                {
+                    throw;
+                }
+
+                inspection.CertificateNumber = await NextCertificateNumberAsync(inspectedAt, cancellationToken);
+            }
+        }
 
         return ToDto(inspection, equipment, DateTime.UtcNow);
     }
