@@ -10,7 +10,7 @@ namespace Miyar.Api.Pages;
 /// </summary>
 public static class LandingPage
 {
-    public static string Render(Language language, string? sampleQrToken)
+    public static string Render(Language language, string? sampleQrToken, bool exposeDocs = false)
     {
         var isArabic = language == Language.Ar;
         var dir = isArabic ? "rtl" : "ltr";
@@ -18,6 +18,20 @@ public static class LandingPage
         var otherLanguage = isArabic ? "en" : "ar";
 
         string T(string ar, string en) => isArabic ? ar : en;
+
+        var docsCards = exposeDocs
+            ? string.Concat(
+                "      <a class=\"card\" href=\"/scalar/v1\">\n",
+                "        <span class=\"card-title\">", T("توثيق الـ API", "API documentation"), "</span>\n",
+                "        <span class=\"card-text\">", T("كل المسارات، مع إمكانية إرسال أي طلب من المتصفح بعد تسجيل الدخول.", "Every route, with a built-in client to send any request after signing in."), "</span>\n",
+                "        <span class=\"card-go\">", T("افتح التوثيق", "Open the docs"), " →</span>\n",
+                "      </a>\n",
+                "      <a class=\"card\" href=\"/openapi/v1.json\">\n",
+                "        <span class=\"card-title\">", T("وصف OpenAPI", "OpenAPI document"), "</span>\n",
+                "        <span class=\"card-text\">", T("الملف الذي يقرأه أي عميل أو أداة لتوليد كود العميل.", "The document any client or code generator reads."), "</span>\n",
+                "        <span class=\"card-go\">/openapi/v1.json →</span>\n",
+                "      </a>\n")
+            : string.Empty;
 
         var sampleLink = sampleQrToken is null
             ? string.Empty
@@ -103,16 +117,7 @@ public static class LandingPage
         <span class="card-text">{{T("واجهة الاستخدام الكاملة: تسجيل الدخول، الأقسام، الأجهزة، والمعايرة القادمة.", "The full interface: sign in, departments, devices and what is due for calibration.")}}</span>
         <span class="card-go">{{T("افتح التطبيق", "Open the app")}} →</span>
       </a>
-      <a class="card" href="/scalar/v1">
-        <span class="card-title">{{T("توثيق الـ API", "API documentation")}}</span>
-        <span class="card-text">{{T("كل المسارات، مع إمكانية إرسال أي طلب من المتصفح بعد تسجيل الدخول.", "Every route, with a built-in client to send any request after signing in.")}}</span>
-        <span class="card-go">{{T("افتح التوثيق", "Open the docs")}} →</span>
-      </a>
-      <a class="card" href="/openapi/v1.json">
-        <span class="card-title">{{T("وصف OpenAPI", "OpenAPI document")}}</span>
-        <span class="card-text">{{T("الملف الذي يقرأه أي عميل أو أداة لتوليد كود العميل.", "The document any client or code generator reads.")}}</span>
-        <span class="card-go">/openapi/v1.json →</span>
-      </a>
+      {{docsCards}}
       <a class="card" href="/health">
         <span class="card-title">{{T("حالة الخدمة", "Service health")}}</span>
         <span class="card-text">{{T("فحص سريع أن الخدمة تعمل.", "A quick check that the service is up.")}}</span>

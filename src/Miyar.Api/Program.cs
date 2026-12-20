@@ -221,11 +221,15 @@ app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-// The API documentation is part of the product, not a development-only extra: the landing page
-// links to it, and a government client evaluating the API should be able to read it. It documents
-// routes only; every one of them still requires a token.
-app.MapOpenApi();
-app.MapScalarApiReference();
+// The API documentation is not published on the public site. It is available in Development and
+// can be switched on per environment with Api:ExposeDocs=true (a client evaluating the API gets it
+// deliberately, not by default). The landing page only links to it when it is on.
+var exposeDocs = app.Configuration.GetValue("Api:ExposeDocs", app.Environment.IsDevelopment());
+if (exposeDocs)
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference();
+}
 
 // "/app" without the trailing slash is not a directory request, so UseDefaultFiles leaves it alone
 // and it would 404. Send it to "/app/". This is an exact path comparison on purpose: endpoint
@@ -282,7 +286,7 @@ app.MapGet("/", async (string? lang, EquipmentService equipment, ILanguageContex
         var chosen = lang?.Trim().ToLowerInvariant() == "en" ? Language.En : Language.Ar;
 
         var sampleQrToken = await equipment.GetSampleQrTokenAsync(cancellationToken);
-        return Results.Content(LandingPage.Render(chosen, sampleQrToken), "text/html; charset=utf-8");
+        return Results.Content(LandingPage.Render(chosen, sampleQrToken, exposeDocs), "text/html; charset=utf-8");
     })
    .AllowAnonymous();
 
