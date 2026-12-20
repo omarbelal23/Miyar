@@ -62,12 +62,22 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
         StampAuditFields();
 
         var pending = _writingAudit ? new List<(EntityEntry Entry, AuditEntry Audit)>() : CollectAuditEntries();
-        var affected = await base.SaveChangesAsync(cancellationToken);
 
-        if (pending.Count > 0)
+        if (pending.Count == 0)
         {
-            // An added row only has its identity after the first save, so the audit rows are
-            // written in a second pass. The flag stops that pass from auditing itself.
+            return await base.SaveChangesAsync(cancellationToken);
+        }
+
+        // The change and the audit row that records it are written inside one transaction, so a
+        // crash between the two cannot leave a changed row with no trace of who changed it.
+        // An added row only has its identity after the first save, hence the second pass.
+        var ownsTransaction = Database.CurrentTransaction is null;
+        var transaction = ownsTransaction ? await Database.BeginTransactionAsync(cancellationToken) : null;
+
+        try
+        {
+            var affected = await base.SaveChangesAsync(cancellationToken);
+
             _writingAudit = true;
             try
             {
@@ -83,9 +93,30 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
             {
                 _writingAudit = false;
             }
-        }
 
-        return affected;
+            if (transaction is not null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
+
+            return affected;
+        }
+        catch
+        {
+            if (transaction is not null)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+            }
+
+            throw;
+        }
+        finally
+        {
+            if (transaction is not null)
+            {
+                await transaction.DisposeAsync();
+            }
+        }
     }
 
     private void StampAuditFields()

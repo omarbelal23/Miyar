@@ -193,4 +193,40 @@ public class EquipmentServiceTests
 
         Assert.Equal(MessageKeys.EquipmentModifiedBySomeoneElse, error.MessageKey);
     }
+
+    [Fact]
+    public async Task A_change_and_its_audit_row_land_together()
+    {
+        using var db = new TestDb();
+        var seed = db.Seed();
+        var device = db.AddDevice("ELEC-0001", "SN-1", seed.Electrical.Id, DateTime.UtcNow.AddDays(-10));
+        var before = await db.Context.AuditEntries.CountAsync();
+
+        var service = Build(db, Admin());
+        var current = await service.GetAsync(device.Id, CancellationToken.None);
+        await service.UpdateAsync(
+            device.Id,
+            new UpdateEquipmentRequest("ELEC-0001", "PN-2", "SN-1", "0-10", "0.1", 365, current.LastCalibratedAtUtc, current.Version),
+            CancellationToken.None);
+
+        Assert.Equal(before + 1, await db.Context.AuditEntries.CountAsync());
+    }
+
+    [Fact]
+    public async Task A_rejected_save_leaves_no_audit_row()
+    {
+        using var db = new TestDb();
+        var seed = db.Seed();
+        db.AddDevice("ELEC-0001", "SN-1", seed.Electrical.Id, DateTime.UtcNow.AddDays(-10));
+        var before = await db.Context.AuditEntries.CountAsync();
+
+        var service = Build(db, Admin());
+
+        // The label is already taken, so the save is refused.
+        await Assert.ThrowsAnyAsync<Exception>(() => service.CreateAsync(
+            new CreateEquipmentRequest("ELEC-0001", "PN-9", "SN-9", "0-10", "0.1", seed.Electrical.Id, 365, null),
+            CancellationToken.None));
+
+        Assert.Equal(before, await db.Context.AuditEntries.CountAsync());
+    }
 }
