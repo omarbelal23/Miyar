@@ -23,6 +23,13 @@ public class DbSeeder
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
+        // Never create an account, and never set an admin password, on a database that already has
+        // users: that is how a redeploy would otherwise overwrite somebody's own password.
+        if (await _db.Users.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
         if (await _db.Departments.AnyAsync(cancellationToken))
         {
             // The demo data is already there; only the inspection history may be missing, for

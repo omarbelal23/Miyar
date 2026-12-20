@@ -16,6 +16,29 @@ export default function Account() {
   const [notice, setNotice] = useState<string | null>(null);
   const [mismatch, setMismatch] = useState(false);
 
+  const [emailCurrent, setEmailCurrent] = useState('');
+  const [newEmail, setNewEmail] = useState('');
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [emailError, setEmailError] = useState<unknown>(null);
+  const [emailNotice, setEmailNotice] = useState<string | null>(null);
+
+  const changeEmail = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setEmailError(null);
+    setEmailNotice(null);
+    setEmailBusy(true);
+    try {
+      await api.changeEmail({ currentPassword: emailCurrent, newEmail: newEmail.trim() });
+      setEmailNotice(t('account.emailSaved'));
+      setEmailCurrent('');
+      setNewEmail('');
+    } catch (caught) {
+      setEmailError(caught);
+    } finally {
+      setEmailBusy(false);
+    }
+  };
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
@@ -68,6 +91,41 @@ export default function Account() {
                 <dd>{pick(user?.departmentNameAr, user?.departmentNameEn)}</dd>
               </div>
             </dl>
+          </Card>
+
+          <Card title={t('account.emailTitle')}>
+            {emailNotice ? <Notice tone="success">{emailNotice}</Notice> : null}
+            {emailError ? <ErrorNote error={emailError} /> : null}
+
+            <form onSubmit={changeEmail} className="form-grid">
+              <Field label={t('account.emailNew')} hint={t('account.emailHint')} required>
+                <input
+                  className="input"
+                  type="email"
+                  dir="ltr"
+                  autoComplete="email"
+                  value={newEmail}
+                  onChange={(event) => setNewEmail(event.target.value)}
+                  required
+                />
+              </Field>
+              <Field label={t('account.current')} required>
+                <input
+                  className="input"
+                  type="password"
+                  dir="ltr"
+                  autoComplete="current-password"
+                  value={emailCurrent}
+                  onChange={(event) => setEmailCurrent(event.target.value)}
+                  required
+                />
+              </Field>
+              <div className="span-all form-actions">
+                <button type="submit" className="btn" disabled={emailBusy || !newEmail.trim() || !emailCurrent}>
+                  {emailBusy ? t('common.saving') : t('account.emailSubmit')}
+                </button>
+              </div>
+            </form>
           </Card>
 
           <Card title={t('action.changePassword')}>

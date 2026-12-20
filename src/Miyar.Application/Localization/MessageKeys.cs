@@ -17,6 +17,7 @@ public static class MessageKeys
     public const string AuthRoleInvalid = "auth.role_invalid";
     public const string AuthDepartmentRequired = "auth.department_required";
     public const string AuthCannotSelfDemote = "auth.cannot_self_demote";
+    public const string AuthLastAdmin = "auth.last_admin";
     public const string AuthFullNameRequired = "auth.full_name_required";
 
     public const string DepartmentFieldsRequired = "department.fields_required";

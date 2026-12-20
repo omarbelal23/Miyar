@@ -4,6 +4,8 @@ public sealed record LoginRequest(string Email, string Password);
 
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
+public sealed record ChangeEmailRequest(string CurrentPassword, string NewEmail);
+
 public sealed record LoginResponse(
     string AccessToken,
     DateTime ExpiresAtUtc,

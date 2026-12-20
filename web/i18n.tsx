@@ -294,6 +294,11 @@ const messages = {
   'account.confirm': ['تأكيد كلمة المرور', 'Confirm new password'],
   'account.mismatch': ['كلمتا المرور غير متطابقتين.', 'The passwords do not match.'],
   'account.saved': ['تم تغيير كلمة المرور.', 'Password changed.'],
+  'account.emailTitle': ['تغيير بريد الدخول', 'Change sign-in email'],
+  'account.emailNew': ['البريد الإلكتروني الجديد', 'New email address'],
+  'account.emailHint': ['هو اللي هتدخل بيه من المرة الجاية.', 'This is what you will sign in with from now on.'],
+  'account.emailSubmit': ['تغيير البريد', 'Change email'],
+  'account.emailSaved': ['تم تغيير بريد الدخول. الجلسة الحالية شغالة زي ما هي.', 'Sign-in email changed. Your current session stays signed in.'],
   'account.language': ['اللغة', 'Language'],
   'account.languageHint': [
     'تتبدل لغة الواجهة ولغة ردود الخادم معًا.',

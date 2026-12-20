@@ -142,6 +142,19 @@ public class UserService
             throw new ConflictException(MessageKeys.AuthCannotSelfDemote);
         }
 
+        // The last active admin must stay an active admin, whoever is editing them. Without this,
+        // one admin can demote or disable the only other admin and lock everybody out.
+        var losingAdmin = user.Role == UserRole.Admin && user.IsActive && (role != UserRole.Admin || !request.IsActive);
+        if (losingAdmin)
+        {
+            var otherActiveAdmins = await _db.Users.CountAsync(
+                u => u.Id != id && u.Role == UserRole.Admin && u.IsActive, cancellationToken);
+            if (otherActiveAdmins == 0)
+            {
+                throw new ConflictException(MessageKeys.AuthLastAdmin);
+            }
+        }
+
         var email = User.NormalizeEmail(request.Email);
         var emailTaken = await _db.Users.AnyAsync(u => u.Email == email && u.Id != id, cancellationToken);
         if (emailTaken)

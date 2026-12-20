@@ -92,6 +92,50 @@ public class AuthService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Change my own sign-in email. The current password is required, the new address is validated
+    /// and checked against every other account, and the token stays valid because it is keyed to
+    /// the user id, not to the email.
+    /// </summary>
+    public async Task<MeResponse> ChangeEmailAsync(int userId, ChangeEmailRequest request, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.CurrentPassword))
+        {
+            throw new ValidationException(MessageKeys.AuthCurrentPasswordWrong);
+        }
+
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken)
+                   ?? throw new NotFoundException(MessageKeys.UserNotFound, userId);
+
+        if (!_passwordHasher.Verify(request.CurrentPassword, user.PasswordHash))
+        {
+            throw new ValidationException(MessageKeys.AuthCurrentPasswordWrong);
+        }
+
+        if (string.IsNullOrWhiteSpace(request.NewEmail) || !User.IsValidEmail(request.NewEmail))
+        {
+            throw new ValidationException(MessageKeys.AuthEmailInvalid);
+        }
+
+        var email = User.NormalizeEmail(request.NewEmail);
+        if (string.Equals(email, user.Email, StringComparison.OrdinalIgnoreCase))
+        {
+            return await GetMeAsync(userId, cancellationToken);
+        }
+
+        var taken = await _db.Users.AnyAsync(u => u.Email == email && u.Id != userId, cancellationToken);
+        if (taken)
+        {
+            throw new ConflictException(MessageKeys.AuthEmailTaken, email);
+        }
+
+        user.Email = email;
+        user.UpdatedAtUtc = DateTime.UtcNow;
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return await GetMeAsync(userId, cancellationToken);
+    }
+
     public async Task<MeResponse> GetMeAsync(int userId, CancellationToken cancellationToken)
     {
         var user = await _db.Users

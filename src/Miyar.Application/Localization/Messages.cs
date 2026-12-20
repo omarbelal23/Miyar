@@ -22,6 +22,7 @@ public static class Messages
         [MessageKeys.AuthRoleInvalid] = ("الدور لازم يكون Admin أو User.", "Role must be either 'Admin' or 'User'."),
         [MessageKeys.AuthDepartmentRequired] = ("لازم تحدد قسم للمستخدم.", "A department is required for a normal user."),
         [MessageKeys.AuthCannotSelfDemote] = ("مش ممكن تشيل صلاحية الأدمن من حسابك أو توقفه بنفسك.", "You cannot remove your own admin role or disable your own account."),
+        [MessageKeys.AuthLastAdmin] = ("ده آخر حساب أدمن شغّال. لازم يفضل أدمن ونشط، وإلا مفيش حد هيدخل النظام.", "This is the last active admin. It must stay an active admin, or nobody can sign in."),
         [MessageKeys.AuthFullNameRequired] = ("الاسم والبريد الإلكتروني مطلوبان.", "Full name and email are required."),
 
         [MessageKeys.DepartmentFieldsRequired] = ("الاسم بالعربي والإنجليزي والكود مطلوبين.", "NameAr, NameEn and Code are required."),
