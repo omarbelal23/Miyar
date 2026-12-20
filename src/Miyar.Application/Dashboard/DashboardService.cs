@@ -32,27 +32,17 @@ public class DashboardService
         var weekAhead = now.AddDays(7);
         var dueSoonLimit = now.AddDays(Equipment.DueSoonWindowDays);
 
-        var devices = await _db.Equipment
-            .AsNoTracking()
-            .VisibleTo(_currentUser)
-            .Select(e => new
-            {
-                e.Id,
-                e.Label,
-                e.SerialNumber,
-                e.DepartmentId,
-                e.NextDueAtUtc,
-                e.IsOutOfService,
-                DepartmentCode = e.Department!.Code,
-                DepartmentNameAr = e.Department!.NameAr,
-                DepartmentNameEn = e.Department!.NameEn
-            })
-            .ToListAsync(cancellationToken);
+        // Counted in the database, not by loading every device and counting in memory: the
+        // register grows and the overview is the first screen anyone opens.
+        var visibleDevices = _db.Equipment.AsNoTracking().VisibleTo(_currentUser);
 
-        var total = devices.Count;
-        var outOfService = devices.Count(d => d.IsOutOfService);
-        var overdue = devices.Count(d => !d.IsOutOfService && d.NextDueAtUtc is not null && d.NextDueAtUtc <= now);
-        var dueSoon = devices.Count(d => !d.IsOutOfService && d.NextDueAtUtc is not null && d.NextDueAtUtc > now && d.NextDueAtUtc <= dueSoonLimit);
+        var total = await visibleDevices.CountAsync(cancellationToken);
+        var outOfService = await visibleDevices.CountAsync(e => e.IsOutOfService, cancellationToken);
+        var overdue = await visibleDevices.CountAsync(
+            e => !e.IsOutOfService && e.NextDueAtUtc != null && e.NextDueAtUtc <= now, cancellationToken);
+        var dueSoon = await visibleDevices.CountAsync(
+            e => !e.IsOutOfService && e.NextDueAtUtc != null && e.NextDueAtUtc > now && e.NextDueAtUtc <= dueSoonLimit,
+            cancellationToken);
         var inService = total - outOfService - overdue - dueSoon;
 
         // Compliance: a device counts while its calibration is valid. Overdue and out-of-service
@@ -60,43 +50,76 @@ public class DashboardService
         var compliant = inService + dueSoon;
         var complianceRate = total == 0 ? 100d : Math.Round(compliant * 100d / total, 1);
 
-        var byDepartment = devices
-            .GroupBy(d => new { d.DepartmentId, d.DepartmentCode, d.DepartmentNameAr, d.DepartmentNameEn })
-            .OrderBy(g => g.Key.DepartmentCode)
+        var departmentRows = await visibleDevices
+            .GroupBy(e => new { e.DepartmentId, e.Department!.Code, e.Department!.NameAr, e.Department!.NameEn })
+            .Select(g => new
+            {
+                g.Key.DepartmentId,
+                g.Key.Code,
+                g.Key.NameAr,
+                g.Key.NameEn,
+                Total = g.Count(),
+                Out = g.Count(d => d.IsOutOfService),
+                Overdue = g.Count(d => !d.IsOutOfService && d.NextDueAtUtc != null && d.NextDueAtUtc <= now),
+                DueSoon = g.Count(d => !d.IsOutOfService && d.NextDueAtUtc != null && d.NextDueAtUtc > now && d.NextDueAtUtc <= dueSoonLimit)
+            })
+            .OrderBy(g => g.Code)
+            .ToListAsync(cancellationToken);
+
+        var byDepartment = departmentRows
             .Select(g =>
             {
-                var deptTotal = g.Count();
-                var deptOut = g.Count(d => d.IsOutOfService);
-                var deptOverdue = g.Count(d => !d.IsOutOfService && d.NextDueAtUtc is not null && d.NextDueAtUtc <= now);
-                var deptDueSoon = g.Count(d => !d.IsOutOfService && d.NextDueAtUtc is not null && d.NextDueAtUtc > now && d.NextDueAtUtc <= dueSoonLimit);
-                var deptIn = deptTotal - deptOut - deptOverdue - deptDueSoon;
-
+                var deptIn = g.Total - g.Out - g.Overdue - g.DueSoon;
                 return new DepartmentBreakdownDto(
-                    g.Key.DepartmentId,
-                    g.Key.DepartmentCode,
-                    g.Key.DepartmentNameAr,
-                    g.Key.DepartmentNameEn,
-                    deptTotal,
+                    g.DepartmentId,
+                    g.Code,
+                    g.NameAr,
+                    g.NameEn,
+                    g.Total,
                     deptIn,
-                    deptDueSoon,
-                    deptOverdue,
-                    deptOut,
-                    deptTotal == 0 ? 100d : Math.Round((deptIn + deptDueSoon) * 100d / deptTotal, 1));
+                    g.DueSoon,
+                    g.Overdue,
+                    g.Out,
+                    g.Total == 0 ? 100d : Math.Round((deptIn + g.DueSoon) * 100d / g.Total, 1));
             })
             .ToList();
 
-        var dueThisWeekList = devices
-            .Where(d => !d.IsOutOfService && d.NextDueAtUtc is not null && d.NextDueAtUtc <= weekAhead)
-            .OrderBy(d => d.NextDueAtUtc)
-            .Take(8)
-            .Select(d => ToDeviceDto(d.Id, d.Label, d.SerialNumber, d.DepartmentNameAr, d.DepartmentNameEn, d.NextDueAtUtc, d.IsOutOfService, now))
+        var dueThisWeekList = (await visibleDevices
+                .Where(e => !e.IsOutOfService && e.NextDueAtUtc != null && e.NextDueAtUtc <= weekAhead)
+                .OrderBy(e => e.NextDueAtUtc)
+                .Take(8)
+                .Select(e => new
+                {
+                    e.Id,
+                    e.Label,
+                    e.SerialNumber,
+                    e.DepartmentId,
+                    e.Department!.NameAr,
+                    e.Department!.NameEn,
+                    e.NextDueAtUtc,
+                    e.IsOutOfService
+                })
+                .ToListAsync(cancellationToken))
+            .Select(d => ToDeviceDto(d.Id, d.Label, d.SerialNumber, d.NameAr, d.NameEn, d.NextDueAtUtc, d.IsOutOfService, now))
             .ToList();
 
-        var outOfServiceList = devices
-            .Where(d => d.IsOutOfService)
-            .OrderBy(d => d.Label)
-            .Take(8)
-            .Select(d => ToDeviceDto(d.Id, d.Label, d.SerialNumber, d.DepartmentNameAr, d.DepartmentNameEn, d.NextDueAtUtc, d.IsOutOfService, now))
+        var outOfServiceList = (await visibleDevices
+                .Where(e => e.IsOutOfService)
+                .OrderBy(e => e.Label)
+                .Take(8)
+                .Select(e => new
+                {
+                    e.Id,
+                    e.Label,
+                    e.SerialNumber,
+                    e.DepartmentId,
+                    e.Department!.NameAr,
+                    e.Department!.NameEn,
+                    e.NextDueAtUtc,
+                    e.IsOutOfService
+                })
+                .ToListAsync(cancellationToken))
+            .Select(d => ToDeviceDto(d.Id, d.Label, d.SerialNumber, d.NameAr, d.NameEn, d.NextDueAtUtc, d.IsOutOfService, now))
             .ToList();
 
         var inspections = _db.Inspections.AsNoTracking().AsQueryable();
@@ -137,18 +160,26 @@ public class DashboardService
         var trendStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(-5);
         var trendRows = await inspections
             .Where(i => i.InspectedAtUtc >= trendStart)
-            .Select(i => new { i.InspectedAtUtc, i.Passed })
+            .GroupBy(i => new { i.InspectedAtUtc.Year, i.InspectedAtUtc.Month })
+            .Select(g => new
+            {
+                g.Key.Year,
+                g.Key.Month,
+                Total = g.Count(),
+                Passed = g.Count(i => i.Passed)
+            })
             .ToListAsync(cancellationToken);
 
         var trend = Enumerable.Range(0, 6)
             .Select(offset =>
             {
                 var month = trendStart.AddMonths(offset);
-                var inMonth = trendRows.Where(r => r.InspectedAtUtc.Year == month.Year && r.InspectedAtUtc.Month == month.Month).ToList();
-                var passedInMonth = inMonth.Count(r => r.Passed);
-                var failedInMonth = inMonth.Count - passedInMonth;
-                var passRate = inMonth.Count == 0 ? 0 : (int)Math.Round(passedInMonth * 100d / inMonth.Count);
-                return new MonthlyTrendDto(month.ToString("yyyy-MM"), passedInMonth, failedInMonth, inMonth.Count, passRate);
+                var row = trendRows.FirstOrDefault(r => r.Year == month.Year && r.Month == month.Month);
+                var totalInMonth = row?.Total ?? 0;
+                var passedInMonth = row?.Passed ?? 0;
+                var failedInMonth = totalInMonth - passedInMonth;
+                var passRate = totalInMonth == 0 ? 0 : (int)Math.Round(passedInMonth * 100d / totalInMonth);
+                return new MonthlyTrendDto(month.ToString("yyyy-MM"), passedInMonth, failedInMonth, totalInMonth, passRate);
             })
             .ToList();
 
