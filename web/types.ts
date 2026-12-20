@@ -262,3 +262,26 @@ export interface CreateFaultRequest {
 export interface CloseFaultRequest {
   resolution?: string | null;
 }
+
+export interface SmtpSettings {
+  host: string;
+  port: number;
+  security: 'None' | 'StartTls' | 'Ssl';
+  userName: string | null;
+  hasPassword: boolean;
+  fromAddress: string;
+  fromName: string;
+  enabled: boolean;
+  updatedAtUtc: string | null;
+}
+
+export interface UpdateSmtpSettingsRequest {
+  host: string;
+  port: number;
+  security: 'None' | 'StartTls' | 'Ssl';
+  userName: string | null;
+  password: string | null;
+  fromAddress: string;
+  fromName: string;
+  enabled: boolean;
+}

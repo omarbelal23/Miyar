@@ -14,7 +14,8 @@ export default function Layout() {
     { to: '/inspections', label: t('nav.inspections') },
     { to: '/faults', label: t('nav.faults') },
     ...(isAdmin ? [{ to: '/departments', label: t('nav.departments') }] : []),
-    ...(isAdmin ? [{ to: '/users', label: t('nav.users') }] : [])
+    ...(isAdmin ? [{ to: '/users', label: t('nav.users') }] : []),
+    ...(isAdmin ? [{ to: '/settings', label: t('nav.settings') }] : [])
   ];
 
   return (

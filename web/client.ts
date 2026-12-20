@@ -17,6 +17,8 @@ import type {
   QrPayload,
   ResetPasswordRequest,
   SessionUser,
+  SmtpSettings,
+  UpdateSmtpSettingsRequest,
   UpdateDepartmentRequest,
   UpdateEquipmentRequest,
   UpdateUserRequest,
@@ -257,6 +259,12 @@ export const api = {
     request<Fault>(`/faults/${id}/close`, { method: 'POST', body: payload }),
 
   // ---- dashboard ----
+  getSmtpSettings: () => request<SmtpSettings>('/settings/smtp'),
+  updateSmtpSettings: (payload: UpdateSmtpSettingsRequest) =>
+    request<SmtpSettings>('/settings/smtp', { method: 'PUT', body: payload }),
+  sendTestEmail: (to: string | null) =>
+    request<{ sent: boolean; to: string }>('/settings/smtp/test', { method: 'POST', body: { to } }),
+
   dashboard: () => request<Dashboard>('/dashboard'),
 
   // ---- departments ----

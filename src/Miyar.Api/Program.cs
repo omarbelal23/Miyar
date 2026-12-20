@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -17,12 +18,14 @@ using Miyar.Application.Devices;
 using Miyar.Application.Inspections;
 using Miyar.Application.Dashboard;
 using Miyar.Application.Faults;
+using Miyar.Application.Settings;
 using Miyar.Infrastructure.Certificates;
 using Miyar.Application.Localization;
 using Miyar.Application.Users;
 using Miyar.Infrastructure.Identity;
 using Miyar.Infrastructure.Links;
 using Miyar.Infrastructure.Persistence;
+using Miyar.Infrastructure.Email;
 using Miyar.Infrastructure.Qr;
 using Miyar.Infrastructure.Storage;
 
@@ -39,6 +42,16 @@ builder.Services.AddScoped<EquipmentService>();
 builder.Services.AddScoped<InspectionService>();
 builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<FaultService>();
+builder.Services.AddScoped<SmtpSettingsService>();
+builder.Services.AddScoped<ISmtpSettingsStore, SmtpSettingsStore>();
+builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+builder.Services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
+
+// Stored credentials are encrypted with the host's data protection keys. If the key ring is ever
+// lost, the saved SMTP password reads back as empty and the admin re-enters it: the app still runs.
+builder.Services
+    .AddDataProtection()
+    .SetApplicationName("Miyar");
 builder.Services.AddSingleton<ICertificatePdf, CertificatePdfService>();
 
 builder.Services.AddScoped<IPasswordHasher, PasswordHasherAdapter>();

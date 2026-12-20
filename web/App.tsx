@@ -14,6 +14,7 @@ import Faults from './Faults';
 import Departments from './Departments';
 import Users from './Users';
 import Account from './Account';
+import Settings from './Settings';
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, ready } = useAuth();
@@ -84,6 +85,14 @@ export default function App() {
           element={
             <AdminOnly>
               <Users />
+            </AdminOnly>
+          }
+        />
+        <Route
+          path="settings"
+          element={
+            <AdminOnly>
+              <Settings />
             </AdminOnly>
           }
         />

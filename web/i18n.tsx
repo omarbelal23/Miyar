@@ -16,6 +16,50 @@ const messages = {
   'nav.users': ['المستخدمون', 'Users'],
   'nav.account': ['حسابي', 'My account'],
 
+  'settings.title': ['إعدادات البريد', 'Mail settings'],
+  'settings.lead': [
+    'بيانات خادم البريد التي ترسل منها تنبيهات المعايرة. تُحفظ كلمة المرور مشفّرة ولا تظهر مرة أخرى.',
+    'The mail server Miyar sends calibration alerts from. The password is stored encrypted and never shown again.'
+  ],
+  'settings.connection': ['خادم البريد', 'Mail server'],
+  'settings.host': ['الخادم', 'Host'],
+  'settings.hostHint': ['مثال: smtp.gmail.com', 'For example smtp.gmail.com'],
+  'settings.port': ['المنفذ', 'Port'],
+  'settings.security': ['التشفير', 'Encryption'],
+  'settings.security.none': ['بدون', 'None'],
+  'settings.security.starttls': ['STARTTLS (587)', 'STARTTLS (587)'],
+  'settings.security.ssl': ['SSL (465)', 'SSL (465)'],
+  'settings.userName': ['اسم المستخدم', 'Username'],
+  'settings.password': ['كلمة المرور', 'Password'],
+  'settings.passwordSaved': ['محفوظة — اتركه فارغًا للإبقاء عليها', 'Saved - leave blank to keep it'],
+  'settings.passwordEmpty': ['لم تُحفظ بعد', 'Not saved yet'],
+  'settings.sender': ['المرسل', 'Sender'],
+  'settings.fromAddress': ['عنوان المرسل', 'From address'],
+  'settings.fromName': ['اسم المرسل', 'From name'],
+  'settings.enabled': ['تشغيل تنبيهات البريد', 'Send email alerts'],
+  'settings.enabledHint': [
+    'عند الإيقاف تبقى التنبيهات داخل التطبيق فقط.',
+    'When off, alerts stay in the app only.'
+  ],
+  'settings.save': ['حفظ الإعدادات', 'Save settings'],
+  'settings.saved': ['حُفظت الإعدادات.', 'Settings saved.'],
+  'settings.test': ['إرسال رسالة تجريبية', 'Send a test message'],
+  'settings.testLead': [
+    'تُرسل رسالة حقيقية بالبيانات المحفوظة. إن وصلت، فالتنبيهات ستصل أيضًا.',
+    'Sends a real message with the saved settings. If it arrives, alerts will too.'
+  ],
+  'settings.testTo': ['إلى', 'To'],
+  'settings.testToHint': ['اتركه فارغًا للإرسال إلى عنوان المرسل', 'Leave empty to send to the from address'],
+  'settings.testSend': ['إرسال', 'Send'],
+  'settings.testSent': ['أُرسلت الرسالة إلى {to}.', 'Test message sent to {to}.'],
+  'settings.gmailTitle': ['حساب Gmail؟', 'Using Gmail?'],
+  'settings.gmailBody': [
+    'كلمة مرور Gmail العادية لا تعمل مع البريد. أنشئ «كلمة مرور التطبيقات» من myaccount.google.com/apppasswords بعد تشغيل التحقق بخطوتين، وضعها هنا.',
+    'Gmail will not accept the normal account password. Create an app password at myaccount.google.com/apppasswords (2-step verification must be on) and put it here.'
+  ],
+  'settings.updated': ['آخر تحديث', 'Last updated'],
+  'settings.never': ['لم يُضبط بعد', 'Not configured yet'],
+
   'action.logout': ['خروج', 'Sign out'],
   'action.login': ['دخول', 'Sign in'],
   'action.cancel': ['إلغاء', 'Cancel'],
