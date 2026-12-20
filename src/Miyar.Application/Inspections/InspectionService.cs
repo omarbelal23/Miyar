@@ -108,6 +108,34 @@ public class InspectionService
         return new PagedResult<InspectionDto>(items, page, pageSize, total);
     }
 
+    /// <summary>
+    /// Every inspection matching the current filters, for an export. It pages through the same
+    /// query the screen uses, so the file always matches what the user is looking at.
+    /// </summary>
+    public async Task<IReadOnlyList<InspectionDto>> ExportAsync(InspectionQuery query, CancellationToken cancellationToken)
+    {
+        const int pageSize = 200;
+        const int maxRows = 5000;
+
+        var all = new List<InspectionDto>();
+        var page = 1;
+
+        while (all.Count < maxRows)
+        {
+            var chunk = await ListAsync(query with { Page = page, PageSize = pageSize }, cancellationToken);
+            all.AddRange(chunk.Items);
+
+            if (chunk.Items.Count < pageSize || all.Count >= chunk.TotalCount)
+            {
+                break;
+            }
+
+            page++;
+        }
+
+        return all.Count > maxRows ? all.Take(maxRows).ToList() : all;
+    }
+
     public async Task<InspectionDto> GetAsync(int id, CancellationToken cancellationToken)
     {
         var inspection = await _db.Inspections

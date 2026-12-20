@@ -68,7 +68,10 @@ public class SmtpEmailSender : IEmailSender
         }
         catch (Exception ex)
         {
-            throw new InvalidOperationException($"smtp.sendFailed: {ex.Message}", ex);
+            // The outer message is always "Failure sending mail"; the useful part is the inner
+            // one, which carries the server's own words (a rejected password, a closed port).
+            var detail = ex.InnerException?.Message ?? ex.Message;
+            throw new InvalidOperationException($"smtp.sendFailed: {detail}", ex);
         }
     }
 }

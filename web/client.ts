@@ -248,6 +248,8 @@ export const api = {
     request<Inspection>(`/inspections/certificate/${encodeURIComponent(certificateNumber)}`),
   inspectionStats: () => request<InspectionStats>('/inspections/stats'),
   getCertificatePdf: (id: number) => fetchBlob(`/inspections/${id}/certificate.pdf`),
+  exportInspections: (params: { equipmentId?: number; departmentId?: number; search?: string; result?: string; format: 'xlsx' | 'pdf' }) =>
+    fetchBlob(`/inspections/export${query({ ...params })}`),
   createInspection: (payload: CreateInspectionRequest) =>
     request<Inspection>('/inspections', { method: 'POST', body: payload }),
 

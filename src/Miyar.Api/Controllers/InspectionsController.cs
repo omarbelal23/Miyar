@@ -18,12 +18,18 @@ public class InspectionsController : ControllerBase
     private readonly InspectionService _service;
     private readonly ICertificatePdf _certificatePdf;
     private readonly IAppLinkBuilder _linkBuilder;
+    private readonly IInspectionExport _export;
 
-    public InspectionsController(InspectionService service, ICertificatePdf certificatePdf, IAppLinkBuilder linkBuilder)
+    public InspectionsController(
+        InspectionService service,
+        ICertificatePdf certificatePdf,
+        IAppLinkBuilder linkBuilder,
+        IInspectionExport export)
     {
         _service = service;
         _certificatePdf = certificatePdf;
         _linkBuilder = linkBuilder;
+        _export = export;
     }
 
     [HttpGet]
@@ -36,6 +42,41 @@ public class InspectionsController : ControllerBase
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default) =>
         Ok(await _service.ListAsync(new InspectionQuery(equipmentId, departmentId, search, result, page, pageSize), cancellationToken));
+
+    /// <summary>
+    /// The same list the screen is showing, as a file: a workbook to keep, or a PDF to print.
+    /// The filters are the screen's filters, so the export never disagrees with what is on screen.
+    /// </summary>
+    [HttpGet("export")]
+    public async Task<IActionResult> Export(
+        [FromQuery] int? equipmentId,
+        [FromQuery] int? departmentId,
+        [FromQuery] string? search,
+        [FromQuery] string? result,
+        [FromQuery] string format = "xlsx",
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await _service.ExportAsync(
+            new InspectionQuery(equipmentId, departmentId, search, result, 1, 200),
+            cancellationToken);
+
+        var arabic = !Request.Headers.AcceptLanguage.ToString()
+            .StartsWith("en", StringComparison.OrdinalIgnoreCase);
+
+        var stamp = DateTime.UtcNow.ToString("yyyyMMdd-HHmm");
+
+        if (string.Equals(format, "pdf", StringComparison.OrdinalIgnoreCase))
+        {
+            var pdf = _export.ToReport(rows, arabic, DateTime.UtcNow);
+            return File(pdf, "application/pdf", $"miyar-inspections-{stamp}.pdf");
+        }
+
+        var workbook = _export.ToWorkbook(rows, arabic);
+        return File(
+            workbook,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"miyar-inspections-{stamp}.xlsx");
+    }
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<InspectionDto>> Get(int id, CancellationToken cancellationToken) =>

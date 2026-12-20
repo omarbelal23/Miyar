@@ -25,6 +25,28 @@ export default function Inspections() {
     }
   };
 
+  const [exporting, setExporting] = useState<'xlsx' | 'pdf' | null>(null);
+  const [exportNote, setExportNote] = useState<string | null>(null);
+
+  const exportFile = async (format: 'xlsx' | 'pdf') => {
+    setExporting(format);
+    setExportNote(null);
+    try {
+      const blob = await api.exportInspections({
+        search: search.trim() || undefined,
+        result: result || undefined,
+        format
+      });
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadBlob(blob, `miyar-inspections-${stamp}.${format}`);
+      setExportNote(t('inspection.exported'));
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setExporting(null);
+    }
+  };
+
   const [rows, setRows] = useState<Inspection[] | null>(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -87,7 +109,28 @@ export default function Inspections() {
             <option value="pass">{t('inspection.passed')}</option>
             <option value="fail">{t('inspection.failed')}</option>
           </select>
+
+          <span className="toolbar-gap" />
+
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => void exportFile('xlsx')}
+            disabled={exporting !== null}
+          >
+            {exporting === 'xlsx' ? t('inspection.exporting') : t('inspection.exportExcel')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => void exportFile('pdf')}
+            disabled={exporting !== null}
+          >
+            {exporting === 'pdf' ? t('inspection.exporting') : t('inspection.exportPdf')}
+          </button>
         </div>
+
+        {exportNote ? <p className="muted small" dir="auto">{exportNote}</p> : null}
 
         {error ? <ErrorNote error={error} onRetry={() => void load()} /> : null}
         {loading && rows === null ? <Loading /> : null}
