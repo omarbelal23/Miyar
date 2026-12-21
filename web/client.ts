@@ -16,10 +16,10 @@ import type {
   Paged,
   QrPayload,
   ResetPasswordRequest,
+  Complaint,
   SessionUser,
-  SmtpSettings,
+  UserProfile,
   AuditEntry,
-  UpdateSmtpSettingsRequest,
   UpdateDepartmentRequest,
   UpdateEquipmentRequest,
   UpdateUserRequest,
@@ -214,10 +214,10 @@ export interface UserQuery {
 
 export const api = {
   // ---- auth ----
-  login: (email: string, password: string) =>
+  login: (username: string, password: string) =>
     request<LoginResponse>('/auth/login', {
       method: 'POST',
-      body: { email, password },
+      body: { username, password },
       skipAuthRedirect: true
     }),
   me: () => request<SessionUser>('/auth/me'),
@@ -267,12 +267,6 @@ export const api = {
     request<Fault>(`/faults/${id}/close`, { method: 'POST', body: payload }),
 
   // ---- dashboard ----
-  getSmtpSettings: () => request<SmtpSettings>('/settings/smtp'),
-  updateSmtpSettings: (payload: UpdateSmtpSettingsRequest) =>
-    request<SmtpSettings>('/settings/smtp', { method: 'PUT', body: payload }),
-  sendTestEmail: (to: string | null) =>
-    request<{ sent: boolean; to: string }>('/settings/smtp/test', { method: 'POST', body: { to } }),
-
   listAudit: (params: { search?: string; entity?: string; action?: string; page?: number; pageSize?: number }) =>
     request<Paged<AuditEntry>>(`/audit${query({ ...params })}`),
 
@@ -290,6 +284,11 @@ export const api = {
   // ---- users (admin only) ----
   listUsers: (params: UserQuery) => request<Paged<User>>(`/users${query({ ...params })}`),
   getUser: (id: number) => request<User>(`/users/${id}`),
+  getUserProfile: (id: number) => request<UserProfile>(`/users/${id}/profile`),
+  addComplaint: (id: number, payload: { title: string; details: string }) =>
+    request<Complaint>(`/users/${id}/complaints`, { method: 'POST', body: payload }),
+  resolveComplaint: (id: number, complaintId: number, payload: { resolution: string }) =>
+    request<Complaint>(`/users/${id}/complaints/${complaintId}/resolve`, { method: 'POST', body: payload }),
   createUser: (payload: CreateUserRequest) => request<User>('/users', { method: 'POST', body: payload }),
   updateUser: (id: number, payload: UpdateUserRequest) =>
     request<User>(`/users/${id}`, { method: 'PUT', body: payload }),

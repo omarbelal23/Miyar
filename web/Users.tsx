@@ -1,136 +1,82 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from './client';
-import type { Department, Paged, Role, User } from './types';
 import { useLanguage } from './i18n';
-import { formatDateTime, formatNumber } from './format';
-import {
-  Card,
-  EmptyState,
-  ErrorNote,
-  Field,
-  Loading,
-  Modal,
-  Notice,
-  PageHeader,
-  Pager
-} from './ui';
+import { Card, ErrorNote, Field, Loading, Modal, Notice, PageHeader } from './ui';
+import type { Department, Paged, Role, User } from './types';
 
-const PAGE_SIZE = 10;
-
-interface Draft {
-  id: number | null;
-  fullName: string;
-  email: string;
-  password: string;
-  role: Role;
-  departmentId: string;
-  isActive: boolean;
-}
-
-const EMPTY: Draft = {
-  id: null,
+const EMPTY_FORM = {
   fullName: '',
-  email: '',
+  username: '',
   password: '',
-  role: 'User',
+  role: 'User' as Role,
   departmentId: '',
-  isActive: true
+  address: '',
+  hireYear: ''
 };
 
 export default function Users() {
-  const { t, lang, pick } = useLanguage();
+  const { t, pick } = useLanguage();
+  const navigate = useNavigate();
 
   const [data, setData] = useState<Paged<User> | null>(null);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [search, setSearch] = useState('');
-  const [department, setDepartment] = useState('');
-  const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
+  const [departmentId, setDepartmentId] = useState('');
   const [error, setError] = useState<unknown>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState<unknown>(null);
-
-  const [resetting, setResetting] = useState<User | null>(null);
-  const [newPassword, setNewPassword] = useState('');
-  const [resetBusy, setResetBusy] = useState(false);
+  const [created, setCreated] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    setError(null);
     try {
-      setData(
-        await api.listUsers({
-          search: search || undefined,
-          departmentId: department ? Number(department) : undefined,
-          page,
-          pageSize: PAGE_SIZE
-        })
-      );
+      const page = await api.listUsers({
+        search: search.trim() || undefined,
+        departmentId: departmentId ? Number(departmentId) : undefined,
+        page: 1,
+        pageSize: 200
+      });
+      setData(page);
+      setError(null);
     } catch (caught) {
       setError(caught);
     } finally {
       setLoading(false);
     }
-  }, [search, department, page]);
+  }, [search, departmentId]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
-
-  useEffect(() => {
-    api
-      .listDepartments()
-      .then(setDepartments)
-      .catch(() => setDepartments([]));
+    api.listDepartments().then(setDepartments).catch(() => setDepartments([]));
   }, []);
 
-  const openCreate = () => {
-    setFormError(null);
-    setDraft({ ...EMPTY });
-  };
+  useEffect(() => {
+    const timer = window.setTimeout(load, search ? 220 : 0);
+    return () => window.clearTimeout(timer);
+  }, [load, search]);
 
-  const openEdit = (user: User) => {
-    setFormError(null);
-    setDraft({
-      id: user.id,
-      fullName: user.fullName,
-      email: user.email,
-      password: '',
-      role: user.role,
-      departmentId: user.departmentId ? String(user.departmentId) : '',
-      isActive: user.isActive
-    });
-  };
-
-  const save = async (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!draft) return;
     setSaving(true);
     setFormError(null);
     try {
-      if (draft.id === null) {
-        await api.createUser({
-          fullName: draft.fullName.trim(),
-          email: draft.email.trim(),
-          password: draft.password,
-          role: draft.role,
-          departmentId: draft.departmentId ? Number(draft.departmentId) : null
-        });
-      } else {
-        await api.updateUser(draft.id, {
-          fullName: draft.fullName.trim(),
-          email: draft.email.trim(),
-          role: draft.role,
-          departmentId: draft.departmentId ? Number(draft.departmentId) : null,
-          isActive: draft.isActive
-        });
-      }
-      setNotice(t('action.save'));
-      setDraft(null);
+      const user = await api.createUser({
+        fullName: form.fullName.trim(),
+        username: form.username.trim(),
+        password: form.password,
+        role: form.role,
+        departmentId: form.role === 'Admin' ? null : form.departmentId ? Number(form.departmentId) : null,
+        address: form.address.trim() || null,
+        hireYear: form.hireYear ? Number(form.hireYear) : null
+      });
+      setCreating(false);
+      setForm(EMPTY_FORM);
+      setCreated(user.username);
       await load();
+      window.setTimeout(() => setCreated(null), 6000);
     } catch (caught) {
       setFormError(caught);
     } finally {
@@ -138,295 +84,196 @@ export default function Users() {
     }
   };
 
-  const resetPassword = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!resetting) return;
-    setResetBusy(true);
-    setFormError(null);
-    try {
-      await api.resetUserPassword(resetting.id, { newPassword });
-      setResetting(null);
-      setNewPassword('');
-      setNotice(t('users.resetDone'));
-    } catch (caught) {
-      setFormError(caught);
-    } finally {
-      setResetBusy(false);
-    }
-  };
-
-  const draftValid = draft
-    ? draft.fullName.trim() &&
-      draft.email.trim() &&
-      (draft.id !== null || draft.password.length >= 8)
-    : false;
+  const users = data?.items ?? [];
 
   return (
-    <>
+    <div className="page page-users">
       <PageHeader
-        title={t('users.title')}
-        lead={t('users.lead', { n: formatNumber(data?.totalCount ?? 0, lang) })}
+        title={pick('المستخدمون', 'Users')}
+        lead={pick(
+          'كل الحسابات في كل الأقسام. افتح أي مستخدم لترى ملفه وشكاويه.',
+          'Every account across every department. Open a user to see their record and complaints.'
+        )}
         actions={
-          <button type="button" className="btn btn-primary" onClick={openCreate}>
-            {t('users.new')}
+          <button type="button" className="btn btn-primary btn-lg" onClick={() => setCreating(true)}>
+            <span aria-hidden="true" className="btn-plus">+</span>
+            {pick('مستخدم جديد', 'New user')}
           </button>
         }
       />
 
-      {notice ? <Notice tone="success">{notice}</Notice> : null}
-      {error ? <ErrorNote error={error} onRetry={() => void load()} /> : null}
-
-      <Card>
-        <div className="filters">
-          <div className="filter filter-grow">
-            <input
-              className="input"
-              type="search"
-              placeholder={t('users.search')}
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
-              aria-label={t('users.name')}
-            />
-          </div>
-          <div className="filter">
-            <select
-              className="input"
-              value={department}
-              onChange={(event) => {
-                setDepartment(event.target.value);
-                setPage(1);
-              }}
-              aria-label={t('users.department')}
-            >
-              <option value="">{t('equip.allDepartments')}</option>
-              {departments.map((item) => (
-                <option key={item.id} value={String(item.id)}>
-                  {pick(item.nameAr, item.nameEn)}
-                </option>
-              ))}
-            </select>
-          </div>
+      {created ? (
+        <div className="toast toast-success" role="status">
+          {pick('تم إنشاء الحساب ', 'Account created: ')}
+          <b>{created}</b>
         </div>
+      ) : null}
 
-        {loading ? <Loading /> : null}
-
-        {!loading && data ? (
-          data.items.length === 0 ? (
-            <EmptyState title={t('users.empty')} />
-          ) : (
-            <>
-              <div className="table-wrap">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>{t('users.name')}</th>
-                      <th>{t('users.role')}</th>
-                      <th>{t('users.department')}</th>
-                      <th>{t('users.lastLogin')}</th>
-                      <th>{t('users.active')}</th>
-                      <th aria-hidden="true" />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.items.map((user) => (
-                      <tr key={user.id}>
-                        <td data-label={t('users.name')}>
-                          <span className="cell-strong">{user.fullName}</span>
-                          <span className="tiny muted mono block" dir="ltr">
-                            {user.email}
-                          </span>
-                        </td>
-                        <td data-label={t('users.role')}>
-                          <span className={`pill ${user.role === 'Admin' ? 'pill-admin' : 'pill-on'}`}>
-                            {pick(user.roleAr, user.roleEn)}
-                          </span>
-                        </td>
-                        <td data-label={t('users.department')}>
-                          {user.departmentId ? pick(user.departmentNameAr, user.departmentNameEn) : '—'}
-                        </td>
-                        <td data-label={t('users.lastLogin')} className="tiny">
-                          {user.lastLoginAtUtc ? formatDateTime(user.lastLoginAtUtc, lang) : t('users.never')}
-                        </td>
-                        <td data-label={t('users.active')}>
-                          <span className={`pill ${user.isActive ? 'pill-on' : 'pill-off'}`}>
-                            {user.isActive ? t('users.active') : t('dept.inactive')}
-                          </span>
-                        </td>
-                        <td className="cell-actions">
-                          <button type="button" className="btn btn-ghost btn-sm" onClick={() => openEdit(user)}>
-                            {t('action.edit')}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-ghost btn-sm"
-                            onClick={() => {
-                              setFormError(null);
-                              setNewPassword('');
-                              setResetting(user);
-                            }}
-                          >
-                            {t('action.resetPassword')}
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <Pager
-                page={data.page}
-                pageSize={data.pageSize}
-                totalCount={data.totalCount}
-                onPage={setPage}
-              />
-            </>
-          )
-        ) : null}
+      <Card className="filters-card">
+        <div className="filters">
+          <input
+            type="search"
+            className="input"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={pick('ابحث بالاسم أو اسم المستخدم', 'Search by name or username')}
+            aria-label={pick('بحث', 'Search')}
+          />
+          <select
+            className="input"
+            value={departmentId}
+            onChange={(event) => setDepartmentId(event.target.value)}
+            aria-label={pick('القسم', 'Department')}
+          >
+            <option value="">{pick('كل الأقسام', 'All departments')}</option>
+            {departments.map((department) => (
+              <option key={department.id} value={department.id}>
+                {pick(department.nameAr, department.nameEn)}
+              </option>
+            ))}
+          </select>
+          <span className="filters-count">
+            {data ? pick(`${data.totalCount} مستخدم`, `${data.totalCount} users`) : '—'}
+          </span>
+        </div>
       </Card>
 
-      <Modal
-        open={draft !== null}
-        title={draft?.id ? t('users.edit') : t('users.new')}
-        onClose={() => setDraft(null)}
-        footer={
-          <>
-            <button type="button" className="btn btn-ghost" onClick={() => setDraft(null)}>
-              {t('action.cancel')}
-            </button>
-            <button type="submit" form="user-form" className="btn btn-primary" disabled={saving || !draftValid}>
-              {saving ? t('common.saving') : t('action.save')}
-            </button>
-          </>
-        }
-      >
-        {draft ? (
-          <form id="user-form" onSubmit={save} className="form-grid">
-            {formError ? (
-              <div className="span-all">
-                <ErrorNote error={formError} />
-              </div>
-            ) : null}
+      {error ? <ErrorNote error={error} onRetry={load} /> : null}
 
-            <Field label={t('users.name')} required>
+      {loading && !data ? (
+        <Loading label={pick('جارٍ تحميل المستخدمين…', 'Loading users…')} />
+      ) : (
+        <div className="user-grid">
+          {users.map((user, index) => (
+            <button
+              type="button"
+              key={user.id}
+              className="user-card"
+              style={{ animationDelay: `${Math.min(index, 12) * 28}ms` }}
+              onClick={() => navigate(`/users/${user.id}`)}
+            >
+              <span className="user-avatar" aria-hidden="true">
+                {user.fullName.trim().charAt(0)}
+              </span>
+              <span className="user-body">
+                <span className="user-name">{user.fullName}</span>
+                <span className="user-sub">@{user.username}</span>
+                <span className="user-dept">
+                  {user.departmentNameAr || user.departmentNameEn
+                    ? pick(user.departmentNameAr, user.departmentNameEn)
+                    : pick('كل الأقسام', 'All departments')}
+                </span>
+              </span>
+              <span className="user-tags">
+                <span className={`tag ${user.role === 'Admin' ? 'tag-admin' : ''}`}>
+                  {pick(user.roleAr, user.roleEn)}
+                </span>
+                {!user.isActive ? <span className="tag tag-off">{pick('موقوف', 'Disabled')}</span> : null}
+                <span className={`tag ${user.hasComplaints ? 'tag-warn' : 'tag-ok'}`}>
+                  {user.hasComplaints
+                    ? pick(`${user.complaintCount} شكوى`, `${user.complaintCount} complaints`)
+                    : pick('بلا شكاوى', 'No complaints')}
+                </span>
+              </span>
+            </button>
+          ))}
+          {users.length === 0 && !loading ? (
+            <p className="empty">{pick('لا يوجد مستخدمون مطابقون.', 'No matching users.')}</p>
+          ) : null}
+        </div>
+      )}
+
+      {creating ? (
+        <Modal open title={pick('مستخدم جديد', 'New user')} onClose={() => setCreating(false)}>
+          <form className="form-grid" onSubmit={submit}>
+            {formError ? <ErrorNote error={formError} /> : null}
+            <Field label={pick('الاسم الكامل', 'Full name')} required>
               <input
                 className="input"
-                value={draft.fullName}
-                onChange={(event) => setDraft({ ...draft, fullName: event.target.value })}
+                value={form.fullName}
+                onChange={(event) => setForm({ ...form, fullName: event.target.value })}
                 required
+                autoFocus
               />
             </Field>
-
-            <Field label={t('users.email')} required>
+            <Field label={pick('اسم المستخدم', 'Username')} hint={pick('٣ أحرف على الأقل، بلا مسافات.', 'At least 3 characters, no spaces.')} required>
               <input
                 className="input"
-                type="email"
+                value={form.username}
+                onChange={(event) => setForm({ ...form, username: event.target.value })}
+                required
+                autoComplete="off"
                 dir="ltr"
-                value={draft.email}
-                onChange={(event) => setDraft({ ...draft, email: event.target.value })}
-                required
               />
             </Field>
-
-            {draft.id === null ? (
-              <Field label={t('users.password')} hint={t('users.passwordHint')} required>
-                <input
+            <Field label={pick('كلمة المرور', 'Password')} hint={pick('٨ أحرف على الأقل.', 'At least 8 characters.')} required>
+              <input
+                className="input"
+                type="password"
+                value={form.password}
+                onChange={(event) => setForm({ ...form, password: event.target.value })}
+                required
+                autoComplete="new-password"
+                dir="ltr"
+              />
+            </Field>
+            <Field label={pick('الصلاحية', 'Role')} required>
+              <select
+                className="input"
+                value={form.role}
+                onChange={(event) => setForm({ ...form, role: event.target.value as Role })}
+              >
+                <option value="User">{pick('فني', 'Technician')}</option>
+                <option value="Admin">{pick('مسؤول', 'Administrator')}</option>
+              </select>
+            </Field>
+            {form.role === 'User' ? (
+              <Field label={pick('القسم', 'Department')} required>
+                <select
                   className="input"
-                  type="password"
-                  dir="ltr"
-                  value={draft.password}
-                  onChange={(event) => setDraft({ ...draft, password: event.target.value })}
+                  value={form.departmentId}
+                  onChange={(event) => setForm({ ...form, departmentId: event.target.value })}
                   required
-                />
+                >
+                  <option value="">{pick('اختر القسم', 'Choose a department')}</option>
+                  {departments.map((department) => (
+                    <option key={department.id} value={department.id}>
+                      {pick(department.nameAr, department.nameEn)}
+                    </option>
+                  ))}
+                </select>
               </Field>
             ) : null}
-
-            <Field label={t('users.role')} required>
-              <select
+            <Field label={pick('العنوان', 'Address')}>
+              <input
                 className="input"
-                value={draft.role}
-                onChange={(event) => setDraft({ ...draft, role: event.target.value as Role })}
-              >
-                <option value="User">{t('common.user')}</option>
-                <option value="Admin">{t('common.admin')}</option>
-              </select>
+                value={form.address}
+                onChange={(event) => setForm({ ...form, address: event.target.value })}
+                placeholder={pick('المدينة، الشارع', 'City, street')}
+              />
             </Field>
-
-            <Field label={t('users.department')}>
-              <select
+            <Field label={pick('سنة التعيين', 'Year joined')}>
+              <input
                 className="input"
-                value={draft.departmentId}
-                onChange={(event) => setDraft({ ...draft, departmentId: event.target.value })}
-              >
-                <option value="">—</option>
-                {departments.map((item) => (
-                  <option key={item.id} value={String(item.id)}>
-                    {pick(item.nameAr, item.nameEn)}
-                  </option>
-                ))}
-              </select>
+                type="number"
+                min={1950}
+                max={2100}
+                value={form.hireYear}
+                onChange={(event) => setForm({ ...form, hireYear: event.target.value })}
+                placeholder="2019"
+              />
             </Field>
-
-            {draft.id !== null ? (
-              <label className="check-row">
-                <input
-                  type="checkbox"
-                  checked={draft.isActive}
-                  onChange={(event) => setDraft({ ...draft, isActive: event.target.checked })}
-                />
-                <span>{t('users.active')}</span>
-              </label>
-            ) : null}
-          </form>
-        ) : null}
-      </Modal>
-
-      <Modal
-        open={resetting !== null}
-        title={t('users.resetTitle')}
-        onClose={() => setResetting(null)}
-        footer={
-          <>
-            <button type="button" className="btn btn-ghost" onClick={() => setResetting(null)}>
-              {t('action.cancel')}
-            </button>
-            <button
-              type="submit"
-              form="reset-form"
-              className="btn btn-primary"
-              disabled={resetBusy || newPassword.length < 8}
-            >
-              {resetBusy ? t('common.saving') : t('action.save')}
-            </button>
-          </>
-        }
-      >
-        <form id="reset-form" onSubmit={resetPassword} className="form-grid">
-          {formError ? (
-            <div className="span-all">
-              <ErrorNote error={formError} />
+            <div className="form-actions">
+              <button type="button" className="btn btn-ghost" onClick={() => setCreating(false)}>
+                {pick('إلغاء', 'Cancel')}
+              </button>
+              <button type="submit" className="btn btn-primary" disabled={saving}>
+                {saving ? pick('جارٍ الحفظ…', 'Saving…') : pick('إنشاء الحساب', 'Create account')}
+              </button>
             </div>
-          ) : null}
-          <div className="span-all">
-            <p className="cell-strong">{resetting?.fullName}</p>
-            <p className="tiny muted mono" dir="ltr">
-              {resetting?.email}
-            </p>
-          </div>
-          <Field label={t('users.password')} hint={t('users.passwordHint')} required>
-            <input
-              className="input"
-              type="password"
-              dir="ltr"
-              value={newPassword}
-              onChange={(event) => setNewPassword(event.target.value)}
-              required
-            />
-          </Field>
-        </form>
-      </Modal>
-    </>
+          </form>
+        </Modal>
+      ) : null}
+    </div>
   );
 }

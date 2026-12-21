@@ -58,6 +58,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser({
       userId: response.userId,
       fullName: response.fullName,
+      username: response.username,
       email: response.email,
       role: response.role,
       roleAr: response.roleAr,

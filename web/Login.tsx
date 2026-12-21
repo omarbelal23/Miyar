@@ -4,13 +4,71 @@ import { useAuth } from './auth';
 import { useLanguage } from './i18n';
 import { ErrorNote } from './ui';
 
+
+/**
+ * The instrument: a hairline calibration dial with a needle that sweeps the
+ * scale and settles, ticks that draw in behind it, and a slow pulse.
+ * Everything is transform/opacity on SVG, so it costs one compositor layer.
+ */
+function Gauge() {
+  const ticks = Array.from({ length: 49 }, (_, index) => index);
+  return (
+    <div className="login-scene" aria-hidden="true">
+      <svg className="login-gauge" viewBox="0 0 200 200">
+        <defs>
+          <linearGradient id="gaugeArc" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="rgba(233,242,238,.5)" />
+            <stop offset="100%" stopColor="rgba(233,242,238,.08)" />
+          </linearGradient>
+        </defs>
+
+        <circle cx="100" cy="100" r="74" fill="none" stroke="url(#gaugeArc)" strokeWidth="1.2" />
+        <circle cx="100" cy="100" r="58" fill="none" stroke="rgba(233,242,238,.10)" strokeWidth="1" />
+
+        <g className="ticks">
+          {ticks.map((index) => {
+            const major = index % 6 === 0;
+            const angle = -120 + index * 5;
+            return (
+              <g key={index} transform={`rotate(${angle} 100 100)`}>
+                <line
+                  className="tick"
+                  x1="100"
+                  y1={major ? 28 : 32}
+                  x2="100"
+                  y2="38"
+                  stroke={major ? 'rgba(233,242,238,.75)' : 'rgba(233,242,238,.3)'}
+                  strokeWidth={major ? 1.6 : 0.9}
+                  strokeLinecap="round"
+                  style={{ animationDelay: `${260 + index * 22}ms` }}
+                />
+              </g>
+            );
+          })}
+        </g>
+
+        <circle className="pulse" cx="100" cy="100" r="74" fill="none" stroke="rgba(64,224,178,.45)" strokeWidth="1.4" />
+
+        <g className="needle">
+          <line x1="100" y1="104" x2="100" y2="42" stroke="rgba(64,224,178,.95)" strokeWidth="2" strokeLinecap="round" />
+          <line x1="100" y1="100" x2="100" y2="112" stroke="rgba(233,242,238,.35)" strokeWidth="2" strokeLinecap="round" />
+        </g>
+
+        <circle cx="100" cy="100" r="7" fill="#07211d" stroke="rgba(64,224,178,.9)" strokeWidth="1.6" />
+        <circle cx="100" cy="100" r="2.4" fill="rgba(64,224,178,.95)" />
+      </svg>
+
+    </div>
+  );
+}
+
 export default function Login() {
   const { user, ready, signIn } = useAuth();
   const { t, lang, toggle } = useLanguage();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
 
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -22,7 +80,7 @@ export default function Login() {
     setBusy(true);
     setError(null);
     try {
-      await signIn(email.trim(), password);
+      await signIn(username.trim(), password);
     } catch (caught) {
       setError(caught);
       setBusy(false);
@@ -41,6 +99,8 @@ export default function Login() {
           <h2>{t('login.pitch')}</h2>
           <p>{t('login.pitchBody')}</p>
         </div>
+
+        <Gauge />
 
         <div className="login-facts">
           <div className="login-fact">
@@ -79,16 +139,19 @@ export default function Login() {
 
           <form onSubmit={submit} className="login-form">
             <label className="field">
-              <span className="field-label">{t('login.email')}</span>
+              <span className="field-label">{t('login.username')}</span>
               <input
                 className="input"
-                type="email"
-                name="email"
+                type="text"
+                name="username"
                 autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 dir="ltr"
                 required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
               />
             </label>
 

@@ -13,8 +13,8 @@ import Inspections from './Inspections';
 import Faults from './Faults';
 import Departments from './Departments';
 import Users from './Users';
+import UserProfile from './UserProfile';
 import Account from './Account';
-import Settings from './Settings';
 import Audit from './Audit';
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -90,18 +90,18 @@ export default function App() {
           }
         />
         <Route
-          path="audit"
+          path="users/:id"
           element={
             <AdminOnly>
-              <Audit />
+              <UserProfile />
             </AdminOnly>
           }
         />
         <Route
-          path="settings"
+          path="audit"
           element={
             <AdminOnly>
-              <Settings />
+              <Audit />
             </AdminOnly>
           }
         />

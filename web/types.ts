@@ -48,7 +48,8 @@ export interface Department {
 export interface User {
   id: number;
   fullName: string;
-  email: string;
+  username: string;
+  email: string | null;
   role: Role;
   roleAr: string;
   roleEn: string;
@@ -57,12 +58,34 @@ export interface User {
   departmentNameEn: string | null;
   isActive: boolean;
   lastLoginAtUtc: string | null;
+  address: string | null;
+  hireYear: number | null;
+  complaintCount: number;
+  openComplaintCount: number;
+  hasComplaints: boolean;
+}
+
+export interface Complaint {
+  id: number;
+  title: string;
+  details: string;
+  reportedAtUtc: string;
+  reportedBy: string | null;
+  isResolved: boolean;
+  resolvedAtUtc: string | null;
+  resolution: string | null;
+}
+
+export interface UserProfile {
+  user: User;
+  complaints: Complaint[];
 }
 
 export interface SessionUser {
   userId: number;
   fullName: string;
-  email: string;
+  username: string;
+  email: string | null;
   role: Role;
   roleAr: string;
   roleEn: string;
@@ -121,18 +144,22 @@ export interface UpdateDepartmentRequest {
 
 export interface CreateUserRequest {
   fullName: string;
-  email: string;
+  username: string;
   password: string;
   role: Role;
   departmentId: number | null;
+  address?: string | null;
+  hireYear?: number | null;
 }
 
 export interface UpdateUserRequest {
   fullName: string;
-  email: string;
+  username: string;
   role: Role;
   departmentId: number | null;
   isActive: boolean;
+  address?: string | null;
+  hireYear?: number | null;
 }
 
 export interface ChangePasswordRequest {
@@ -264,29 +291,6 @@ export interface CreateFaultRequest {
 
 export interface CloseFaultRequest {
   resolution?: string | null;
-}
-
-export interface SmtpSettings {
-  host: string;
-  port: number;
-  security: 'None' | 'StartTls' | 'Ssl';
-  userName: string | null;
-  hasPassword: boolean;
-  fromAddress: string;
-  fromName: string;
-  enabled: boolean;
-  updatedAtUtc: string | null;
-}
-
-export interface UpdateSmtpSettingsRequest {
-  host: string;
-  port: number;
-  security: 'None' | 'StartTls' | 'Ssl';
-  userName: string | null;
-  password: string | null;
-  fromAddress: string;
-  fromName: string;
-  enabled: boolean;
 }
 
 export interface AuditEntry {

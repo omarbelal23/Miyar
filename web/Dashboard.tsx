@@ -199,6 +199,10 @@ export default function Dashboard() {
                     <span className="ov-num">{outCount === null ? '—' : outCount.toLocaleString()}</span>
                     <span className="ov-stat-label">{t('dash.outofservice')}</span>
                   </div>
+                  <div className="ov-stat">
+                    <span className="ov-num">{data.departments.length.toLocaleString()}</span>
+                    <span className="ov-stat-label">{t('dash.departments')}</span>
+                  </div>
                 </div>
 
                 <p className="tiny" style={{ color: 'rgba(234,243,239,.55)' }}>
