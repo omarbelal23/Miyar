@@ -196,12 +196,32 @@ export interface Inspection {
   daysUntilDue: number;
 }
 
+export interface CreateReadingRequest {
+  point: string;
+  referenceValue?: number | null;
+  measuredValue?: number | null;
+  tolerance?: number | null;
+  unit?: string | null;
+}
+
 export interface CreateInspectionRequest {
   equipmentId: number;
   inspectedAtUtc?: string | null;
   passed: boolean;
   validityDays?: number | null;
   notes?: string | null;
+  referenceStandardName?: string | null;
+  referenceStandardCertificate?: string | null;
+  referenceStandardDueAtUtc?: string | null;
+  procedureRef?: string | null;
+  temperatureC?: number | null;
+  humidityPercent?: number | null;
+  uncertaintyValue?: number | null;
+  uncertaintyUnit?: string | null;
+  coverageFactor?: number | null;
+  decisionRule?: string | null;
+  approvedByName?: string | null;
+  readings?: CreateReadingRequest[] | null;
 }
 
 export interface InspectionStats {

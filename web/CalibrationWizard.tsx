@@ -8,6 +8,33 @@ import { ErrorNote, Modal } from './ui';
 
 type Step = 1 | 2 | 3 | 'done';
 
+/** One measurement point as the technician types it; the error is computed by the server. */
+type Reading = { point: string; reference: string; measured: string; tolerance: string };
+
+/**
+ * The points come from the device's own range, so a technician confirms them instead of inventing
+ * them: 0 / 25 / 50 / 75 / 100 % of the range the register already holds.
+ */
+function defaultPoints(range: string, unit: string): Reading[] {
+  const match = /(-?\d+(?:\.\d+)?)\s*[:\-]\s*(-?\d+(?:\.\d+)?)/.exec(range ?? '');
+  if (!match) return [];
+
+  const from = Number(match[1]);
+  const to = Number(match[2]);
+  const shown = unit || (range.match(/[A-Za-z%]+\s*$/)?.[0] ?? '').trim();
+
+  return [0, 0.25, 0.5, 0.75, 1].map((fraction) => {
+    const value = from + (to - from) * fraction;
+    const rounded = Math.round(value * 1000) / 1000;
+    return {
+      point: `${Math.round(fraction * 100)}% من المدى (${rounded}${shown ? ' ' + shown : ''})`,
+      reference: '',
+      measured: '',
+      tolerance: ''
+    };
+  });
+}
+
 /**
  * Recording a calibration, in three steps a stranger can follow:
  * which device, what happened, then one button. The server still owns the rules
@@ -35,6 +62,17 @@ export default function CalibrationWizard({
   const [validityDays, setValidityDays] = useState(365);
   const [inspectedAt, setInspectedAt] = useState(() => new Date().toISOString().slice(0, 10));
   const [notes, setNotes] = useState('');
+  const [readings, setReadings] = useState<Reading[]>([]);
+  const [standard, setStandard] = useState('');
+  const [standardCert, setStandardCert] = useState('');
+  const [standardDue, setStandardDue] = useState('');
+  const [procedure, setProcedure] = useState('');
+  const [temperature, setTemperature] = useState('');
+  const [humidity, setHumidity] = useState('');
+  const [uncertainty, setUncertainty] = useState('');
+  const [coverage, setCoverage] = useState('2');
+  const [approver, setApprover] = useState('');
+  const [showCertificateData, setShowCertificateData] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [created, setCreated] = useState<Inspection | null>(null);
@@ -77,6 +115,7 @@ export default function CalibrationWizard({
   const choose = (row: Equipment) => {
     setDevice(row);
     setValidityDays(row.calibrationIntervalDays || 365);
+    setReadings(defaultPoints(row.range, ''));
     setStep(2);
   };
 
@@ -90,7 +129,26 @@ export default function CalibrationWizard({
         passed,
         validityDays,
         notes: notes.trim() ? notes.trim() : null,
-        inspectedAtUtc: inspectedAt ? new Date(`${inspectedAt}T12:00:00Z`).toISOString() : null
+        inspectedAtUtc: inspectedAt ? new Date(`${inspectedAt}T12:00:00Z`).toISOString() : null,
+        referenceStandardName: standard.trim() || null,
+        referenceStandardCertificate: standardCert.trim() || null,
+        referenceStandardDueAtUtc: standardDue ? new Date(`${standardDue}T12:00:00Z`).toISOString() : null,
+        procedureRef: procedure.trim() || null,
+        temperatureC: temperature.trim() ? Number(temperature) : null,
+        humidityPercent: humidity.trim() ? Number(humidity) : null,
+        uncertaintyValue: uncertainty.trim() ? Number(uncertainty) : null,
+        uncertaintyUnit: uncertainty.trim() ? device.range.match(/[A-Za-z%]+\s*$/)?.[0]?.trim() ?? null : null,
+        coverageFactor: uncertainty.trim() ? Number(coverage || '2') : null,
+        approvedByName: approver.trim() || null,
+        readings: readings
+          .filter((row) => row.measured.trim() !== '' || row.reference.trim() !== '')
+          .map((row) => ({
+            point: row.point,
+            referenceValue: row.reference.trim() === '' ? null : Number(row.reference),
+            measuredValue: row.measured.trim() === '' ? null : Number(row.measured),
+            tolerance: row.tolerance.trim() === '' ? null : Number(row.tolerance),
+            unit: null
+          }))
       });
       setCreated(row);
       setStep('done');
@@ -202,6 +260,85 @@ export default function CalibrationWizard({
               </div>
             </div>
 
+            <div className="field">
+              <span className="field-label">{t('wiz.points')}</span>
+              <span className="field-hint">{t('wiz.pointsHint')}</span>
+              <div className="readings">
+                <div className="readings-head">
+                  <span>{t('wiz.point')}</span>
+                  <span>{t('wiz.reference')}</span>
+                  <span>{t('wiz.measured')}</span>
+                  <span>{t('wiz.limit')}</span>
+                </div>
+                {readings.map((row, index) => (
+                  <div className="readings-row" key={index}>
+                    <input
+                      className="input"
+                      value={row.point}
+                      onChange={(event) =>
+                        setReadings((current) =>
+                          current.map((item, i) => (i === index ? { ...item, point: event.target.value } : item))
+                        )
+                      }
+                    />
+                    <input
+                      className="input mono"
+                      dir="ltr"
+                      inputMode="decimal"
+                      value={row.reference}
+                      onChange={(event) =>
+                        setReadings((current) =>
+                          current.map((item, i) => (i === index ? { ...item, reference: event.target.value } : item))
+                        )
+                      }
+                    />
+                    <input
+                      className="input mono"
+                      dir="ltr"
+                      inputMode="decimal"
+                      value={row.measured}
+                      onChange={(event) =>
+                        setReadings((current) =>
+                          current.map((item, i) => (i === index ? { ...item, measured: event.target.value } : item))
+                        )
+                      }
+                    />
+                    <input
+                      className="input mono"
+                      dir="ltr"
+                      inputMode="decimal"
+                      value={row.tolerance}
+                      onChange={(event) =>
+                        setReadings((current) =>
+                          current.map((item, i) => (i === index ? { ...item, tolerance: event.target.value } : item))
+                        )
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="readings-actions">
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() =>
+                    setReadings((current) => [...current, { point: '', reference: '', measured: '', tolerance: '' }])
+                  }
+                >
+                  {t('wiz.addPoint')}
+                </button>
+                {readings.length > 1 ? (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => setReadings((current) => current.slice(0, -1))}
+                  >
+                    {t('wiz.removePoint')}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
             <div className="wiz-row">
               <DateField label={t('wiz.date')} value={inspectedAt} onChange={setInspectedAt} />
               <label className="field">
@@ -263,6 +400,53 @@ export default function CalibrationWizard({
               </div>
             </dl>
             {notes.trim() ? <p className="wiz-note">{notes.trim()}</p> : null}
+
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setShowCertificateData((value) => !value)}
+            >
+              {showCertificateData ? t('wiz.hideCertData') : t('wiz.certData')}
+            </button>
+
+            {showCertificateData ? (
+              <div className="form-grid">
+                <label className="field">
+                  <span className="field-label">{t('wiz.standard')}</span>
+                  <input className="input" value={standard} onChange={(e) => setStandard(e.target.value)} />
+                </label>
+                <label className="field">
+                  <span className="field-label">{t('wiz.standardCert')}</span>
+                  <input className="input mono" dir="ltr" value={standardCert} onChange={(e) => setStandardCert(e.target.value)} />
+                </label>
+                <DateField label={t('wiz.standardDue')} value={standardDue} onChange={setStandardDue} />
+                <label className="field">
+                  <span className="field-label">{t('wiz.procedure')}</span>
+                  <input className="input" value={procedure} onChange={(e) => setProcedure(e.target.value)} />
+                </label>
+                <label className="field">
+                  <span className="field-label">{t('wiz.temperature')}</span>
+                  <input className="input mono" dir="ltr" inputMode="decimal" value={temperature} onChange={(e) => setTemperature(e.target.value)} />
+                </label>
+                <label className="field">
+                  <span className="field-label">{t('wiz.humidity')}</span>
+                  <input className="input mono" dir="ltr" inputMode="decimal" value={humidity} onChange={(e) => setHumidity(e.target.value)} />
+                </label>
+                <label className="field">
+                  <span className="field-label">{t('wiz.uncertainty')}</span>
+                  <input className="input mono" dir="ltr" inputMode="decimal" value={uncertainty} onChange={(e) => setUncertainty(e.target.value)} />
+                </label>
+                <label className="field">
+                  <span className="field-label">{t('wiz.coverage')}</span>
+                  <input className="input mono" dir="ltr" inputMode="decimal" value={coverage} onChange={(e) => setCoverage(e.target.value)} />
+                </label>
+                <label className="field">
+                  <span className="field-label">{t('wiz.approver')}</span>
+                  <input className="input" value={approver} onChange={(e) => setApprover(e.target.value)} />
+                </label>
+              </div>
+            ) : null}
+
             <p className="tiny muted">{t('wiz.confirmHint')}</p>
 
             <div className="wiz-actions">

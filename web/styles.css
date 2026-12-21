@@ -3029,3 +3029,20 @@ textarea.input {
     flex: 1 1 100%;
   }
 }
+
+/* The measurement points: four fields per row, readable on a phone without sideways scrolling. */
+.readings { display: grid; gap: 6px; margin-top: 6px; }
+.readings-head, .readings-row {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr 1fr;
+  gap: 6px;
+  align-items: center;
+}
+.readings-head { font-size: 12px; color: var(--muted, #6b7b75); }
+.readings-row .input { width: 100%; }
+.readings-actions { display: flex; gap: 8px; margin-top: 8px; }
+@media (max-width: 720px) {
+  .readings-head { display: none; }
+  .readings-row { grid-template-columns: 1fr 1fr; }
+  .readings-row .input:first-child { grid-column: 1 / -1; }
+}
