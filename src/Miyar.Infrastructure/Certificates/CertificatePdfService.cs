@@ -1,5 +1,6 @@
 using Miyar.Application.Abstractions;
 using Miyar.Application.Inspections;
+using Miyar.Infrastructure.Formatting;
 using QuestPDF.Drawing;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -105,7 +106,7 @@ public class CertificatePdfService : ICertificatePdf
                     row.RelativeItem().AlignLeft().Text(text =>
                     {
                         text.Span("تاريخ الإصدار  ").FontColor("#a9c6bd").FontSize(10);
-                        text.Span(certificate.GeneratedAtUtc.ToString("yyyy-MM-dd")).FontColor("#f4faf7").FontSize(10);
+                        text.Span(PrintedDate.Day(certificate.GeneratedAtUtc)).FontColor("#f4faf7").FontSize(10);
                     });
                 });
             });
@@ -153,12 +154,12 @@ public class CertificatePdfService : ICertificatePdf
                     });
                 });
 
-            column.Item().Element(c => Field(c, "تاريخ الفحص", "Inspected", certificate.InspectedAtUtc.ToString("yyyy-MM-dd")));
+            column.Item().Element(c => Field(c, "تاريخ الفحص", "Inspected", PrintedDate.Day(certificate.InspectedAtUtc)));
             column.Item().Element(c => Field(c, "مدة الصلاحية", "Validity", $"{certificate.ValidityDays} يوم / days"));
 
             // A failed inspection has no next due date: nothing is due, the device is out of service
             // until it passes. Printing a date there would be a promise the lab is not making.
-            var nextDue = certificate.Passed ? certificate.NextDueAtUtc.ToString("yyyy-MM-dd") : "—";
+            var nextDue = certificate.Passed ? PrintedDate.Day(certificate.NextDueAtUtc) : "—";
             column.Item().Element(c => Field(c, "الاستحقاق القادم", "Next due", nextDue));
 
             if (!string.IsNullOrWhiteSpace(certificate.Notes))

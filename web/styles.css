@@ -2726,3 +2726,15 @@ textarea.input {
   border-color: var(--danger);
   box-shadow: 0 0 0 3px rgba(154, 39, 35, 0.1);
 }
+
+/* the "updated 07:50" note was clipped to "07:5" beside the primary button */
+.dash-actions .tiny {
+  white-space: nowrap;
+}
+
+/* an empty month is a dash over a tooltip, not the words "لا يوجد" three times in a row */
+.trend-col.is-empty .trend-empty span {
+  font-size: 13px;
+  color: var(--muted);
+  opacity: 0.7;
+}

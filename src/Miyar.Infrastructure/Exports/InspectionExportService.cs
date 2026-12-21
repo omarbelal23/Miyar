@@ -2,6 +2,7 @@ using System.Globalization;
 using ClosedXML.Excel;
 using Miyar.Application.Abstractions;
 using Miyar.Application.Inspections;
+using Miyar.Infrastructure.Formatting;
 using QuestPDF.Drawing;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -72,10 +73,10 @@ public class InspectionExportService : IInspectionExport
             sheet.Cell(r, 3).Value = row.EquipmentSerial;
             sheet.Cell(r, 4).Value = arabic ? row.DepartmentNameAr : row.DepartmentNameEn;
             sheet.Cell(r, 5).Value = row.InspectorName;
-            sheet.Cell(r, 6).Value = row.InspectedAtUtc.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            sheet.Cell(r, 6).Value = PrintedDate.Day(row.InspectedAtUtc);
             sheet.Cell(r, 7).Value = row.Passed ? (arabic ? "ناجح" : "Passed") : (arabic ? "راسب" : "Failed");
             sheet.Cell(r, 8).Value = row.ValidityDays;
-            sheet.Cell(r, 9).Value = row.NextDueAtUtc.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            sheet.Cell(r, 9).Value = PrintedDate.Day(row.NextDueAtUtc);
             sheet.Cell(r, 10).Value = row.Notes ?? string.Empty;
 
             sheet.Cell(r, 7).Style.Font.SetFontColor(XLColor.FromHtml(row.Passed ? Ok : Danger));
@@ -141,7 +142,7 @@ public class InspectionExportService : IInspectionExport
                         row.ConstantItem(180).AlignLeft().Column(right =>
                         {
                             right.Item().AlignLeft().Text(T("تقرير الفحوصات", "Inspection report")).FontSize(13).Bold().FontColor(Accent);
-                            right.Item().AlignLeft().Text(generatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)).FontSize(9).FontColor(Muted);
+                            right.Item().AlignLeft().Text(PrintedDate.DayTime(generatedAtUtc)).FontSize(9).FontColor(Muted);
                         });
                     });
 
@@ -192,12 +193,12 @@ public class InspectionExportService : IInspectionExport
 
                             BodyCell(table, item.CertificateNumber, background).FontFamily("Amiri");
                             BodyCell(table, item.EquipmentLabel, background);
-                            BodyCell(table, item.InspectedAtUtc.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), background);
+                            BodyCell(table, PrintedDate.Day(item.InspectedAtUtc), background);
                             BodyCell(table, arabic ? item.DepartmentNameAr : item.DepartmentNameEn, background);
                             BodyCell(table, item.Passed ? T("ناجح", "Passed") : T("راسب", "Failed"), background)
                                 .FontColor(item.Passed ? Ok : Danger).Bold();
                             BodyCell(table, item.ValidityDays.ToString(CultureInfo.InvariantCulture), background);
-                            BodyCell(table, item.NextDueAtUtc.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), background);
+                            BodyCell(table, PrintedDate.Day(item.NextDueAtUtc), background);
                         }
                     });
 

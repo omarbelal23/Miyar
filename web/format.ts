@@ -52,6 +52,25 @@ export function formatNumber(value: number | null | undefined, lang: Lang): stri
   }
 }
 
+/** A plain calendar date (yyyy-mm-dd) written the way every other date on screen is written:
+ *  "21 ديسمبر 2026". No zone shift: the value is already the day the person chose. */
+export function formatPlainDate(value: string | null | undefined, lang: Lang): string {
+  if (!value) return '—';
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return value;
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  try {
+    return new Intl.DateTimeFormat(locale(lang), {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC'
+    }).format(date);
+  } catch {
+    return value;
+  }
+}
+
 /** The value an <input type="date"> needs, from a UTC timestamp. */
 export function toDateInputValue(iso: string | null | undefined): string {
   if (!iso) return '';

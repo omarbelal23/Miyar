@@ -152,7 +152,10 @@ export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
         <span>{mode === 'create' ? t('equip.new') : t('equip.edit')}</span>
       </div>
 
-      <PageHeader title={mode === 'create' ? t('equip.new') : t('equip.edit')} />
+      <PageHeader
+        title={mode === 'create' ? t('equip.new') : t('equip.edit')}
+        lead={mode === 'create' ? t('equip.newLead') : t('equip.editLead')}
+      />
 
       {error ? <ErrorNote error={error} /> : null}
 

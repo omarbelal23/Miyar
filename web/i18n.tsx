@@ -226,6 +226,14 @@ const messages = {
   'equip.details': ['بيانات الجهاز', 'Device details'],
   'equip.lead': ['{n} جهاز في {scope}.', '{n} devices in {scope}.'],
   'equip.new': ['جهاز جديد', 'New device'],
+  'equip.newLead': [
+    'خمسة حقول يبدأ بها حساب الاستحقاق: اسم يعرفه المعمل، ورقم تسلسلي، ودورة معايرة. الباقي يمكن إضافته لاحقًا.',
+    'Five fields start the due-date clock: a name the lab recognises, a serial, and a calibration interval. The rest can be filled in later.'
+  ],
+  'equip.editLead': [
+    'تعديل بيانات الجهاز لا يغيّر شهاداته المسجّلة؛ هي تبقى كما صدرت.',
+    'Editing a device does not change the certificates already issued for it.'
+  ],
   'equip.edit': ['تعديل الجهاز', 'Edit device'],
   'equip.label': ['اسم الجهاز', 'Label'],
   'equip.partNumber': ['رقم القطعة', 'Part number'],

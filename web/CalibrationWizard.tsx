@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from './client';
 import type { Equipment, Inspection } from './types';
 import { useLanguage } from './i18n';
-import { downloadBlob } from './format';
+import { downloadBlob, formatPlainDate } from './format';
 import DateField from './DateField';
 import { ErrorNote, Modal } from './ui';
 
@@ -253,7 +253,7 @@ export default function CalibrationWizard({
               </div>
               <div>
                 <dt>{t('wiz.date')}</dt>
-                <dd>{inspectedAt}</dd>
+                <dd>{formatPlainDate(inspectedAt, lang)}</dd>
               </div>
               <div>
                 <dt>{t('wiz.validity')}</dt>

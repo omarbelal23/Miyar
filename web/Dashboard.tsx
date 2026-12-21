@@ -230,7 +230,7 @@ export default function Dashboard() {
                     <div className={`trend-col ${month.total === 0 ? 'is-empty' : ''}`} key={month.month}>
                       {month.total === 0 ? (
                         <div className="trend-empty" title={t('dash.noInspections')}>
-                          <span>{t('dash.noInspectionsShort')}</span>
+                          <span aria-hidden="true">—</span>
                         </div>
                       ) : (
                         <div className="trend-bars" title={`${month.passed} / ${month.failed}`}>
