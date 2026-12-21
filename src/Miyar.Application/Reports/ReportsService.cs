@@ -290,7 +290,7 @@ public class ReportsService
                 continue;
             }
 
-            var dueDates = DueDatesIn(device.NextDueAtUtc, IntervalMonths(device.IntervalMonths, device.CalibrationIntervalDays), startUtc, endUtc, now);
+            var dueDates = DueDatesIn(device.NextDueAtUtc, IntervalDays(device.IntervalMonths, device.CalibrationIntervalDays), startUtc, endUtc, now);
 
             if (dueDates.Count > 0)
             {
@@ -371,8 +371,17 @@ public class ReportsService
             now);
     }
 
-    private static int IntervalMonths(int? intervalMonths, int calibrationIntervalDays) =>
-        intervalMonths ?? Math.Max(1, (int)Math.Round(calibrationIntervalDays / 30d));
+    /// <summary>
+    /// The device's own cycle in days. The certificate writes its next due date as the calibration
+    /// plus the device's interval in days (360 in this register), so walking a due date back has to
+    /// use those days too. Using the register's "12 months" instead walks back a calendar year, and
+    /// a device due on 31 January comes out as due on 31 January the year before rather than on the
+    /// fifth of February, which is the date its own cycle produces.
+    /// </summary>
+    private static int IntervalDays(int? intervalMonths, int calibrationIntervalDays) =>
+        calibrationIntervalDays > 0
+            ? calibrationIntervalDays
+            : Math.Max(1, (int)Math.Round((intervalMonths ?? 12) * 30.44d));
 
     /// <summary>
     /// The due dates a device had inside the period. Its current due date counts when it falls in
@@ -380,7 +389,7 @@ public class ReportsService
     /// date on, the due date that was current then is recovered by walking back by the device's
     /// own interval. No invented dates: only dates the device's own cycle produces.
     /// </summary>
-    private static List<DateTime> DueDatesIn(DateTime? nextDue, int intervalMonths, DateTime startUtc, DateTime endUtc, DateTime now)
+    private static List<DateTime> DueDatesIn(DateTime? nextDue, int intervalDays, DateTime startUtc, DateTime endUtc, DateTime now)
     {
         var dates = new List<DateTime>();
 
@@ -394,7 +403,7 @@ public class ReportsService
 
         while (cursor >= endUtc && guard++ < 400)
         {
-            cursor = cursor.AddMonths(-Math.Clamp(intervalMonths, 1, 120));
+            cursor = cursor.AddDays(-Math.Clamp(intervalDays, 1, 3650));
         }
 
         while (cursor >= startUtc && guard++ < 400)
@@ -404,7 +413,7 @@ public class ReportsService
                 dates.Add(cursor);
             }
 
-            cursor = cursor.AddMonths(-Math.Clamp(intervalMonths, 1, 120));
+            cursor = cursor.AddDays(-Math.Clamp(intervalDays, 1, 3650));
         }
 
         return dates;
