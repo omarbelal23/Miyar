@@ -23,12 +23,19 @@ public class ImportController : ControllerBase
     /// <summary>Takes the register export (CSV) and returns what it did, row by row accounting.</summary>
     [HttpPost("inventory")]
     [RequestSizeLimit(20_000_000)]
-    public async Task<ActionResult<ImportResult>> Inventory(IFormFile file, CancellationToken cancellationToken)
+    public async Task<ActionResult<ImportResult>> Inventory(
+        IFormFile file,
+        [FromQuery] string? mode,
+        CancellationToken cancellationToken)
     {
         if (file is null || file.Length == 0)
         {
             return BadRequest(new { detail = "No file was uploaded." });
         }
+
+        // "fill" fills the fields of devices that are already on the register and never creates a
+        // device or a department. Anything else is a normal register import.
+        _importer.FillOnly = string.Equals(mode, "fill", StringComparison.OrdinalIgnoreCase);
 
         await using var stream = file.OpenReadStream();
         var result = await _importer.ImportAsync(stream, file.FileName, cancellationToken);

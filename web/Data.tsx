@@ -24,6 +24,7 @@ export default function Data() {
   const [restoreTarget, setRestoreTarget] = useState<BackupFilePayload | null>(null);
   const [restoreConfirm, setRestoreConfirm] = useState('');
   const [shrinkConfirm, setShrinkConfirm] = useState(false);
+  const [fillOnly, setFillOnly] = useState(false);
 
   // A backup of a near-empty site and a backup of the register look alike in a list. If the one he
   // picked holds less than half of what the biggest one holds, restoring it would cut the register
@@ -86,7 +87,7 @@ export default function Data() {
     setImported(null);
     setImportError(null);
     try {
-      setImported(await api.importInventory(file));
+      setImported(await api.importInventory(file, fillOnly ? 'fill' : 'register'));
     } catch (caught) {
       setImportError(caught);
     } finally {
@@ -123,6 +124,11 @@ export default function Data() {
       <div id="import">
       <Card title={t('data.importTitle')}>
         <p className="card-lead">{t('data.importLead')}</p>
+        <label className="check import-fill">
+          <input type="checkbox" checked={fillOnly} onChange={(event) => setFillOnly(event.target.checked)} />
+          <span>{t('data.fillOnly')}</span>
+        </label>
+
         <label className="drop">
           <input
             type="file"
@@ -153,6 +159,9 @@ export default function Data() {
               ) : null}
               {imported.executedMarks > 0 ? (
                 <span><b className="mono">{imported.executedMarks}</b> {t('data.executedMarks')}</span>
+              ) : null}
+              {imported.typesFilled > 0 ? (
+                <span><b className="mono">{imported.typesFilled}</b> {t('data.typesFilled')}</span>
               ) : null}
             </div>
 

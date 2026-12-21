@@ -198,7 +198,7 @@ function query(params: Record<string, string | number | boolean | null | undefin
 }
 
 export interface ImportResultPayload {
-  kind: 'register' | 'followup' | 'csv';
+  kind: 'register' | 'followup' | 'csv' | 'fill';
   sheet: string | null;
   rowsRead: number;
   created: number;
@@ -208,6 +208,7 @@ export interface ImportResultPayload {
   matched: number;
   executedMarks: number;
   year: number;
+  typesFilled: number;
   skippedRows: Array<{ row: number; code: string | null; reason: string; detail: string | null }>;
   warnings: string[];
 }
@@ -324,10 +325,10 @@ export const api = {
   getQr: (id: number) => request<QrPayload>(`/equipment/${id}/qr`),
 
   // Onboarding and safety: the register import, and backups you can take and put back yourself.
-  importInventory: (file: File) => {
+  importInventory: (file: File, mode: 'register' | 'fill' = 'register') => {
     const form = new FormData();
     form.append('file', file);
-    return request<ImportResultPayload>('/import/inventory', { method: 'POST', form });
+    return request<ImportResultPayload>(`/import/inventory${query({ mode })}`, { method: 'POST', form });
   },
   listBackups: () => request<BackupFilePayload[]>('/backup'),
   runBackup: () => request<{ fileName: string; bytes: number; counts: Record<string, number> }>('/backup/run', { method: 'POST' }),

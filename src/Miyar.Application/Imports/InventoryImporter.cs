@@ -31,6 +31,14 @@ public class InventoryImporter
         _db = db;
     }
 
+    /// <summary>
+    /// True when the file is used to fill the fields of devices that are already on the register:
+    /// no device is created, no department is created or renamed, and a code the register does not
+    /// know is reported instead of invented. This is how a device type is filled in from the
+    /// source file without the import deciding anything about departments.
+    /// </summary>
+    public bool FillOnly { get; set; }
+
     public async Task<ImportResult> ImportAsync(Stream stream, string? fileName = null, CancellationToken cancellationToken = default)
     {
         using var buffer = new MemoryStream();
@@ -387,13 +395,25 @@ public class InventoryImporter
 
         var usedLabels = new HashSet<string>(existing.Select(e => e.Label), StringComparer.OrdinalIgnoreCase);
 
-        int created = 0, updated = 0;
+        int created = 0, updated = 0, typesFilled = 0;
 
         foreach (var item in rows)
         {
+            if (FillOnly && !byCode.ContainsKey(item.Code))
+            {
+                skips.Add(new ImportSkip(item.SourceRow, item.Code, "codeNotInRegister", null));
+                continue;
+            }
+
             var department = FindDepartment(departments, item.Department!);
 
-            if (department is null)
+            if (department is null && FillOnly)
+            {
+                // Fill mode leaves the device on the department it already has. A workshop name
+                // that matches no department is not an error here; it is simply not this pass's job.
+                department = null;
+            }
+            else if (department is null)
             {
                 department = new Department
                 {
@@ -407,6 +427,12 @@ public class InventoryImporter
             }
 
             var device = MatchDevice(byCode, item, warnings);
+
+            if (device is null && FillOnly)
+            {
+                skips.Add(new ImportSkip(item.SourceRow, item.Code, "codeNotInRegister", null));
+                continue;
+            }
 
             if (device is null)
             {
@@ -432,14 +458,24 @@ public class InventoryImporter
             }
 
             device.DeviceCode = item.Code;
-            device.Department = department;
 
-            if (department.Id != 0)
+            // Fill mode never moves a device: its department is the lab that calibrates it, and the
+            // workshop on the row is text, not a decision this pass is allowed to make.
+            if (department is not null && !FillOnly)
             {
-                device.DepartmentId = department.Id;
+                device.Department = department;
+
+                if (department.Id != 0)
+                {
+                    device.DepartmentId = department.Id;
+                }
             }
 
-            device.DeviceType = item.DeviceType ?? device.DeviceType;
+            if (item.DeviceType is not null && string.IsNullOrWhiteSpace(device.DeviceType))
+            {
+                device.DeviceType = item.DeviceType;
+                typesFilled++;
+            }
             device.PartNumber = item.Model ?? device.PartNumber;
             device.SerialNumber = item.Serial ?? device.SerialNumber;
             device.RangeFrom = ParseRange(item.RangeRaw).from ?? device.RangeFrom;
@@ -478,7 +514,7 @@ public class InventoryImporter
         await _db.SaveChangesAsync(cancellationToken);
 
         return new ImportResult(
-            kind,
+            FillOnly ? ImportKinds.Fill : kind,
             sheet,
             rows.Count + skips.Count,
             created,
@@ -488,6 +524,7 @@ public class InventoryImporter
             0,
             0,
             year,
+            typesFilled,
             skips.Take(100).ToList(),
             warnings.Take(20).ToList());
     }
@@ -583,6 +620,7 @@ public class InventoryImporter
             matched,
             executedMarks,
             year,
+            0,
             skips.Take(100).ToList(),
             warnings.Take(20).ToList());
     }

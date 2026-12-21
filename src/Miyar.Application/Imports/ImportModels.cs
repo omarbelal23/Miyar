@@ -11,6 +11,9 @@ public static class ImportKinds
 
     /// <summary>A plain CSV with the register's own column names.</summary>
     public const string Csv = "csv";
+
+    /// <summary>The register file used to fill fields on devices that are already there.</summary>
+    public const string Fill = "fill";
 }
 
 /// <summary>Why one row of the file did not become a device. Row is the line in the sheet, so he can open it and fix it.</summary>
@@ -27,6 +30,7 @@ public sealed record ImportResult(
     int Matched,
     int ExecutedMarks,
     int Year,
+    int TypesFilled,
     IReadOnlyList<ImportSkip> SkippedRows,
     IReadOnlyList<string> Warnings);
 
