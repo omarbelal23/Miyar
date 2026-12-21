@@ -13,3 +13,6 @@ src/Miyar.Api/wwwroot/uploads/*
 # web build output and dependencies
 web/node_modules/
 web/dist/
+
+# local runtime data: database, backups, uploads never go to the repository
+src/Miyar.Api/data/
