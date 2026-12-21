@@ -139,6 +139,7 @@ const messages = {
   'reports.complianceNote': ['{o} متأخر، {s} خارج الخدمة', '{o} overdue, {s} out of service'],
   'reports.byMonth': ['الشهادات شهرًا بشهر', 'Certificates, month by month'],
   'reports.noWork': ['لا شهادات في هذا الشهر', 'No certificates this month'],
+  'reports.phoneChartNote': ['الأشهر الباقية ({n}) بلا شهادات، ولذلك لا تظهر هنا.', 'The other {n} months had no certificates, so they are not listed.'],
   'reports.monthNote': ['الشهر هو شهر المعمل: شهادة وُقّعت بعد منتصف الليل في القاهرة تُحسب على ذلك اليوم.', 'Months are the lab’s months: a certificate signed after midnight in Cairo counts on that day.'],
   'reports.byDepartment': ['الأقسام', 'By department'],
   'reports.department': ['القسم', 'Department'],

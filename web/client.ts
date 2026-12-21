@@ -197,6 +197,21 @@ function query(params: Record<string, string | number | boolean | null | undefin
   return serialised ? `?${serialised}` : '';
 }
 
+export interface ImportResultPayload {
+  rowsRead: number;
+  created: number;
+  updated: number;
+  skipped: number;
+  departments: number;
+  warnings: string[];
+}
+
+export interface BackupFilePayload {
+  name: string;
+  bytes: number;
+  modifiedUtc: string;
+}
+
 export interface ReportPayload {
   year: number;
   issuedThisYear: number;
@@ -269,6 +284,21 @@ export const api = {
     return request<Equipment>(`/equipment/${id}/image`, { method: 'POST', form });
   },
   getQr: (id: number) => request<QrPayload>(`/equipment/${id}/qr`),
+
+  // Onboarding and safety: the register import, and backups you can take and put back yourself.
+  importInventory: (file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return request<ImportResultPayload>('/import/inventory', { method: 'POST', form });
+  },
+  listBackups: () => request<BackupFilePayload[]>('/backup'),
+  runBackup: () => request<{ fileName: string; bytes: number; counts: Record<string, number> }>('/backup/run', { method: 'POST' }),
+  downloadBackup: (name: string) => fetchBlob(`/backup/${encodeURIComponent(name)}`),
+  restoreBackup: (name: string, replace: boolean) =>
+    request<{ restored: boolean; counts: Record<string, number> }>(
+      `/backup/restore/${encodeURIComponent(name)}${query({ replace })}`,
+      { method: 'POST' }
+    ),
   getQrImage: (id: number) => fetchBlob(`/equipment/${id}/qr.png`),
 
   // Paper: the two official forms and the annual plan are documents, not screens, so they come

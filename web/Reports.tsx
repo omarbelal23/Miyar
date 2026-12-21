@@ -128,7 +128,11 @@ export default function Reports() {
           </div>
 
           <Card title={t('reports.byMonth')}>
-            <div className="trend trend-tall">
+            {/* Two forms, one truth. Twelve columns are legible on a desk and illegible on a
+                phone, and a squeezed chart is a chart that lies about which bar is over which
+                month. The desk keeps the twelve columns; the phone lists the months that have
+                work, in the same order, with the same numbers. */}
+            <div className="trend trend-tall chart-wide">
               {data.months.map((month) => {
                 const max = Math.max(1, ...data.months.map((m) => m.issued));
                 return (
@@ -143,13 +147,40 @@ export default function Reports() {
                         <span className="trend-bar pass" style={{ height: `${(month.passed / max) * 100}%` }} />
                       </div>
                     )}
-                    <span className="trend-label">
-                      {pick(month.monthAr, month.monthEn)}
-                    </span>
+                    <span className="trend-label">{pick(month.monthAr, month.monthEn)}</span>
                   </div>
                 );
               })}
             </div>
+
+            <div className="chart-phone">
+              {data.issuedThisYear === 0 ? (
+                <EmptyState title={t('reports.noWork')} />
+              ) : (
+                data.months
+                  .filter((month) => month.issued > 0)
+                  .map((month) => {
+                    const max = Math.max(1, ...data.months.map((m) => m.issued));
+                    return (
+                      <div className="month-row" key={month.month}>
+                        <span className="month-name">{pick(month.monthAr, month.monthEn)}</span>
+                        <span className="month-bar">
+                          <span className="month-fill" style={{ width: `${(month.issued / max) * 100}%` }}>
+                            <span className="month-fill-pass" style={{ width: `${(month.passed / month.issued) * 100}%` }} />
+                          </span>
+                        </span>
+                        <span className="month-value mono">{month.issued}</span>
+                      </div>
+                    );
+                  })
+              )}
+              <p className="card-foot">
+                {t('reports.phoneChartNote', {
+                  n: data.months.filter((month) => month.issued === 0).length
+                })}
+              </p>
+            </div>
+
             <div className="trend-legend">
               <span><i style={{ background: 'var(--accent)' }} />{t('inspection.passed')}</span>
               <span><i style={{ background: '#d96a5f' }} />{t('inspection.failed')}</span>

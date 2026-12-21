@@ -2832,3 +2832,18 @@ textarea.input {
   .report-kpi-value { font-size: 26px; }
   .paper-row { grid-template-columns: 1fr; }
 }
+
+/* One truth, two shapes: the desk gets twelve columns, the phone gets a list. */
+.chart-phone { display: none; }
+.month-row { display: grid; grid-template-columns: 4.5em 1fr 2em; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.month-row:last-of-type { border-bottom: 0; }
+.month-name { font-size: 13.5px; color: var(--ink-2); }
+.month-bar { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.month-fill { display: block; height: 100%; background: #d96a5f; border-radius: 999px; }
+.month-fill-pass { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.month-value { font-size: 13.5px; text-align: end; }
+
+@media (max-width: 720px) {
+  .chart-wide { display: none; }
+  .chart-phone { display: block; }
+}
