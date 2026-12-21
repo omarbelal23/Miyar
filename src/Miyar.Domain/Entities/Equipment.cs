@@ -65,6 +65,13 @@ public class Equipment : BaseEntity
     /// <summary>Acceptance criteria as written, e.g. "+/-1% FS". Separate from accuracy.</summary>
     public string? AcceptanceCriteria { get; set; }
 
+    /// <summary>
+    /// The acceptance limit as a percentage of full scale - the figure the register's "% FS" column
+    /// never carries. Empty means nobody has chosen it, and a certificate must then judge nothing
+    /// rather than invent a limit. A technician can still type a limit for one job.
+    /// </summary>
+    public decimal? AcceptancePercentFs { get; set; }
+
     public string? Resolution { get; set; }
 
     /// <summary>Calibration interval in months (the register works in months, not days).</summary>

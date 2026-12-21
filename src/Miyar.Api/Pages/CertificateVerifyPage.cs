@@ -36,6 +36,10 @@ public static class CertificateVerifyPage
                 T("الشهادة مُستبدلة", "This certificate has been superseded"),
                 T($"استُبدلت بشهادة {certificate.ReplacedByCertificateNumber}؛ لا تصلح هذه الورقة دليلًا على المعايرة الحالية.",
                   $"Superseded by certificate {certificate.ReplacedByCertificateNumber}; this sheet is not evidence of the current calibration."))
+            : !certificate.DecisionPossible
+                ? ("expired",
+                    T("الشهادة لا تحكم", "This certificate records no decision"),
+                    T("حد القبول غير مضبوط لهذا الجهاز، فلا ناجح ولا راسب. لا تصلح هذه الورقة دليلًا على قبول الجهاز.", "The acceptance limit is not set for this device, so the sheet records neither a pass nor a failure. It is not evidence that the device was accepted."))
             : !certificate.Passed
                 ? ("out",
                     T("الشهادة غير ناجحة", "This certificate records a failure"),
@@ -114,7 +118,12 @@ public static class CertificateVerifyPage
                     measurements.Append($"<td dir=\"ltr\">{Number(reading.ReferenceValue)}</td>");
                     measurements.Append($"<td dir=\"ltr\">{Number(reading.MeasuredValue)}</td>");
                     measurements.Append($"<td dir=\"ltr\">{Number(reading.ErrorValue)}</td>");
-                    measurements.Append($"<td dir=\"ltr\">{Number(reading.Tolerance)}</td>");
+                    var limitCell = reading.Tolerance is null
+                        ? "—"
+                        : reading.AcceptancePercent is not null
+                            ? $"{reading.AcceptancePercent.Value:0.##}% FS = {Number(reading.Tolerance)}"
+                            : Number(reading.Tolerance);
+                    measurements.Append($"<td dir=\"ltr\">{WebUtility.HtmlEncode(limitCell)}</td>");
                     measurements.Append($"<td>{WebUtility.HtmlEncode(verdict)}</td>");
                     measurements.Append("</tr>");
                 }

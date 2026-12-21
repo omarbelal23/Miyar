@@ -205,13 +205,13 @@ public class EquipmentService
         var departmentId = await ResolveDepartmentAsync(request.DepartmentId, cancellationToken);
         var label = request.Label.Trim().ToUpperInvariant();
 
-        await EnsureUniqueAsync(label, request.SerialNumber.Trim(), null, cancellationToken);
+        await EnsureUniqueAsync(label, Trim(request.SerialNumber), null, cancellationToken);
 
         var equipment = new Equipment
         {
             Label = label,
-            PartNumber = request.PartNumber.Trim(),
-            SerialNumber = request.SerialNumber.Trim(),
+            PartNumber = Trim(request.PartNumber),
+            SerialNumber = Trim(request.SerialNumber),
             Range = request.Range.Trim(),
             Accuracy = request.Accuracy.Trim(),
             DepartmentId = departmentId,
@@ -248,11 +248,11 @@ public class EquipmentService
         }
 
         var label = request.Label.Trim().ToUpperInvariant();
-        await EnsureUniqueAsync(label, request.SerialNumber.Trim(), id, cancellationToken);
+        await EnsureUniqueAsync(label, Trim(request.SerialNumber), id, cancellationToken);
 
         equipment.Label = label;
-        equipment.PartNumber = request.PartNumber.Trim();
-        equipment.SerialNumber = request.SerialNumber.Trim();
+        equipment.PartNumber = Trim(request.PartNumber);
+        equipment.SerialNumber = Trim(request.SerialNumber);
         equipment.Range = request.Range.Trim();
         equipment.Accuracy = request.Accuracy.Trim();
 
@@ -278,6 +278,9 @@ public class EquipmentService
             ? null
             : request.ReferenceStandardCertificate.Trim();
         equipment.ReferenceStandardDueAtUtc = request.ReferenceStandardDueAtUtc?.ToUniversalTime();
+        equipment.AcceptancePercentFs = request.AcceptancePercentFs is > 0 and <= 100
+            ? request.AcceptancePercentFs
+            : null;
 
         equipment.UpdatedAtUtc = DateTime.UtcNow;
         equipment.Version++;
@@ -430,7 +433,10 @@ public class EquipmentService
         return requestedDepartmentId.Value;
     }
 
-    private async Task EnsureUniqueAsync(string label, string serialNumber, int? exceptId, CancellationToken cancellationToken)
+    /// <summary>Blank register fields stay null instead of becoming an empty string that looks like data.</summary>
+    private static string? Trim(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private async Task EnsureUniqueAsync(string label, string? serialNumber, int? exceptId, CancellationToken cancellationToken)
     {
         var labelTaken = await _db.Equipment.AnyAsync(
             e => e.Label == label && (exceptId == null || e.Id != exceptId), cancellationToken);
@@ -438,6 +444,12 @@ public class EquipmentService
         if (labelTaken)
         {
             throw new ConflictException(MessageKeys.EquipmentLabelTaken, label);
+        }
+
+        // An empty serial number is not an identity: the register leaves it blank on most rows.
+        if (string.IsNullOrWhiteSpace(serialNumber))
+        {
+            return;
         }
 
         var serialTaken = await _db.Equipment.AnyAsync(
@@ -449,14 +461,18 @@ public class EquipmentService
         }
     }
 
-    private static void Validate(string label, string partNumber, string serialNumber, string range, string accuracy, int intervalDays)
+    private static void Validate(string label, string? partNumber, string? serialNumber, string range, string accuracy, int intervalDays)
     {
-        if (string.IsNullOrWhiteSpace(label) || string.IsNullOrWhiteSpace(serialNumber))
+        // The register leaves the part and serial numbers empty on most rows (526 of 553 carry a
+        // dash where the model number should be), so requiring them would make most of the register
+        // uneditable - including the acceptance percentage and the reference standard. The label,
+        // the range and the accuracy are what a device cannot be without.
+        if (string.IsNullOrWhiteSpace(label))
         {
             throw new ValidationException(MessageKeys.EquipmentFieldsRequired);
         }
 
-        if (string.IsNullOrWhiteSpace(partNumber) || string.IsNullOrWhiteSpace(range) || string.IsNullOrWhiteSpace(accuracy))
+        if (string.IsNullOrWhiteSpace(range) || string.IsNullOrWhiteSpace(accuracy))
         {
             throw new ValidationException(MessageKeys.EquipmentFieldsRequired);
         }
@@ -500,6 +516,7 @@ public class EquipmentService
             e.IsArchived,
             e.ReferenceStandardName,
             e.ReferenceStandardCertificate,
-            e.ReferenceStandardDueAtUtc);
+            e.ReferenceStandardDueAtUtc,
+            e.AcceptancePercentFs);
     }
 }

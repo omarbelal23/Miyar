@@ -24,22 +24,24 @@ public sealed record EquipmentDto(
     bool Archived,
     string? ReferenceStandardName = null,
     string? ReferenceStandardCertificate = null,
-    DateTime? ReferenceStandardDueAtUtc = null);
+    DateTime? ReferenceStandardDueAtUtc = null,
+    decimal? AcceptancePercentFs = null);
 
 public sealed record CreateEquipmentRequest(
     string Label,
-    string PartNumber,
-    string SerialNumber,
+    string? PartNumber,
+    string? SerialNumber,
     string Range,
     string Accuracy,
     int? DepartmentId,
     int CalibrationIntervalDays,
-    DateTime? LastCalibratedAtUtc);
+    DateTime? LastCalibratedAtUtc,
+    decimal? AcceptancePercentFs = null);
 
 public sealed record UpdateEquipmentRequest(
     string Label,
-    string PartNumber,
-    string SerialNumber,
+    string? PartNumber,
+    string? SerialNumber,
     string Range,
     string Accuracy,
     int CalibrationIntervalDays,
@@ -47,7 +49,8 @@ public sealed record UpdateEquipmentRequest(
     int? Version = null,
     string? ReferenceStandardName = null,
     string? ReferenceStandardCertificate = null,
-    DateTime? ReferenceStandardDueAtUtc = null);
+    DateTime? ReferenceStandardDueAtUtc = null,
+    decimal? AcceptancePercentFs = null);
 
 public sealed record EquipmentQuery(
     int? DepartmentId,

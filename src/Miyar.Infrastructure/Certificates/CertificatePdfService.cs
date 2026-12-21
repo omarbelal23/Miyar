@@ -145,12 +145,12 @@ public class CertificatePdfService : ICertificatePdf
 
             column.Item().PaddingTop(4).Element(c => Section(c, "نتيجة الفحص", "Inspection result"));
 
-            var tone = certificate.Passed ? Ok : Danger;
-            var resultAr = certificate.Passed ? "ناجح" : "راسب";
-            var resultEn = certificate.Passed ? "PASSED" : "FAILED";
+            var tone = certificate.DecisionPossible && certificate.Passed ? Ok : Danger;
+            var resultAr = !certificate.DecisionPossible ? "لا يمكن الحكم" : certificate.Passed ? "ناجح" : "راسب";
+            var resultEn = !certificate.DecisionPossible ? "NO DECISION" : certificate.Passed ? "PASSED" : "FAILED";
 
             column.Item()
-                .Background(certificate.Passed ? "#e7f6ee" : "#fbeaea")
+                .Background(certificate.DecisionPossible && certificate.Passed ? "#e7f6ee" : "#fbeaea")
                 .Border(1).BorderColor(tone)
                 .Padding(9)
                 .Row(row =>
@@ -179,6 +179,19 @@ public class CertificatePdfService : ICertificatePdf
                         }
                     });
                 });
+
+            // No acceptance limit means no verdict: the sheet says the decision cannot be made
+            // rather than judging against a number nobody chose.
+            if (!certificate.DecisionPossible)
+            {
+                column.Item()
+                    .Border(1).BorderColor(Danger).Padding(6)
+                    .Text(text =>
+                    {
+                        text.Span("لا يمكن الحكم / No decision: ").FontSize(9).Bold().FontColor(Danger);
+                        text.Span("حد القبول غير مضبوط لهذا الجهاز — تُضبط نسبة القبول من بيانات الجهاز ثم تُعاد المعايرة").FontSize(9).FontColor(Danger);
+                    });
+            }
 
             // A certificate with no reference standard behind it says so on its own face: a sheet
             // that states its weakness is worth more than one that looks complete and is not.
@@ -281,7 +294,17 @@ public class CertificatePdfService : ICertificatePdf
                         table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(3).PaddingHorizontal(4).Text(Number(reading.ReferenceValue)).FontSize(8.5f);
                         table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(3).PaddingHorizontal(4).Text(Number(reading.MeasuredValue)).FontSize(8.5f);
                         table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(3).PaddingHorizontal(4).Text(Number(reading.ErrorValue)).FontSize(8.5f).FontColor(tone);
-                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(3).PaddingHorizontal(4).Text(Number(reading.Tolerance)).FontSize(8.5f);
+                        // A limit that came from the device's acceptance percentage prints the
+                        // percentage and the figure it produced, the way a real certificate does.
+                        // A typed limit prints the typed figure. Nothing known prints a blank.
+                        var limitText = reading.Tolerance is null
+                            ? "—  (يُستكمل)"
+                            : reading.AcceptancePercent is not null
+                                ? $"{reading.AcceptancePercent.Value:0.##}% FS = {Number(reading.Tolerance)}{(string.IsNullOrWhiteSpace(reading.Unit ?? certificate.DeviceUnit) ? string.Empty : " " + (reading.Unit ?? certificate.DeviceUnit))}"
+                                : $"{Number(reading.Tolerance)}{(string.IsNullOrWhiteSpace(reading.Unit ?? certificate.DeviceUnit) ? string.Empty : " " + (reading.Unit ?? certificate.DeviceUnit))}";
+
+                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(3).PaddingHorizontal(4)
+                            .Text(limitText).FontSize(8f);
                         table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(3).PaddingHorizontal(4)
                             .Text(reading.Passed is null ? "—" : reading.Passed.Value ? "مطابق" : "غير مطابق")
                             .FontSize(8).FontColor(tone);

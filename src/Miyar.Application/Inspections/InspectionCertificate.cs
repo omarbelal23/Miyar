@@ -39,7 +39,8 @@ public sealed record InspectionCertificateDto(
     string? Workshop = null,
     IReadOnlyList<CertificateReadingDto>? Readings = null,
     string? OverrideReason = null,
-    bool TraceabilityIncomplete = false);
+    bool TraceabilityIncomplete = false,
+    bool DecisionPossible = true);
 
 /// <summary>One measurement point as the certificate prints it.</summary>
 public sealed record CertificateReadingDto(
@@ -50,4 +51,5 @@ public sealed record CertificateReadingDto(
     decimal? ErrorValue,
     decimal? Tolerance,
     string? Unit,
-    bool? Passed);
+    bool? Passed,
+    decimal? AcceptancePercent = null);

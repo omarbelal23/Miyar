@@ -8,14 +8,34 @@ import { ErrorNote, Modal } from './ui';
 
 type Step = 1 | 2 | 3 | 'done';
 
-/** One measurement point as the technician types it; the error is computed by the server. */
-type Reading = { point: string; reference: string; measured: string; tolerance: string };
+/**
+ * One measurement point as the technician types it; the error is computed by the server.
+ * `percent` records that the limit came from the device's acceptance percentage, so the
+ * certificate can print "1% FS = 0.01 MPa" instead of a bare number nobody chose.
+ */
+type Reading = { point: string; reference: string; measured: string; tolerance: string; percent: number | null };
+
+/** Full scale of a device range written "0 : 40 MPa". */
+function fullScale(range: string): number | null {
+  const match = /(-?\d+(?:\.\d+)?)\s*[:\-]\s*(-?\d+(?:\.\d+)?)/.exec(range ?? '');
+  if (!match) return null;
+  const span = Number(match[2]) - Number(match[1]);
+  return Number.isFinite(span) && span > 0 ? span : null;
+}
+
+/** The limit the device's acceptance percentage produces, or '' when nobody has set one. */
+function limitFromPercent(range: string, percent: number | null | undefined): string {
+  const span = fullScale(range);
+  if (!percent || !span) return '';
+  const value = (percent / 100) * span;
+  return String(Math.round(value * 100000) / 100000);
+}
 
 /**
  * The points come from the device's own range, so a technician confirms them instead of inventing
  * them: 0 / 25 / 50 / 75 / 100 % of the range the register already holds.
  */
-function defaultPoints(range: string, unit: string): Reading[] {
+function defaultPoints(range: string, unit: string, tolerance = '', percent: number | null = null): Reading[] {
   const match = /(-?\d+(?:\.\d+)?)\s*[:\-]\s*(-?\d+(?:\.\d+)?)/.exec(range ?? '');
   if (!match) return [];
 
@@ -30,7 +50,8 @@ function defaultPoints(range: string, unit: string): Reading[] {
       point: `${Math.round(fraction * 100)}% من المدى (${rounded}${shown ? ' ' + shown : ''})`,
       reference: '',
       measured: '',
-      tolerance: ''
+      tolerance,
+      percent
     };
   });
 }
@@ -117,7 +138,11 @@ export default function CalibrationWizard({
   const choose = (row: Equipment) => {
     setDevice(row);
     setValidityDays(row.calibrationIntervalDays || 365);
-    setReadings(defaultPoints(row.range, ''));
+    // The limit is the device's own acceptance percentage applied to its full scale. When the
+    // register carries no figure the rows stay blank: the paper must not judge against a guess.
+    setReadings(
+      defaultPoints(row.range, '', limitFromPercent(row.range, row.acceptancePercentFs), row.acceptancePercentFs ?? null)
+    );
     setStep(2);
     void loadLabStandard(row.departmentId);
   };
@@ -172,6 +197,7 @@ export default function CalibrationWizard({
             referenceValue: row.reference.trim() === '' ? null : Number(row.reference),
             measuredValue: row.measured.trim() === '' ? null : Number(row.measured),
             tolerance: row.tolerance.trim() === '' ? null : Number(row.tolerance),
+            acceptancePercent: row.percent,
             unit: null
           }))
       });
@@ -200,6 +226,9 @@ export default function CalibrationWizard({
     return Math.abs(measured - reference) <= Math.abs(limit) ? 'pass' : 'fail';
   };
 
+  // A point with no limit cannot be judged, and a certificate must never print a verdict it
+  // cannot support. The device's acceptance percentage is what fills these in.
+  const missingLimit = readings.some((row) => row.tolerance.trim() === '');
   const outsideCount = readings.filter((row) => rowVerdict(row) === 'fail').length;
   const canPass = outsideCount === 0 || overrideReason.trim().length >= 4;
   // A result the readings do not support never looks chosen: the pass card is refused, the failure
@@ -357,9 +386,14 @@ export default function CalibrationWizard({
                       dir="ltr"
                       inputMode="decimal"
                       value={row.tolerance}
+                      placeholder="— (يُستكمل)"
                       onChange={(event) =>
                         setReadings((current) =>
-                          current.map((item, i) => (i === index ? { ...item, tolerance: event.target.value } : item))
+                          // A typed limit is the technician's own figure for this job, so the
+                          // certificate prints that number and not a percentage it did not use.
+                          current.map((item, i) =>
+                            i === index ? { ...item, tolerance: event.target.value, percent: null } : item
+                          )
                         )
                       }
                     />
@@ -391,7 +425,10 @@ export default function CalibrationWizard({
                   type="button"
                   className="btn btn-ghost btn-sm"
                   onClick={() =>
-                    setReadings((current) => [...current, { point: '', reference: '', measured: '', tolerance: '' }])
+                    setReadings((current) => [
+                      ...current,
+                      { point: '', reference: '', measured: '', tolerance: '', percent: null }
+                    ])
                   }
                 >
                   {t('wiz.addPoint')}
@@ -519,13 +556,20 @@ export default function CalibrationWizard({
               </div>
             ) : null}
 
+            {missingLimit ? <p className="wiz-blocker">{t('wiz.limitMissing')}</p> : null}
+
             <p className="tiny muted">{t('wiz.confirmHint')}</p>
 
             <div className="wiz-actions">
               <button type="button" className="btn btn-ghost" onClick={() => setStep(2)} disabled={busy}>
                 {t('wiz.back')}
               </button>
-              <button type="button" className="btn btn-primary" onClick={() => void save()} disabled={busy}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => void save()}
+                disabled={busy || missingLimit}
+              >
                 {busy ? t('common.saving') : t('wiz.save')}
               </button>
             </div>

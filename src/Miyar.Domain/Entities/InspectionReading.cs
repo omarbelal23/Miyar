@@ -28,8 +28,15 @@ public class InspectionReading : BaseEntity
     /// <summary>Measured minus reference, stored so the printed error never drifts from the data.</summary>
     public decimal? ErrorValue { get; set; }
 
-    /// <summary>The limit at this point, taken from the device's acceptance criteria.</summary>
+    /// <summary>The limit at this point, in the device's unit.</summary>
     public decimal? Tolerance { get; set; }
+
+    /// <summary>
+    /// Where the limit came from when it was the device's acceptance percentage: 1 means "1% of full
+    /// scale", and the certificate prints both the percentage and the figure it produced. Null when
+    /// the technician typed the limit for this job.
+    /// </summary>
+    public decimal? AcceptancePercent { get; set; }
 
     public string? Unit { get; set; }
 

@@ -430,6 +430,10 @@ const messages = {
   'wiz.overrideReason': ['سبب التجاوز', 'Reason for the override'],
   'wiz.overrideHint': ['مثال: القراءة داخل حد التكرار، والخطأ لا يؤثر على الاستخدام', 'e.g. the reading is within repeatability and the error does not affect use'],
   'wiz.verdict': ['النتيجة', 'Result'],
+  'wiz.limitMissing': [
+    'نقطة واحدة على الأقل بلا حد قبول. الحد يجي من نسبة القبول المسجلة على الجهاز — اضبطها من بيانات الجهاز، أو اكتب الحد في الصف.',
+    'At least one point has no acceptance limit. The limit comes from the acceptance percentage recorded on the device: set it on the device, or type the limit in the row.'
+  ],
   'wiz.standardFromLab': ['معيار المعمل: {name}. لو المعايرة دي استخدمت معيارًا غيره، اكتبه هنا.', 'The lab standard is {name}. If this job used a different one, write it here.'],
   'wiz.passRefused': ['مقفول: فيه نقطة برّه الحد. السبب تحت هو اللي يفتحه', 'Locked: a point is outside its limit. The reason below is what unlocks it'],
   'wiz.overrideWhy': ['{n} نقطة برّه الحد. السبب يطبع على الشهادة، فاكتبه بجملة تتنشر.', '{n} point(s) outside the limit. The reason is printed on the certificate, so write it as a sentence you would sign.'],
@@ -457,6 +461,11 @@ const messages = {
   'dept.hideArchived': ['إخفاء المؤرشفة', 'Hide archived'],
   'dept.archivedNotice': ['أُرشف القسم: بقي محفوظًا واختفى من القوائم', 'Department archived: kept, hidden from lists'],
   'dept.restoredNotice': ['استُعيد القسم إلى القوائم', 'Department restored'],
+  'equip.acceptancePercent': ['نسبة القبول (% من المدى)', 'Acceptance (% of full scale)'],
+  'equip.acceptanceHint': [
+    'الحصر بيقول "% FS" من غير رقم. الرقم قرار المعمل: بيتطبع على الشهادة كده «1% FS = 0.01 MPa»، ومن غيره الشهادة ما بتحكمش.',
+    'The register says "% FS" with no figure. The figure is the lab\'s decision: the certificate prints it as "1% FS = 0.01 MPa", and without it the certificate records no decision.'
+  ],
   'equip.standard': ['معيار مرجعي خاص بالجهاز', 'Device reference standard'],
   'equip.standardCert': ['شهادة المعيار', 'Standard certificate'],
   'equip.standardDue': ['صلاحية المعيار', 'Standard due'],

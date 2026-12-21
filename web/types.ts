@@ -36,6 +36,7 @@ export interface Equipment {
   referenceStandardName?: string | null;
   referenceStandardCertificate?: string | null;
   referenceStandardDueAtUtc?: string | null;
+  acceptancePercentFs?: number | null;
 }
 
 export interface Department {
@@ -123,6 +124,7 @@ export interface CreateEquipmentRequest {
   departmentId: number | null;
   calibrationIntervalDays: number;
   lastCalibratedAtUtc: string | null;
+  acceptancePercentFs?: number | null;
 }
 
 export interface UpdateEquipmentRequest {
@@ -135,6 +137,10 @@ export interface UpdateEquipmentRequest {
   lastCalibratedAtUtc: string | null;
   /** The version this screen was showing. The API refuses the edit if the device moved on. */
   version?: number;
+  acceptancePercentFs?: number | null;
+  referenceStandardName?: string | null;
+  referenceStandardCertificate?: string | null;
+  referenceStandardDueAtUtc?: string | null;
 }
 
 export interface CreateDepartmentRequest {
@@ -211,6 +217,8 @@ export interface CreateReadingRequest {
   measuredValue?: number | null;
   tolerance?: number | null;
   unit?: string | null;
+  /** The device's acceptance percentage when that is where the limit came from. */
+  acceptancePercent?: number | null;
 }
 
 export interface CreateInspectionRequest {

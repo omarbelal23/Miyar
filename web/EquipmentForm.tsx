@@ -17,6 +17,7 @@ interface FormState {
   departmentId: string;
   calibrationIntervalDays: string;
   lastCalibratedAt: string;
+  acceptancePercent: string;
   standardName: string;
   standardCert: string;
   standardDue: string;
@@ -31,6 +32,7 @@ const EMPTY: FormState = {
   departmentId: '',
   calibrationIntervalDays: '365',
   lastCalibratedAt: toDateInputValue(new Date().toISOString()),
+  acceptancePercent: '',
   standardName: '',
   standardCert: '',
   standardDue: ''
@@ -82,6 +84,9 @@ export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
         departmentId: String(device.departmentId),
         calibrationIntervalDays: String(device.calibrationIntervalDays),
         lastCalibratedAt: toDateInputValue(device.lastCalibratedAtUtc),
+        acceptancePercent: device.acceptancePercentFs === null || device.acceptancePercentFs === undefined
+          ? ''
+          : String(device.acceptancePercentFs),
         standardName: device.referenceStandardName ?? '',
         standardCert: device.referenceStandardCertificate ?? '',
         standardDue: device.referenceStandardDueAtUtc ? device.referenceStandardDueAtUtc.slice(0, 10) : ''
@@ -103,10 +108,10 @@ export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
     setForm((current) => ({ ...current, [key]: event.target.value }));
 
   const interval = Number(form.calibrationIntervalDays);
+  // The register leaves the part and serial numbers empty on most rows, so they cannot be
+  // required here: the device's label, range and accuracy are what it cannot be without.
   const missing =
     !form.label.trim() ||
-    !form.partNumber.trim() ||
-    !form.serialNumber.trim() ||
     !form.range.trim() ||
     !form.accuracy.trim() ||
     !form.lastCalibratedAt ||
@@ -130,6 +135,7 @@ export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
         accuracy: form.accuracy.trim(),
         calibrationIntervalDays: interval,
         lastCalibratedAtUtc: fromDateInputValue(form.lastCalibratedAt),
+        acceptancePercentFs: form.acceptancePercent.trim() ? Number(form.acceptancePercent) : null,
         referenceStandardName: form.standardName.trim() || null,
         referenceStandardCertificate: form.standardCert.trim() || null,
         referenceStandardDueAtUtc: form.standardDue ? new Date(`${form.standardDue}T12:00:00Z`).toISOString() : null,
@@ -178,18 +184,12 @@ export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
               <input className="input" value={form.label} onChange={set('label')} required />
             </Field>
 
-            <Field label={t('equip.partNumber')} required>
-              <input className="input mono" dir="ltr" value={form.partNumber} onChange={set('partNumber')} required />
+            <Field label={t('equip.partNumber')}>
+              <input className="input mono" dir="ltr" value={form.partNumber} onChange={set('partNumber')} />
             </Field>
 
-            <Field label={t('equip.serialNumber')} required>
-              <input
-                className="input mono"
-                dir="ltr"
-                value={form.serialNumber}
-                onChange={set('serialNumber')}
-                required
-              />
+            <Field label={t('equip.serialNumber')}>
+              <input className="input mono" dir="ltr" value={form.serialNumber} onChange={set('serialNumber')} />
             </Field>
 
             <Field label={t('equip.range')} required>
@@ -199,6 +199,18 @@ export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
             <Field label={t('equip.accuracy')} required>
               <input className="input" value={form.accuracy} onChange={set('accuracy')} required />
             </Field>
+
+            <Field label={t('equip.acceptancePercent')}>
+              <input
+                className="input mono"
+                dir="ltr"
+                inputMode="decimal"
+                value={form.acceptancePercent}
+                onChange={set('acceptancePercent')}
+              />
+            </Field>
+
+            <p className="tiny muted span-all">{t('equip.acceptanceHint')}</p>
 
             <Field label={t('equip.standard')}>
               <input className="input" value={form.standardName} onChange={set('standardName')} />

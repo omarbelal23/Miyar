@@ -49,7 +49,8 @@ public sealed record CreateReadingRequest(
     decimal? MeasuredValue,
     decimal? Tolerance,
     string? Unit,
-    bool? Passed = null);
+    bool? Passed = null,
+    decimal? AcceptancePercent = null);
 
 public sealed record InspectionQuery(
     int? EquipmentId,
@@ -94,4 +95,5 @@ public sealed record PublicCertificateDto(
     IReadOnlyList<CertificateReadingDto>? Readings = null,
     bool DeviceMissing = false,
     string? OverrideReason = null,
-    bool TraceabilityIncomplete = false);
+    bool TraceabilityIncomplete = false,
+    bool DecisionPossible = true);

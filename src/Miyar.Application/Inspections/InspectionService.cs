@@ -244,9 +244,12 @@ public class InspectionService
                 inspection.Readings
                     .OrderBy(r => r.Position)
                     .Select(r => new CertificateReadingDto(
-                        r.Position, r.Point, r.ReferenceValue, r.MeasuredValue, r.ErrorValue, r.Tolerance, r.Unit, r.Passed))
+                        r.Position, r.Point, r.ReferenceValue, r.MeasuredValue, r.ErrorValue, r.Tolerance, r.Unit, r.Passed, r.AcceptancePercent))
                     .ToList(),
-                true);
+                true,
+                inspection.OverrideReason,
+                string.IsNullOrWhiteSpace(standard.Name),
+                inspection.Readings.Any(r => r.Tolerance is not null));
         }
 
         // A certificate that has been replaced must never verify as current: the paper still exists
@@ -283,11 +286,12 @@ public class InspectionService
             inspection.Readings
                 .OrderBy(r => r.Position)
                 .Select(r => new CertificateReadingDto(
-                    r.Position, r.Point, r.ReferenceValue, r.MeasuredValue, r.ErrorValue, r.Tolerance, r.Unit, r.Passed))
+                    r.Position, r.Point, r.ReferenceValue, r.MeasuredValue, r.ErrorValue, r.Tolerance, r.Unit, r.Passed, r.AcceptancePercent))
                 .ToList(),
             false,
             inspection.OverrideReason,
-            string.IsNullOrWhiteSpace(standard.Name));
+            string.IsNullOrWhiteSpace(standard.Name),
+            inspection.Readings.Any(r => r.Tolerance is not null));
     }
 
     /// <summary>
@@ -370,10 +374,11 @@ public class InspectionService
             inspection.Readings
                 .OrderBy(r => r.Position)
                 .Select(r => new CertificateReadingDto(
-                    r.Position, r.Point, r.ReferenceValue, r.MeasuredValue, r.ErrorValue, r.Tolerance, r.Unit, r.Passed))
+                    r.Position, r.Point, r.ReferenceValue, r.MeasuredValue, r.ErrorValue, r.Tolerance, r.Unit, r.Passed, r.AcceptancePercent))
                 .ToList(),
             inspection.OverrideReason,
-            string.IsNullOrWhiteSpace(standard.Name));
+            string.IsNullOrWhiteSpace(standard.Name),
+            inspection.Readings.Any(r => r.Tolerance is not null));
     }
 
     /// <summary>
@@ -490,6 +495,7 @@ public class InspectionService
                 MeasuredValue = reading.MeasuredValue,
                 ErrorValue = error,
                 Tolerance = reading.Tolerance,
+                AcceptancePercent = reading.Tolerance is null ? null : reading.AcceptancePercent,
                 Unit = Trim(reading.Unit) ?? equipment.Unit,
                 Passed = passed
             });

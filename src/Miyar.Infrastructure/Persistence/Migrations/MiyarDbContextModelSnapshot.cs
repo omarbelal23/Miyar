@@ -207,6 +207,9 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("AcceptancePercentFs")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Accuracy")
                         .IsRequired()
                         .HasMaxLength(60)
@@ -703,6 +706,9 @@ namespace Miyar.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Miyar.Domain.Entities.InspectionReading", b =>
                 {
+                    b.Property<decimal?>("AcceptancePercent")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");

@@ -2670,6 +2670,18 @@ textarea.input {
 .wiz-summary dd { margin: 0; font-weight: 650; font-size: 14px; }
 .wiz-note { margin: 0; padding: 9px 12px; background: #f7f9fa; border-radius: 9px; font-size: 13px; }
 
+/* A point with no acceptance limit blocks the save, and the reason is not a grey hint. */
+.wiz-blocker {
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid #f3cccc;
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-radius: 9px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
 .wiz-done { text-align: center; justify-items: center; gap: 8px; }
 
 .wiz-check {
