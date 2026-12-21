@@ -119,14 +119,28 @@ public class CertificatePdfService : ICertificatePdf
             // One page is the whole point of a certificate: a sheet that spills its signature onto
             // a second page looks like a mistake. The spacing here is tuned to keep it on one sheet
             // even with long notes.
-            column.Spacing(8);
+            column.Spacing(5);
 
             column.Item().Element(c => Section(c, "بيانات الجهاز", "Device"));
             column.Item().Element(c => Field(c, "الرقم التعريفي", "Label", certificate.DeviceLabel));
-            column.Item().Element(c => Field(c, "الرقم التسلسلي", "Serial number", certificate.DeviceSerial));
-            column.Item().Element(c => Field(c, "رقم القطعة", "Part number", certificate.DevicePartNumber));
+            // A row that names a unit and no number reads as a broken form, so a field with nothing
+            // real in it is left off the paper instead of printed hollow.
+            if (!string.IsNullOrWhiteSpace(certificate.DeviceSerial))
+            {
+                column.Item().Element(c => Field(c, "الرقم التسلسلي", "Serial number", certificate.DeviceSerial));
+            }
+
+            if (!string.IsNullOrWhiteSpace(certificate.DevicePartNumber))
+            {
+                column.Item().Element(c => Field(c, "رقم القطعة", "Part number", certificate.DevicePartNumber));
+            }
+
             column.Item().Element(c => Field(c, "المدى", "Range", certificate.DeviceRange));
-            column.Item().Element(c => Field(c, "الدقة", "Accuracy", certificate.DeviceAccuracy));
+
+            if (HasNumber(certificate.DeviceAccuracy))
+            {
+                column.Item().Element(c => Field(c, "الدقة", "Accuracy", certificate.DeviceAccuracy));
+            }
             column.Item().Element(c => Field(c, "القسم", "Department", certificate.DepartmentNameAr, certificate.DepartmentNameEn));
 
             column.Item().PaddingTop(4).Element(c => Section(c, "نتيجة الفحص", "Inspection result"));
@@ -181,7 +195,7 @@ public class CertificatePdfService : ICertificatePdf
             column.Item().PaddingTop(4).Element(c => Section(c, "المرجع والإجراء", "Reference & procedure"));
 
             column.Item().Element(c => Field(c, "المعيار المرجعي", "Reference standard",
-                string.IsNullOrWhiteSpace(certificate.ReferenceStandardName) ? "لم يُسجل / not recorded" : certificate.ReferenceStandardName!));
+                string.IsNullOrWhiteSpace(certificate.ReferenceStandardName) ? "—  (يُستكمل) / to be completed" : certificate.ReferenceStandardName!));
 
             if (!string.IsNullOrWhiteSpace(certificate.ReferenceStandardCertificate))
             {
@@ -209,7 +223,7 @@ public class CertificatePdfService : ICertificatePdf
             }
 
             column.Item().Element(c => Field(c, "ظروف المعايرة", "Conditions",
-                conditions.Count == 0 ? "لم تُسجل / not recorded" : string.Join("  ·  ", conditions)));
+                conditions.Count == 0 ? "—  (يُستكمل) / to be completed" : string.Join("  ·  ", conditions)));
 
             // ---- the measurement points
             var readings = certificate.Readings ?? Array.Empty<CertificateReadingDto>();
@@ -289,23 +303,36 @@ public class CertificatePdfService : ICertificatePdf
                     .FontSize(10).FontColor(Danger);
             }
 
-            column.Item().PaddingTop(10).Table(table =>
+            column.Item().PaddingTop(6).Table(table =>
             {
                 table.ColumnsDefinition(columns =>
                 {
                     columns.RelativeColumn();
-                    columns.ConstantColumn(20);
-                    columns.ConstantColumn(160);
+                    columns.ConstantColumn(16);
+                    columns.RelativeColumn();
+                    columns.ConstantColumn(150);
                 });
 
                 table.Cell().Column(signature =>
                 {
                     signature.Item().Text("توقيع الفاحص / Inspector signature").FontSize(9).FontColor(Muted);
-                    signature.Item().PaddingTop(16).LineHorizontal(1).LineColor("#9aaba4");
+                    signature.Item().PaddingTop(12).LineHorizontal(1).LineColor("#9aaba4");
                     signature.Item().PaddingTop(6).Text(certificate.InspectorName).FontSize(10).Bold();
                 });
 
                 table.Cell().Text(string.Empty);
+
+                table.Cell().Column(signature =>
+                {
+                    // The approver signs the numbers they approved, on the page the numbers are on.
+                    signature.Item().Text("توقيع المعتمد / Approved by").FontSize(9).FontColor(Muted);
+                    signature.Item().PaddingTop(12).LineHorizontal(1).LineColor("#9aaba4");
+                    signature.Item().PaddingTop(6)
+                        .Text(string.IsNullOrWhiteSpace(certificate.ApprovedByName)
+                            ? "—  (يُستكمل)"
+                            : certificate.ApprovedByName!)
+                        .FontSize(10).Bold();
+                });
 
                 table.Cell()
                     .Border(1).BorderColor("#cfd7d2").Padding(14)
@@ -319,6 +346,10 @@ public class CertificatePdfService : ICertificatePdf
             });
         });
     }
+
+    /// <summary>True when a field holds a real figure, not just a unit such as "% FS".</summary>
+    private static bool HasNumber(string? value) =>
+        !string.IsNullOrWhiteSpace(value) && value.Any(char.IsDigit);
 
     /// <summary>A measured value as the paper prints it: nothing invented, no trailing zeros.</summary>
     private static string Number(decimal? value) => value is null ? "—" : value.Value.ToString("0.###");
@@ -345,7 +376,7 @@ public class CertificatePdfService : ICertificatePdf
     {
         container
             .BorderBottom(1).BorderColor(Line)
-            .PaddingBottom(6)
+            .PaddingBottom(4)
             .Row(row =>
             {
                 row.RelativeItem().Column(right =>
