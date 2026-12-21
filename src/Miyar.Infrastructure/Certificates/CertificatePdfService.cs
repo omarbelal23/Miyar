@@ -147,10 +147,22 @@ public class CertificatePdfService : ICertificatePdf
                         text.Span($"   {resultEn}").FontSize(10).FontColor(tone);
                     });
 
-                    row.RelativeItem().AlignLeft().Text(text =>
+                    row.RelativeItem().AlignLeft().Column(column =>
                     {
-                        text.Span("الفاحص  ").FontColor(Muted).FontSize(10);
-                        text.Span(certificate.InspectorName).FontSize(11).Bold();
+                        column.Item().Text(text =>
+                        {
+                            text.Span("الفاحص  ").FontColor(Muted).FontSize(10);
+                            text.Span(certificate.InspectorName).FontSize(11).Bold();
+                        });
+
+                        if (!string.IsNullOrWhiteSpace(certificate.ApprovedByName))
+                        {
+                            column.Item().Text(text =>
+                            {
+                                text.Span("الاعتماد  ").FontColor(Muted).FontSize(10);
+                                text.Span(certificate.ApprovedByName).FontSize(11).Bold();
+                            });
+                        }
                     });
                 });
 
@@ -163,6 +175,105 @@ public class CertificatePdfService : ICertificatePdf
                 ? PrintedDate.Day(certificate.NextDueAtUtc)
                 : "لا تاريخ - يُعاير من جديد / No date - recalibrate first";
             column.Item().Element(c => Field(c, "الاستحقاق القادم", "Next due", nextDue));
+
+
+            // ---- traceability, procedure and conditions: what an auditor checks before reading a result
+            column.Item().PaddingTop(4).Element(c => Section(c, "المرجع والإجراء", "Reference & procedure"));
+
+            column.Item().Element(c => Field(c, "المعيار المرجعي", "Reference standard",
+                string.IsNullOrWhiteSpace(certificate.ReferenceStandardName) ? "لم يُسجل / not recorded" : certificate.ReferenceStandardName!));
+
+            if (!string.IsNullOrWhiteSpace(certificate.ReferenceStandardCertificate))
+            {
+                column.Item().Element(c => Field(c, "شهادة المعيار", "Standard certificate", certificate.ReferenceStandardCertificate!));
+            }
+
+            if (certificate.ReferenceStandardDueAtUtc is not null)
+            {
+                column.Item().Element(c => Field(c, "صلاحية المعيار", "Standard due", PrintedDate.Day(certificate.ReferenceStandardDueAtUtc!.Value)));
+            }
+
+            if (!string.IsNullOrWhiteSpace(certificate.ProcedureRef))
+            {
+                column.Item().Element(c => Field(c, "إجراء المعايرة", "Procedure", certificate.ProcedureRef!));
+            }
+
+            var conditions = new List<string>();
+            if (certificate.TemperatureC is not null)
+            {
+                conditions.Add($"{certificate.TemperatureC.Value:0.#} °C");
+            }
+            if (certificate.HumidityPercent is not null)
+            {
+                conditions.Add($"{certificate.HumidityPercent.Value:0.#} % RH");
+            }
+
+            column.Item().Element(c => Field(c, "ظروف المعايرة", "Conditions",
+                conditions.Count == 0 ? "لم تُسجل / not recorded" : string.Join("  ·  ", conditions)));
+
+            // ---- the measurement points
+            var readings = certificate.Readings ?? Array.Empty<CertificateReadingDto>();
+            if (readings.Count > 0)
+            {
+                column.Item().PaddingTop(4).Element(c => Section(c, "نقاط القياس", "Measurement points"));
+
+                column.Item().Table(table =>
+                {
+                    table.ColumnsDefinition(columns =>
+                    {
+                        columns.RelativeColumn(1.4f);
+                        columns.RelativeColumn();
+                        columns.RelativeColumn();
+                        columns.RelativeColumn();
+                        columns.RelativeColumn();
+                        columns.ConstantColumn(52);
+                    });
+
+                    foreach (var header in new[] { "النقطة / Point", "المرجع / Reference", "القراءة / Reading", "الخطأ / Error", "الحد / Limit", "النتيجة" })
+                    {
+                        table.Cell().Background("#eef4f1").Padding(5)
+                            .Text(header).FontSize(8.5f).Bold().FontColor(Accent);
+                    }
+
+                    foreach (var reading in readings)
+                    {
+                        var tone = reading.Passed == false ? Danger : Ink;
+
+                        table.Cell().BorderBottom(1).BorderColor(Line).Padding(5).Text(reading.Point).FontSize(9);
+                        table.Cell().BorderBottom(1).BorderColor(Line).Padding(5).Text(Number(reading.ReferenceValue)).FontSize(9);
+                        table.Cell().BorderBottom(1).BorderColor(Line).Padding(5).Text(Number(reading.MeasuredValue)).FontSize(9);
+                        table.Cell().BorderBottom(1).BorderColor(Line).Padding(5).Text(Number(reading.ErrorValue)).FontSize(9).FontColor(tone);
+                        table.Cell().BorderBottom(1).BorderColor(Line).Padding(5).Text(Number(reading.Tolerance)).FontSize(9);
+                        table.Cell().BorderBottom(1).BorderColor(Line).Padding(5)
+                            .Text(reading.Passed is null ? "—" : reading.Passed.Value ? "مطابق" : "غير مطابق")
+                            .FontSize(8.5f).FontColor(tone);
+                    }
+                });
+
+                if (!string.IsNullOrWhiteSpace(certificate.DeviceUnit))
+                {
+                    column.Item().Text($"القيم بوحدة {certificate.DeviceUnit} / values in {certificate.DeviceUnit}").FontSize(8).FontColor(Muted);
+                }
+            }
+
+            // ---- uncertainty and the rule the decision was made by
+            if (certificate.UncertaintyValue is not null || !string.IsNullOrWhiteSpace(certificate.DecisionRule))
+            {
+                column.Item().PaddingTop(4).Element(c => Section(c, "عدم اليقين والحكم", "Uncertainty & decision"));
+
+                if (certificate.UncertaintyValue is not null)
+                {
+                    var unit = string.IsNullOrWhiteSpace(certificate.UncertaintyUnit) ? certificate.DeviceUnit : certificate.UncertaintyUnit!;
+                    var coverage = certificate.CoverageFactor is null ? string.Empty : $"  (k = {certificate.CoverageFactor.Value:0.#})";
+                    column.Item().Element(c => Field(c, "عدم اليقين الموسع", "Expanded uncertainty",
+                        $"± {certificate.UncertaintyValue.Value:0.###} {unit}{coverage}"));
+                }
+
+                if (!string.IsNullOrWhiteSpace(certificate.DecisionRule))
+                {
+                    column.Item().Element(c => Field(c, "قاعدة القبول", "Decision rule", certificate.DecisionRule!));
+                }
+            }
 
             if (!string.IsNullOrWhiteSpace(certificate.Notes))
             {
@@ -208,6 +319,9 @@ public class CertificatePdfService : ICertificatePdf
             });
         });
     }
+
+    /// <summary>A measured value as the paper prints it: nothing invented, no trailing zeros.</summary>
+    private static string Number(decimal? value) => value is null ? "—" : value.Value.ToString("0.###");
 
     /// <summary>The same link as the footer, as a code a phone can scan off the paper.</summary>
     private static byte[] VerificationQr(string url)
@@ -256,7 +370,14 @@ public class CertificatePdfService : ICertificatePdf
 
     private static void Footer(IContainer container, InspectionCertificateDto certificate)
     {
-        container
+        container.Column(footer =>
+        {
+        footer.Item()
+            .PaddingBottom(6)
+            .Text("لا يجوز إعادة إنتاج هذه الشهادة إلا كاملة. / This certificate shall not be reproduced except in full.")
+            .FontSize(7.5f).FontColor(Muted);
+
+        footer.Item()
             .BorderTop(1).BorderColor(Line)
             .PaddingTop(10)
             .Row(row =>
@@ -270,7 +391,18 @@ public class CertificatePdfService : ICertificatePdf
                         .FontSize(8).FontColor(Muted);
                 });
 
-                row.AutoItem().AlignBottom().Text("معيار · Miyar").FontSize(9).FontColor(Muted);
+                row.AutoItem().AlignBottom().Column(column =>
+                {
+                    column.Item().AlignLeft().Text("معيار · Miyar").FontSize(9).FontColor(Muted);
+                    column.Item().AlignLeft().Text(text =>
+                    {
+                        text.Span("صفحة ").FontSize(8).FontColor(Muted);
+                        text.CurrentPageNumber().FontSize(8).FontColor(Muted);
+                        text.Span(" من ").FontSize(8).FontColor(Muted);
+                        text.TotalPages().FontSize(8).FontColor(Muted);
+                    });
+                });
             });
+        });
     }
 }

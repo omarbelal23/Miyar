@@ -230,6 +230,7 @@ public class InspectionService
             .AsNoTracking()
             .Include(i => i.Equipment)
             .Include(i => i.Department)
+            .Include(i => i.Readings)
             .FirstOrDefaultAsync(i => i.Id == id, cancellationToken);
 
         if (inspection is null || !CanSee(inspection.DepartmentId))
@@ -256,7 +257,26 @@ public class InspectionService
             inspection.Notes,
             _links.BuildCertificateVerifyUrl(inspection.CertificateNumber, equipment.SerialNumber, inspection.InspectedAtUtc),
             _links.CertificateVerifyCode(inspection.CertificateNumber, equipment.SerialNumber, inspection.InspectedAtUtc),
-            DateTime.UtcNow);
+            DateTime.UtcNow,
+            inspection.ReferenceStandardName,
+            inspection.ReferenceStandardCertificate,
+            inspection.ReferenceStandardDueAtUtc,
+            inspection.ProcedureRef,
+            inspection.TemperatureC,
+            inspection.HumidityPercent,
+            inspection.UncertaintyValue,
+            inspection.UncertaintyUnit,
+            inspection.CoverageFactor,
+            inspection.DecisionRule,
+            inspection.ApprovedByName,
+            inspection.ApprovedAtUtc,
+            equipment.Unit,
+            equipment.Workshop,
+            inspection.Readings
+                .OrderBy(r => r.Position)
+                .Select(r => new CertificateReadingDto(
+                    r.Position, r.Point, r.ReferenceValue, r.MeasuredValue, r.ErrorValue, r.Tolerance, r.Unit, r.Passed))
+                .ToList());
     }
 
     /// <summary>
@@ -318,8 +338,52 @@ public class InspectionService
             NextDueAtUtc = inspectedAt.AddDays(validityDays),
             Notes = notes,
             DeviceWasOutOfService = equipment.IsOutOfService,
-            CertificateNumber = await NextCertificateNumberAsync(inspectedAt, cancellationToken)
+            CertificateNumber = await NextCertificateNumberAsync(inspectedAt, cancellationToken),
+            ReferenceStandardName = Trim(request.ReferenceStandardName),
+            ReferenceStandardCertificate = Trim(request.ReferenceStandardCertificate),
+            ReferenceStandardDueAtUtc = request.ReferenceStandardDueAtUtc?.ToUniversalTime(),
+            ProcedureRef = Trim(request.ProcedureRef),
+            TemperatureC = request.TemperatureC,
+            HumidityPercent = request.HumidityPercent,
+            UncertaintyValue = request.UncertaintyValue,
+            UncertaintyUnit = Trim(request.UncertaintyUnit),
+            CoverageFactor = request.CoverageFactor,
+            DecisionRule = Trim(request.DecisionRule),
+            ApprovedByName = Trim(request.ApprovedByName),
+            ApprovedAtUtc = string.IsNullOrWhiteSpace(request.ApprovedByName) ? null : now
         };
+
+        // The points are the measurement, so they are written with the inspection, in order, with
+        // the error computed once here: the printed error can then never drift from the readings.
+        var position = 0;
+        foreach (var reading in request.Readings ?? Array.Empty<CreateReadingRequest>())
+        {
+            if (string.IsNullOrWhiteSpace(reading.Point) && reading.MeasuredValue is null && reading.ReferenceValue is null)
+            {
+                continue;
+            }
+
+            position++;
+            decimal? error = reading.MeasuredValue is not null && reading.ReferenceValue is not null
+                ? reading.MeasuredValue - reading.ReferenceValue
+                : null;
+
+            bool? passed = reading.Passed ?? (error is not null && reading.Tolerance is not null
+                ? Math.Abs(error.Value) <= Math.Abs(reading.Tolerance.Value)
+                : null);
+
+            inspection.Readings.Add(new InspectionReading
+            {
+                Position = position,
+                Point = (reading.Point ?? string.Empty).Trim(),
+                ReferenceValue = reading.ReferenceValue,
+                MeasuredValue = reading.MeasuredValue,
+                ErrorValue = error,
+                Tolerance = reading.Tolerance,
+                Unit = Trim(reading.Unit) ?? equipment.Unit,
+                Passed = passed
+            });
+        }
 
         if (request.Passed)
         {
@@ -443,4 +507,8 @@ public class InspectionService
             inspection.DeviceWasOutOfService,
             equipment.NextDueAtUtc == inspection.NextDueAtUtc,
             (int)Math.Floor((inspection.NextDueAtUtc - now).TotalDays));
+
+    /// <summary>Empty text is stored as nothing, so a certificate never prints a blank field.</summary>
+    private static string? Trim(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

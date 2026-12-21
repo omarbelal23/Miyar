@@ -27,7 +27,28 @@ public sealed record CreateInspectionRequest(
     DateTime? InspectedAtUtc,
     bool Passed,
     int? ValidityDays,
-    string? Notes);
+    string? Notes,
+    string? ReferenceStandardName = null,
+    string? ReferenceStandardCertificate = null,
+    DateTime? ReferenceStandardDueAtUtc = null,
+    string? ProcedureRef = null,
+    decimal? TemperatureC = null,
+    decimal? HumidityPercent = null,
+    decimal? UncertaintyValue = null,
+    string? UncertaintyUnit = null,
+    decimal? CoverageFactor = null,
+    string? DecisionRule = null,
+    string? ApprovedByName = null,
+    IReadOnlyList<CreateReadingRequest>? Readings = null);
+
+/// <summary>One measurement point as the technician types it: the point, what was read, the limit.</summary>
+public sealed record CreateReadingRequest(
+    string Point,
+    decimal? ReferenceValue,
+    decimal? MeasuredValue,
+    decimal? Tolerance,
+    string? Unit,
+    bool? Passed = null);
 
 public sealed record InspectionQuery(
     int? EquipmentId,

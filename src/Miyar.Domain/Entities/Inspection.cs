@@ -46,4 +46,42 @@ public class Inspection : BaseEntity
 
     /// <summary>The device's state before this inspection, so the audit trail can explain a change.</summary>
     public bool DeviceWasOutOfService { get; set; }
+
+    // ---- what an auditor reads on the certificate ----
+
+    /// <summary>The reference standard the device was checked against, by name.</summary>
+    public string? ReferenceStandardName { get; set; }
+
+    /// <summary>That standard's own calibration certificate number, so traceability is on the paper.</summary>
+    public string? ReferenceStandardCertificate { get; set; }
+
+    /// <summary>When the reference standard is next due; a traceable chain with a lapsed link is no chain.</summary>
+    public DateTime? ReferenceStandardDueAtUtc { get; set; }
+
+    /// <summary>The lab's procedure, as a reference it can produce when asked.</summary>
+    public string? ProcedureRef { get; set; }
+
+    /// <summary>Temperature in the lab at the time, degrees Celsius.</summary>
+    public decimal? TemperatureC { get; set; }
+
+    /// <summary>Relative humidity in the lab at the time, percent.</summary>
+    public decimal? HumidityPercent { get; set; }
+
+    /// <summary>Expanded uncertainty of measurement, printed as ± value unit.</summary>
+    public decimal? UncertaintyValue { get; set; }
+
+    public string? UncertaintyUnit { get; set; }
+
+    /// <summary>The coverage factor behind that uncertainty, usually 2 for 95%.</summary>
+    public decimal? CoverageFactor { get; set; }
+
+    /// <summary>The rule used to decide pass or fail, stated so the decision can be checked.</summary>
+    public string? DecisionRule { get; set; }
+
+    /// <summary>Who approved the certificate, when it is someone other than the inspector.</summary>
+    public string? ApprovedByName { get; set; }
+
+    public DateTime? ApprovedAtUtc { get; set; }
+
+    public ICollection<InspectionReading> Readings { get; set; } = new List<InspectionReading>();
 }

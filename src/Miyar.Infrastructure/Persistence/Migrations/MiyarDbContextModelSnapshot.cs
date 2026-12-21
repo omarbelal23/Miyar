@@ -453,6 +453,42 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ApprovedByName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("CoverageFactor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DecisionRule")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("HumidityPercent")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProcedureRef")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReferenceStandardCertificate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ReferenceStandardDueAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReferenceStandardName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("TemperatureC")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UncertaintyUnit")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("UncertaintyValue")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("CertificateNumber")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -642,6 +678,64 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                     b.Navigation("Equipment");
 
                     b.Navigation("ReportedBy");
+                });
+
+            modelBuilder.Entity("Miyar.Domain.Entities.InspectionReading", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("ErrorValue")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("InspectionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("MeasuredValue")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool?>("Passed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Point")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("ReferenceValue")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("Tolerance")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Unit")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InspectionId");
+
+                    b.ToTable("InspectionReadings", (string)null);
+                });
+
+            modelBuilder.Entity("Miyar.Domain.Entities.InspectionReading", b =>
+                {
+                    b.HasOne("Miyar.Domain.Entities.Inspection", "Inspection")
+                        .WithMany("Readings")
+                        .HasForeignKey("InspectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Inspection");
                 });
 
             modelBuilder.Entity("Miyar.Domain.Entities.Inspection", b =>

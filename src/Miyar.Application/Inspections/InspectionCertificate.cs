@@ -22,4 +22,30 @@ public sealed record InspectionCertificateDto(
     string? Notes,
     string VerificationUrl,
     string VerificationCode,
-    DateTime GeneratedAtUtc);
+    DateTime GeneratedAtUtc,
+    string? ReferenceStandardName = null,
+    string? ReferenceStandardCertificate = null,
+    DateTime? ReferenceStandardDueAtUtc = null,
+    string? ProcedureRef = null,
+    decimal? TemperatureC = null,
+    decimal? HumidityPercent = null,
+    decimal? UncertaintyValue = null,
+    string? UncertaintyUnit = null,
+    decimal? CoverageFactor = null,
+    string? DecisionRule = null,
+    string? ApprovedByName = null,
+    DateTime? ApprovedAtUtc = null,
+    string DeviceUnit = "",
+    string? Workshop = null,
+    IReadOnlyList<CertificateReadingDto>? Readings = null);
+
+/// <summary>One measurement point as the certificate prints it.</summary>
+public sealed record CertificateReadingDto(
+    int Position,
+    string Point,
+    decimal? ReferenceValue,
+    decimal? MeasuredValue,
+    decimal? ErrorValue,
+    decimal? Tolerance,
+    string? Unit,
+    bool? Passed);

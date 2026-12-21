@@ -17,6 +17,8 @@ public interface IApplicationDbContext
 
     DbSet<Inspection> Inspections { get; }
 
+    DbSet<InspectionReading> InspectionReadings { get; }
+
     DbSet<AuditEntry> AuditEntries { get; }
 
     DbSet<FaultReport> FaultReports { get; }

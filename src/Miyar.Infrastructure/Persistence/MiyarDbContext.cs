@@ -34,6 +34,8 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
 
     public DbSet<Inspection> Inspections => Set<Inspection>();
 
+    public DbSet<InspectionReading> InspectionReadings => Set<InspectionReading>();
+
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
     public DbSet<FaultReport> FaultReports => Set<FaultReport>();
