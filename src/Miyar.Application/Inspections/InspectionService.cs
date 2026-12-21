@@ -501,7 +501,15 @@ public class InspectionService
             });
         }
 
-        if (request.Passed)
+        // A sheet with no acceptance limit judges nothing, so it must not move the device either
+        // way: no fresh twelve months, and no out-of-service either. The paper says no decision.
+        var decisionPossible = inspection.Readings.Any(r => r.Tolerance is not null);
+
+        if (!decisionPossible)
+        {
+            equipment.UpdatedAtUtc = now;
+        }
+        else if (request.Passed)
         {
             // A passed inspection is the calibration event: it clears the fault and sets the
             // next due date from the day of the inspection, not from today.

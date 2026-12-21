@@ -222,9 +222,11 @@ public class CertificatePdfService : ICertificatePdf
 
             // A failed inspection has no next due date: nothing is due, the device is out of service
             // until it passes. Printing a date there would be a promise the lab is not making.
-            var nextDue = certificate.Passed
-                ? PrintedDate.Day(certificate.NextDueAtUtc)
-                : "لا تاريخ — يُعاد الحساب بعد معايرة ناجحة / No date - recalculated after a passing calibration";
+            var nextDue = !certificate.DecisionPossible
+                ? "لا تاريخ — لا يُحسب استحقاق قبل صدور حكم / No date - no due date until a decision"
+                : certificate.Passed
+                    ? PrintedDate.Day(certificate.NextDueAtUtc)
+                    : "لا تاريخ — يُعاد الحساب بعد معايرة ناجحة / No date - recalculated after a passing calibration";
             column.Item().Element(c => Field(c, "الاستحقاق القادم", "Next due", nextDue));
 
 

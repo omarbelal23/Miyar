@@ -72,11 +72,13 @@ public static class CertificateVerifyPage
             (T("مدة الصلاحية", "Validity"), $"{certificate.ValidityDays} {T("يوم", "days")}"),
             (
                 T("الاستحقاق القادم", "Next due"),
-                certificate.Passed
-                    ? certificate.NextDueAtUtc is null
-                        ? T("غير محدد", "Not set")
-                        : PrintedDate.Day(certificate.NextDueAtUtc.Value)
-                    : T("لا تاريخ - يُعاير من جديد أولًا", "No date - recalibrate first")
+                !certificate.DecisionPossible
+                    ? T("لا تاريخ — لا يُحسب استحقاق قبل صدور حكم", "No date - no due date until a decision")
+                    : certificate.Passed
+                        ? certificate.NextDueAtUtc is null
+                            ? T("غير محدد", "Not set")
+                            : PrintedDate.Day(certificate.NextDueAtUtc.Value)
+                        : T("لا تاريخ - يُعاد الحساب بعد معايرة ناجحة", "No date - recalculated after a passing calibration")
             )
         };
 
