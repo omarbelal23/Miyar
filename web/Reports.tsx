@@ -143,8 +143,16 @@ export default function Reports() {
                       </div>
                     ) : (
                       <div className="trend-bars" title={`${month.issued}`}>
-                        <span className="trend-bar fail" style={{ height: `${(month.failed / max) * 100}%` }} />
-                        <span className="trend-bar pass" style={{ height: `${(month.passed / max) * 100}%` }} />
+                        {/* A month with no failure draws no failure segment at all. The bar has a
+                            2 px minimum height so a zero-height segment would still paint a red
+                            line, and a red line on a month with no failures is a lie about the
+                            one thing this chart exists to show. */}
+                        {month.failed > 0 ? (
+                          <span className="trend-bar fail" style={{ height: `${(month.failed / max) * 100}%` }} />
+                        ) : null}
+                        {month.passed > 0 ? (
+                          <span className="trend-bar pass" style={{ height: `${(month.passed / max) * 100}%` }} />
+                        ) : null}
                       </div>
                     )}
                     <span className="trend-label">{pick(month.monthAr, month.monthEn)}</span>

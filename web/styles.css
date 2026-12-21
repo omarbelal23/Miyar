@@ -175,7 +175,10 @@ a {
 .nav-link {
   padding: 7px 12px;
   border-radius: 8px;
-  font-size: 14px;
+  /* 15 px, not 14: at 14 the dot on the غ in "سجل التغييرات" disappeared and the word read
+     as "سجل التسخيرات". A header that misreads its own page is worse than a slightly
+     larger one. */
+  font-size: 15px;
   font-weight: 500;
   color: var(--ink-2);
   text-decoration: none;
@@ -1310,7 +1313,7 @@ select.input {
 
   .nav-link {
     padding: 6px 10px;
-    font-size: 13.5px;
+    font-size: 14.5px;
   }
 
   .header-end {
