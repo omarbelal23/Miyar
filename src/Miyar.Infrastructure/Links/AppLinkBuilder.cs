@@ -28,7 +28,7 @@ public class AppLinkBuilder : IAppLinkBuilder
         $"{_publicBaseUrl}/equipment/{qrToken}";
 
     public string BuildCertificateVerifyUrl(string certificateNumber, string? serialNumber, DateTime inspectedAtUtc) =>
-        $"{_publicBaseUrl}/verify/{certificateNumber}?k={CertificateVerifyCode(certificateNumber, serialNumber, inspectedAtUtc)}";
+        $"{_publicBaseUrl}/verify/{certificateNumber}?k={CertificateVerifyCode(certificateNumber, null, inspectedAtUtc)}";
 
     public string CertificateVerifyCode(string certificateNumber, string? serialNumber, DateTime inspectedAtUtc) =>
         VerifyCode.For(certificateNumber, serialNumber, inspectedAtUtc, _verifySecrets[0]);

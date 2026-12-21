@@ -26,7 +26,12 @@ public static class CertificateVerifyPage
         var expired = certificate.Passed && certificate.NextDueAtUtc is not null && certificate.NextDueAtUtc <= nowUtc;
         var replaced = !string.IsNullOrWhiteSpace(certificate.ReplacedByCertificateNumber);
 
-        var (stateClass, stateText, stateNote) = replaced
+        var (stateClass, stateText, stateNote) = certificate.DeviceMissing
+            ? ("out",
+                T("الجهاز لم يعد في السجل", "The device is no longer in the register"),
+                T("هذه الشهادة تخص جهازًا أُزيل من سجل المعمل؛ لا يمكن تأكيد صلاحيتها من هذه الصفحة.",
+                  "This certificate refers to a device that has been removed from the lab register; its validity cannot be confirmed here."))
+            : replaced
             ? ("expired",
                 T("الشهادة مُستبدلة", "This certificate has been superseded"),
                 T($"استُبدلت بشهادة {certificate.ReplacedByCertificateNumber}؛ لا تصلح هذه الورقة دليلًا على المعايرة الحالية.",
@@ -45,7 +50,7 @@ public static class CertificateVerifyPage
                             ? T("سارية حتى إشعار آخر.", "Valid until further notice.")
                             : T($"سارية حتى {PrintedDate.Day(certificate.NextDueAtUtc.Value)}.", $"Valid until {PrintedDate.Day(certificate.NextDueAtUtc.Value)}."));
 
-        if (certificate.DeviceIsOutOfService && certificate.Passed && !replaced)
+        if (certificate.DeviceIsOutOfService && certificate.Passed && !replaced && !certificate.DeviceMissing)
         {
             stateNote = T("الجهاز خارج الخدمة الآن، وهذه الشهادة لم تعد تصفه.", "The device is out of service now; this certificate no longer describes it.");
             stateClass = "out";

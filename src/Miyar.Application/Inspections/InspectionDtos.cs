@@ -90,4 +90,5 @@ public sealed record PublicCertificateDto(
     decimal? UncertaintyValue = null,
     string? UncertaintyUnit = null,
     decimal? CoverageFactor = null,
-    IReadOnlyList<CertificateReadingDto>? Readings = null);
+    IReadOnlyList<CertificateReadingDto>? Readings = null,
+    bool DeviceMissing = false);

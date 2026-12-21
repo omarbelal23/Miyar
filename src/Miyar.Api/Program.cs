@@ -388,7 +388,7 @@ app.MapGet("/verify/{certificateNumber}", async (
 
             if (!VerifyCode.Matches(
                     certificate.CertificateNumber,
-                    certificate.SerialNumber,
+                    null,
                     certificate.InspectedAtUtc,
                     secrets,
                     k))

@@ -52,7 +52,7 @@ public class PublicAddressLinkBuilder : IAppLinkBuilder
     public string BuildEquipmentScanUrl(string qrToken) => $"{PublicBaseUrl}/equipment/{qrToken}";
 
     public string BuildCertificateVerifyUrl(string certificateNumber, string? serialNumber, DateTime inspectedAtUtc) =>
-        $"{PublicBaseUrl}/verify/{certificateNumber}?k={CertificateVerifyCode(certificateNumber, serialNumber, inspectedAtUtc)}";
+        $"{PublicBaseUrl}/verify/{certificateNumber}?k={CertificateVerifyCode(certificateNumber, null, inspectedAtUtc)}";
 
     public string CertificateVerifyCode(string certificateNumber, string? serialNumber, DateTime inspectedAtUtc) =>
         VerifyCode.For(certificateNumber, serialNumber, inspectedAtUtc, _verifySecrets[0]);

@@ -172,9 +172,11 @@ public class InspectionService
 
     public async Task<InspectionDto> GetByCertificateAsync(string certificateNumber, CancellationToken cancellationToken)
     {
+        // The device is loaded on its own, not through the navigation: a required navigation joins
+        // inner, and a certificate whose device row is gone would simply disappear - the page would
+        // answer "no such certificate" to a sheet that exists.
         var inspection = await _db.Inspections
             .AsNoTracking()
-            .Include(i => i.Equipment)
             .Include(i => i.Department)
             .Include(i => i.Readings)
             .FirstOrDefaultAsync(i => i.CertificateNumber == certificateNumber, cancellationToken);
@@ -196,10 +198,13 @@ public class InspectionService
         string certificateNumber,
         CancellationToken cancellationToken)
     {
+        // The device is not joined here: a required navigation joins inner, and a certificate whose
+        // device row is gone would vanish - the page would tell a stranger the certificate does not
+        // exist, when the truth is that its device has left the register.
         var inspection = await _db.Inspections
             .AsNoTracking()
-            .Include(i => i.Equipment)
             .Include(i => i.Department)
+            .Include(i => i.Readings)
             .FirstOrDefaultAsync(i => i.CertificateNumber == certificateNumber, cancellationToken);
 
         if (inspection is null)
@@ -207,7 +212,40 @@ public class InspectionService
             throw new NotFoundException(MessageKeys.CertificateNotFound, certificateNumber);
         }
 
-        var equipment = inspection.Equipment!;
+        // A certificate whose device row is gone must not read as valid: the paper exists and the
+        // device does not, and that is exactly the case where a page that says "سارية" misleads.
+        var equipment = await _db.Equipment
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => e.Id == inspection.EquipmentId, cancellationToken);
+
+        if (equipment is null)
+        {
+            return new PublicCertificateDto(
+                inspection.CertificateNumber,
+                string.Empty,
+                null,
+                null,
+                inspection.Department?.NameAr ?? string.Empty,
+                inspection.Department?.NameEn ?? string.Empty,
+                inspection.InspectorName,
+                inspection.InspectedAtUtc,
+                inspection.Passed,
+                inspection.ValidityDays,
+                inspection.NextDueAtUtc,
+                inspection.CreatedAtUtc,
+                false,
+                null,
+                inspection.ReferenceStandardName,
+                inspection.UncertaintyValue,
+                inspection.UncertaintyUnit,
+                inspection.CoverageFactor,
+                inspection.Readings
+                    .OrderBy(r => r.Position)
+                    .Select(r => new CertificateReadingDto(
+                        r.Position, r.Point, r.ReferenceValue, r.MeasuredValue, r.ErrorValue, r.Tolerance, r.Unit, r.Passed))
+                    .ToList(),
+                true);
+        }
 
         // A certificate that has been replaced must never verify as current: the paper still exists
         // in someone's drawer, and a stranger scanning it has to learn it is out of date.
@@ -280,7 +318,9 @@ public class InspectionService
             inspection.NextDueAtUtc,
             inspection.Notes,
             _links.BuildCertificateVerifyUrl(inspection.CertificateNumber, equipment.SerialNumber, inspection.InspectedAtUtc),
-            _links.CertificateVerifyCode(inspection.CertificateNumber, equipment.SerialNumber, inspection.InspectedAtUtc),
+            // The code depends on the certificate and its date only: a device that is later removed
+            // from the register must not turn a genuine sheet into "no such certificate".
+            _links.CertificateVerifyCode(inspection.CertificateNumber, null, inspection.InspectedAtUtc),
             DateTime.UtcNow,
             inspection.ReferenceStandardName,
             inspection.ReferenceStandardCertificate,
