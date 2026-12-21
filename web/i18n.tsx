@@ -273,6 +273,7 @@ const messages = {
   'dash.inspections': ['فحوصات', 'inspections'],
   'dash.passRate': ['نسبة النجاح', 'Pass rate'],
   'dash.updated': ['آخر تحديث', 'Updated'],
+  'dash.import': ['استيراد ملف', 'Import a file'],
   'dash.deptBreakdown': ['توزيع الأقسام', 'By department'],
   'dash.devices': ['أجهزة', 'devices'],
   'dash.emptyTitle': ['السجل فارغ', 'The register is empty'],

@@ -51,6 +51,15 @@ export default function Data() {
     void load();
   }, [load]);
 
+  // The dashboard's import button lands here with #import: put the file picker in front of him
+  // rather than at the top of a page he then has to read.
+  useEffect(() => {
+    if (window.location.hash !== '#import') return;
+    const input = document.querySelector<HTMLInputElement>('#import input[type=file]');
+    document.getElementById('import')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    input?.focus({ preventScroll: true });
+  }, []);
+
   const runBackup = async () => {
     setBusy('run');
     try {
@@ -104,6 +113,7 @@ export default function Data() {
 
       {notice ? <Notice tone="success">{notice}</Notice> : null}
 
+      <div id="import">
       <Card title={t('data.importTitle')}>
         <p className="card-lead">{t('data.importLead')}</p>
         <label className="drop">
@@ -170,6 +180,7 @@ export default function Data() {
           </div>
         ) : null}
       </Card>
+      </div>
 
       <Card title={t('data.backupTitle')}>
         <p className="card-lead">{t('data.backupLead')}</p>

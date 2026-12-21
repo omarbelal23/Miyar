@@ -174,6 +174,11 @@ export default function Dashboard() {
                 </span>
               </span>
             ) : null}
+            {isAdmin ? (
+              <Link className="btn btn-ghost btn-sm" to="/data#import">
+                {t('dash.import')}
+              </Link>
+            ) : null}
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => void load()}>
               {t('action.refresh')}
             </button>

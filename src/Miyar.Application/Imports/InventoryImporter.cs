@@ -288,6 +288,14 @@ public class InventoryImporter
 
             // The row under a device carries what the template prints on a second line: its type,
             // its unit, and the registry number of the person responsible for it.
+            // The template repeats its column headings at the top of every page. A heading row is
+            // not a device's second line: reading it as one would name the device "Item Description"
+            // and count the twelve month numbers as twelve execution marks.
+            if (IsTableHeader(description, code) || IsTableHeader(description, number))
+            {
+                continue;
+            }
+
             if (pending is not null && !hasNumber && !string.IsNullOrWhiteSpace(description))
             {
                 if (!IsHeading(description))
@@ -820,6 +828,19 @@ public class InventoryImporter
         && !code.All(ch => ch == 'ـ' || ch == '-' || ch == '_')
         && !string.Equals(code, "Code", StringComparison.OrdinalIgnoreCase)
         && !string.Equals(code, "كود", StringComparison.Ordinal);
+
+    private static bool IsTableHeader(string text, string other)
+    {
+        var tokens = new[]
+        {
+            "NO", "Item Description", "Code", "كود", "عام",
+            "أسم الجهاز", "اسم الجهاز", "المسئول", "المدى", "الموديل", "المسلسل", "معايير القبول"
+        };
+        var cleaned = text.Trim();
+
+        return tokens.Any(t => string.Equals(cleaned, t, StringComparison.OrdinalIgnoreCase))
+            || tokens.Any(t => string.Equals(other.Trim(), t, StringComparison.OrdinalIgnoreCase));
+    }
 
     private static bool IsHeading(string text) =>
         text.Contains("الإعداد", StringComparison.Ordinal)
