@@ -127,6 +127,15 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ReferenceStandardCertificate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ReferenceStandardDueAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReferenceStandardName")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("UpdatedAtUtc")
                         .HasColumnType("TEXT");
 
@@ -311,6 +320,15 @@ namespace Miyar.Infrastructure.Persistence.Migrations
 
                     b.Property<decimal?>("RangeTo")
                         .HasPrecision(18, 6)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReferenceStandardCertificate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ReferenceStandardDueAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReferenceStandardName")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("RankCode")

@@ -17,6 +17,9 @@ interface FormState {
   departmentId: string;
   calibrationIntervalDays: string;
   lastCalibratedAt: string;
+  standardName: string;
+  standardCert: string;
+  standardDue: string;
 }
 
 const EMPTY: FormState = {
@@ -27,7 +30,10 @@ const EMPTY: FormState = {
   accuracy: '',
   departmentId: '',
   calibrationIntervalDays: '365',
-  lastCalibratedAt: toDateInputValue(new Date().toISOString())
+  lastCalibratedAt: toDateInputValue(new Date().toISOString()),
+  standardName: '',
+  standardCert: '',
+  standardDue: ''
 };
 
 export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
@@ -75,7 +81,10 @@ export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
         accuracy: device.accuracy,
         departmentId: String(device.departmentId),
         calibrationIntervalDays: String(device.calibrationIntervalDays),
-        lastCalibratedAt: toDateInputValue(device.lastCalibratedAtUtc)
+        lastCalibratedAt: toDateInputValue(device.lastCalibratedAtUtc),
+        standardName: device.referenceStandardName ?? '',
+        standardCert: device.referenceStandardCertificate ?? '',
+        standardDue: device.referenceStandardDueAtUtc ? device.referenceStandardDueAtUtc.slice(0, 10) : ''
       });
       setVersion(device.version);
       setDepartmentLabel(pick(device.departmentNameAr, device.departmentNameEn));
@@ -121,6 +130,9 @@ export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
         accuracy: form.accuracy.trim(),
         calibrationIntervalDays: interval,
         lastCalibratedAtUtc: fromDateInputValue(form.lastCalibratedAt),
+        referenceStandardName: form.standardName.trim() || null,
+        referenceStandardCertificate: form.standardCert.trim() || null,
+        referenceStandardDueAtUtc: form.standardDue ? new Date(`${form.standardDue}T12:00:00Z`).toISOString() : null,
         ...(mode === 'edit' && version !== undefined ? { version } : {})
       };
 
@@ -187,6 +199,22 @@ export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
             <Field label={t('equip.accuracy')} required>
               <input className="input" value={form.accuracy} onChange={set('accuracy')} required />
             </Field>
+
+            <Field label={t('equip.standard')}>
+              <input className="input" value={form.standardName} onChange={set('standardName')} />
+            </Field>
+
+            <Field label={t('equip.standardCert')}>
+              <input className="input mono" dir="ltr" value={form.standardCert} onChange={set('standardCert')} />
+            </Field>
+
+            <DateField
+              label={t('equip.standardDue')}
+              value={form.standardDue}
+              onChange={(value) => setForm((current) => ({ ...current, standardDue: value }))}
+            />
+
+            <p className="tiny muted span-all">{t('equip.standardHint')}</p>
 
             {mode === 'create' && isAdmin ? (
               <Field label={t('equip.department')} required>

@@ -270,6 +270,15 @@ public class EquipmentService
             }
         }
 
+        // Empty means "use the lab's standard", which is what almost every device wants.
+        equipment.ReferenceStandardName = string.IsNullOrWhiteSpace(request.ReferenceStandardName)
+            ? null
+            : request.ReferenceStandardName.Trim();
+        equipment.ReferenceStandardCertificate = string.IsNullOrWhiteSpace(request.ReferenceStandardCertificate)
+            ? null
+            : request.ReferenceStandardCertificate.Trim();
+        equipment.ReferenceStandardDueAtUtc = request.ReferenceStandardDueAtUtc?.ToUniversalTime();
+
         equipment.UpdatedAtUtc = DateTime.UtcNow;
         equipment.Version++;
 
@@ -488,6 +497,9 @@ public class EquipmentService
             labels.En,
             daysUntilDue,
             e.Version,
-            e.IsArchived);
+            e.IsArchived,
+            e.ReferenceStandardName,
+            e.ReferenceStandardCertificate,
+            e.ReferenceStandardDueAtUtc);
     }
 }

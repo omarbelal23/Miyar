@@ -136,6 +136,12 @@ public static class CertificateVerifyPage
                 measurements.Append(
                     $"<p class=\"note\">{WebUtility.HtmlEncode(T("المعيار المرجعي", "Reference standard"))}: {WebUtility.HtmlEncode(certificate.ReferenceStandardName)}</p>");
             }
+            else if (certificate.TraceabilityIncomplete)
+            {
+                measurements.Append(
+                    $"<p class=\"note\"><b>{WebUtility.HtmlEncode(T("تتبع ناقص / Traceability incomplete", "Traceability incomplete"))}</b>: " +
+                    $"{WebUtility.HtmlEncode(T("لم يُسجل معيار مرجعي لهذا المعمل", "no reference standard is recorded for this lab"))}</p>");
+            }
 
             measurements.Append("    </section>");
         }

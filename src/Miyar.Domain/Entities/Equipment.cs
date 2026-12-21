@@ -45,6 +45,16 @@ public class Equipment : BaseEntity
     /// <summary>That person's registry number (سجل). It identifies the person, never the device.</summary>
     public string? ResponsibleRegisterNumber { get; set; }
 
+    // ---------- reference standard override ----------
+    // Empty on almost every device: the lab's standard applies. Set only when this particular
+    // device is calibrated against a different reference instrument.
+
+    public string? ReferenceStandardName { get; set; }
+
+    public string? ReferenceStandardCertificate { get; set; }
+
+    public DateTime? ReferenceStandardDueAtUtc { get; set; }
+
     public decimal? RangeFrom { get; set; }
 
     public decimal? RangeTo { get; set; }

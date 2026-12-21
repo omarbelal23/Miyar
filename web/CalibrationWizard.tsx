@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from './client';
-import type { Equipment, Inspection } from './types';
+import type { Department, Equipment, Inspection } from './types';
 import { useLanguage } from './i18n';
 import { downloadBlob, formatPlainDate } from './format';
 import DateField from './DateField';
@@ -74,6 +74,7 @@ export default function CalibrationWizard({
   const [approver, setApprover] = useState('');
   const [showCertificateData, setShowCertificateData] = useState(false);
   const [overrideReason, setOverrideReason] = useState('');
+  const [labStandard, setLabStandard] = useState<Department | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [created, setCreated] = useState<Inspection | null>(null);
@@ -118,6 +119,28 @@ export default function CalibrationWizard({
     setValidityDays(row.calibrationIntervalDays || 365);
     setReadings(defaultPoints(row.range, ''));
     setStep(2);
+    void loadLabStandard(row.departmentId);
+  };
+
+  /**
+   * The lab records its reference standard once; every certificate the lab issues prints it. It is
+   * copied onto the job here so the paper keeps the standard that was in force on the day, even
+   * after the lab later changes it.
+   */
+  const loadLabStandard = async (departmentId: number) => {
+    try {
+      const department = await api.getDepartment(departmentId);
+      setLabStandard(department);
+      if (department.referenceStandardName) setStandard((current) => current || department.referenceStandardName || '');
+      if (department.referenceStandardCertificate) {
+        setStandardCert((current) => current || department.referenceStandardCertificate || '');
+      }
+      if (department.referenceStandardDueAtUtc) {
+        setStandardDue((current) => current || department.referenceStandardDueAtUtc!.slice(0, 10));
+      }
+    } catch {
+      // The certificate falls back to the lab's standard on the server either way.
+    }
   };
 
   const save = async () => {
@@ -179,6 +202,9 @@ export default function CalibrationWizard({
 
   const outsideCount = readings.filter((row) => rowVerdict(row) === 'fail').length;
   const canPass = outsideCount === 0 || overrideReason.trim().length >= 4;
+  // A result the readings do not support never looks chosen: the pass card is refused, the failure
+  // card carries the screen, and the reason field is visibly the thing that unlocks the pass.
+  const effectivePass = passed && canPass;
 
   const steps = useMemo(
     () => [
@@ -263,17 +289,17 @@ export default function CalibrationWizard({
               <div className="wiz-choices">
                 <button
                   type="button"
-                  className={`wiz-choice ${passed ? 'is-on' : ''}`}
+                  className={`wiz-choice ${effectivePass ? 'is-on' : ''} ${!canPass ? 'is-refused' : ''}`}
                   onClick={() => canPass && setPassed(true)}
                   disabled={!canPass}
                   title={canPass ? undefined : t('wiz.passBlocked')}
                 >
                   <b>{t('wiz.pass')}</b>
-                  <span>{canPass ? t('wiz.passHint') : t('wiz.passBlocked')}</span>
+                  <span>{canPass ? t('wiz.passHint') : t('wiz.passRefused')}</span>
                 </button>
                 <button
                   type="button"
-                  className={`wiz-choice ${!passed ? 'is-on is-fail' : ''}`}
+                  className={`wiz-choice ${!effectivePass ? 'is-on is-fail' : ''}`}
                   onClick={() => setPassed(false)}
                 >
                   <b>{t('wiz.fail')}</b>
@@ -291,6 +317,7 @@ export default function CalibrationWizard({
                   <span>{t('wiz.reference')}</span>
                   <span>{t('wiz.measured')}</span>
                   <span>{t('wiz.limit')}</span>
+                  <span>{t('wiz.verdict')}</span>
                 </div>
                 {readings.map((row, index) => (
                   <div className="readings-row" key={index}>
@@ -337,7 +364,7 @@ export default function CalibrationWizard({
                       }
                     />
                     <span
-                      className={`pill ${rowVerdict(row) === 'fail' ? 'pill-off' : rowVerdict(row) === 'pass' ? 'pill-on' : ''}`}
+                      className={`pill ${rowVerdict(row) === 'fail' ? 'pill-fail' : rowVerdict(row) === 'pass' ? 'pill-on' : ''}`}
                     >
                       {rowVerdict(row) === null ? '—' : rowVerdict(row) === 'pass' ? t('wiz.pointPass') : t('wiz.pointFail')}
                     </span>
@@ -348,7 +375,7 @@ export default function CalibrationWizard({
                 <label className="field">
                   <span className="field-label">{t('wiz.overrideReason')}</span>
                   <input
-                    className="input"
+                    className={`input ${!canPass ? 'input-unlock' : ''}`}
                     value={overrideReason}
                     placeholder={t('wiz.overrideHint')}
                     onChange={(event) => {
@@ -456,6 +483,9 @@ export default function CalibrationWizard({
                 <label className="field">
                   <span className="field-label">{t('wiz.standard')}</span>
                   <input className="input" value={standard} onChange={(e) => setStandard(e.target.value)} />
+                  {labStandard?.referenceStandardName ? (
+                    <span className="field-hint">{t('wiz.standardFromLab', { name: labStandard.referenceStandardName })}</span>
+                  ) : null}
                 </label>
                 <label className="field">
                   <span className="field-label">{t('wiz.standardCert')}</span>

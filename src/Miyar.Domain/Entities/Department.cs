@@ -25,6 +25,20 @@ public class Department : BaseEntity
 
     public DateTime? ArchivedAtUtc { get; set; }
 
+    // ---------- the lab's reference standard ----------
+    // A lab traces every calibration it issues to one reference instrument. Entered once here, it
+    // prints on every certificate the lab issues, so nobody types a certificate number 444 times.
+    // A single device can still override it when one job used a different standard.
+
+    /// <summary>Name of the reference standard, e.g. "مقياس ضغط مرجعي".</summary>
+    public string? ReferenceStandardName { get; set; }
+
+    /// <summary>The reference standard's own calibration certificate number.</summary>
+    public string? ReferenceStandardCertificate { get; set; }
+
+    /// <summary>Until when the reference standard's own calibration is valid.</summary>
+    public DateTime? ReferenceStandardDueAtUtc { get; set; }
+
     public ICollection<User> Users { get; set; } = new List<User>();
 
     public ICollection<Equipment> Equipment { get; set; } = new List<Equipment>();

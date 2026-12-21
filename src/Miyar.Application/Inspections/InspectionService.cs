@@ -218,6 +218,8 @@ public class InspectionService
             .AsNoTracking()
             .FirstOrDefaultAsync(e => e.Id == inspection.EquipmentId, cancellationToken);
 
+        var standard = ResolveStandard(inspection, equipment);
+
         if (equipment is null)
         {
             return new PublicCertificateDto(
@@ -235,7 +237,7 @@ public class InspectionService
                 inspection.CreatedAtUtc,
                 false,
                 null,
-                inspection.ReferenceStandardName,
+                standard.Name,
                 inspection.UncertaintyValue,
                 inspection.UncertaintyUnit,
                 inspection.CoverageFactor,
@@ -274,7 +276,7 @@ public class InspectionService
             inspection.CreatedAtUtc,
             equipment.IsOutOfService,
             replacedBy,
-            inspection.ReferenceStandardName,
+            standard.Name,
             inspection.UncertaintyValue,
             inspection.UncertaintyUnit,
             inspection.CoverageFactor,
@@ -284,7 +286,33 @@ public class InspectionService
                     r.Position, r.Point, r.ReferenceValue, r.MeasuredValue, r.ErrorValue, r.Tolerance, r.Unit, r.Passed))
                 .ToList(),
             false,
-            inspection.OverrideReason);
+            inspection.OverrideReason,
+            string.IsNullOrWhiteSpace(standard.Name));
+    }
+
+    /// <summary>
+    /// The reference standard a certificate prints. Order: the job's own entry, then the device's
+    /// override, then the lab's single standard. A null name means the lab has recorded nothing,
+    /// and the paper says so rather than looking complete.
+    /// </summary>
+    private static (string? Name, string? Certificate, DateTime? DueAtUtc) ResolveStandard(
+        Inspection inspection,
+        Equipment? equipment)
+    {
+        if (!string.IsNullOrWhiteSpace(inspection.ReferenceStandardName))
+        {
+            return (inspection.ReferenceStandardName, inspection.ReferenceStandardCertificate, inspection.ReferenceStandardDueAtUtc);
+        }
+
+        if (!string.IsNullOrWhiteSpace(equipment?.ReferenceStandardName))
+        {
+            return (equipment!.ReferenceStandardName, equipment.ReferenceStandardCertificate, equipment.ReferenceStandardDueAtUtc);
+        }
+
+        var department = inspection.Department;
+        return string.IsNullOrWhiteSpace(department?.ReferenceStandardName)
+            ? (null, null, null)
+            : (department!.ReferenceStandardName, department.ReferenceStandardCertificate, department.ReferenceStandardDueAtUtc);
     }
 
     /// <summary>The data a certificate is printed from, with the public verification link.</summary>
@@ -303,6 +331,7 @@ public class InspectionService
         }
 
         var equipment = inspection.Equipment!;
+        var standard = ResolveStandard(inspection, equipment);
 
         return new InspectionCertificateDto(
             inspection.CertificateNumber,
@@ -324,9 +353,9 @@ public class InspectionService
             // from the register must not turn a genuine sheet into "no such certificate".
             _links.CertificateVerifyCode(inspection.CertificateNumber, null, inspection.InspectedAtUtc),
             DateTime.UtcNow,
-            inspection.ReferenceStandardName,
-            inspection.ReferenceStandardCertificate,
-            inspection.ReferenceStandardDueAtUtc,
+            standard.Name,
+            standard.Certificate,
+            standard.DueAtUtc,
             inspection.ProcedureRef,
             inspection.TemperatureC,
             inspection.HumidityPercent,
@@ -343,7 +372,8 @@ public class InspectionService
                 .Select(r => new CertificateReadingDto(
                     r.Position, r.Point, r.ReferenceValue, r.MeasuredValue, r.ErrorValue, r.Tolerance, r.Unit, r.Passed))
                 .ToList(),
-            inspection.OverrideReason);
+            inspection.OverrideReason,
+            string.IsNullOrWhiteSpace(standard.Name));
     }
 
     /// <summary>

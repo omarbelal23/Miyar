@@ -21,7 +21,10 @@ public sealed record EquipmentDto(
     string StateEn,
     int? DaysUntilDue,
     int Version,
-    bool Archived);
+    bool Archived,
+    string? ReferenceStandardName = null,
+    string? ReferenceStandardCertificate = null,
+    DateTime? ReferenceStandardDueAtUtc = null);
 
 public sealed record CreateEquipmentRequest(
     string Label,
@@ -41,7 +44,10 @@ public sealed record UpdateEquipmentRequest(
     string Accuracy,
     int CalibrationIntervalDays,
     DateTime? LastCalibratedAtUtc,
-    int? Version = null);
+    int? Version = null,
+    string? ReferenceStandardName = null,
+    string? ReferenceStandardCertificate = null,
+    DateTime? ReferenceStandardDueAtUtc = null);
 
 public sealed record EquipmentQuery(
     int? DepartmentId,

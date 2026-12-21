@@ -9,8 +9,18 @@ public sealed record DepartmentDto(
     bool IsArchived,
     DateTime? ArchivedAtUtc,
     int EquipmentCount,
-    int UserCount);
+    int UserCount,
+    string? ReferenceStandardName = null,
+    string? ReferenceStandardCertificate = null,
+    DateTime? ReferenceStandardDueAtUtc = null);
 
 public sealed record CreateDepartmentRequest(string NameAr, string NameEn, string Code);
 
-public sealed record UpdateDepartmentRequest(string NameAr, string NameEn, string Code, bool IsActive);
+public sealed record UpdateDepartmentRequest(
+    string NameAr,
+    string NameEn,
+    string Code,
+    bool IsActive,
+    string? ReferenceStandardName = null,
+    string? ReferenceStandardCertificate = null,
+    DateTime? ReferenceStandardDueAtUtc = null);

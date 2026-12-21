@@ -429,6 +429,9 @@ const messages = {
   'wiz.passBlocked': ['فيه نقطة برّه الحد: سجّلها راسبة، أو اكتب سبب التجاوز', 'A point is outside its limit: record a failure, or write why you are overriding'],
   'wiz.overrideReason': ['سبب التجاوز', 'Reason for the override'],
   'wiz.overrideHint': ['مثال: القراءة داخل حد التكرار، والخطأ لا يؤثر على الاستخدام', 'e.g. the reading is within repeatability and the error does not affect use'],
+  'wiz.verdict': ['النتيجة', 'Result'],
+  'wiz.standardFromLab': ['معيار المعمل: {name}. لو المعايرة دي استخدمت معيارًا غيره، اكتبه هنا.', 'The lab standard is {name}. If this job used a different one, write it here.'],
+  'wiz.passRefused': ['مقفول: فيه نقطة برّه الحد. السبب تحت هو اللي يفتحه', 'Locked: a point is outside its limit. The reason below is what unlocks it'],
   'wiz.overrideWhy': ['{n} نقطة برّه الحد. السبب يطبع على الشهادة، فاكتبه بجملة تتنشر.', '{n} point(s) outside the limit. The reason is printed on the certificate, so write it as a sentence you would sign.'],
   'wiz.point': ['النقطة', 'Point'],
   'wiz.reference': ['المرجع', 'Reference'],
@@ -454,6 +457,20 @@ const messages = {
   'dept.hideArchived': ['إخفاء المؤرشفة', 'Hide archived'],
   'dept.archivedNotice': ['أُرشف القسم: بقي محفوظًا واختفى من القوائم', 'Department archived: kept, hidden from lists'],
   'dept.restoredNotice': ['استُعيد القسم إلى القوائم', 'Department restored'],
+  'equip.standard': ['معيار مرجعي خاص بالجهاز', 'Device reference standard'],
+  'equip.standardCert': ['شهادة المعيار', 'Standard certificate'],
+  'equip.standardDue': ['صلاحية المعيار', 'Standard due'],
+  'equip.standardHint': [
+    'اتركه فاضي يستخدم معيار المعمل. اكتبه بس لو الجهاز ده بيتعاير على معيار مختلف.',
+    'Leave it empty to use the lab standard. Fill it only if this device is calibrated against a different one.'
+  ],
+  'dept.standard': ['المعيار المرجعي للمعمل', 'Lab reference standard'],
+  'dept.standardCert': ['شهادة المعيار', 'Standard certificate'],
+  'dept.standardDue': ['صلاحية المعيار', 'Standard due'],
+  'dept.standardHint': [
+    'يُسجَّل مرة واحدة لكل معمل، ويطبع على كل شهادة يصدرها. الجهاز يقدر يتجاوزه لو معايرة واحدة استخدمت معيارًا غيره.',
+    'Recorded once per lab and printed on every certificate it issues. A single device can override it when one job used a different standard.'
+  ],
   'dept.equipment': ['الأجهزة', 'Devices'],
   'dept.users': ['المستخدمون', 'Users'],
   'dept.empty': ['لا توجد أقسام.', 'No departments yet.'],

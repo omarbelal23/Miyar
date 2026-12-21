@@ -38,7 +38,8 @@ public sealed record InspectionCertificateDto(
     string DeviceUnit = "",
     string? Workshop = null,
     IReadOnlyList<CertificateReadingDto>? Readings = null,
-    string? OverrideReason = null);
+    string? OverrideReason = null,
+    bool TraceabilityIncomplete = false);
 
 /// <summary>One measurement point as the certificate prints it.</summary>
 public sealed record CertificateReadingDto(

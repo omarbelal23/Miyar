@@ -33,6 +33,9 @@ export interface Equipment {
   stateEn: string;
   version: number;
   daysUntilDue: number | null;
+  referenceStandardName?: string | null;
+  referenceStandardCertificate?: string | null;
+  referenceStandardDueAtUtc?: string | null;
 }
 
 export interface Department {
@@ -45,6 +48,9 @@ export interface Department {
   archivedAtUtc?: string | null;
   equipmentCount: number;
   userCount: number;
+  referenceStandardName?: string | null;
+  referenceStandardCertificate?: string | null;
+  referenceStandardDueAtUtc?: string | null;
 }
 
 export interface User {
@@ -142,6 +148,9 @@ export interface UpdateDepartmentRequest {
   nameEn: string;
   code: string;
   isActive: boolean;
+  referenceStandardName?: string | null;
+  referenceStandardCertificate?: string | null;
+  referenceStandardDueAtUtc?: string | null;
 }
 
 export interface CreateUserRequest {

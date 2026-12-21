@@ -180,6 +180,19 @@ public class CertificatePdfService : ICertificatePdf
                     });
                 });
 
+            // A certificate with no reference standard behind it says so on its own face: a sheet
+            // that states its weakness is worth more than one that looks complete and is not.
+            if (certificate.TraceabilityIncomplete)
+            {
+                column.Item()
+                    .Border(1).BorderColor(Danger).Padding(6)
+                    .Text(text =>
+                    {
+                        text.Span("تتبع ناقص / Traceability incomplete: ").FontSize(9).Bold().FontColor(Danger);
+                        text.Span("لم يُسجل معيار مرجعي لهذا المعمل").FontSize(9).FontColor(Danger);
+                    });
+            }
+
             if (!string.IsNullOrWhiteSpace(certificate.OverrideReason))
             {
                 column.Item()
@@ -198,7 +211,7 @@ public class CertificatePdfService : ICertificatePdf
             // until it passes. Printing a date there would be a promise the lab is not making.
             var nextDue = certificate.Passed
                 ? PrintedDate.Day(certificate.NextDueAtUtc)
-                : "لا تاريخ - يُعاير من جديد / No date - recalibrate first";
+                : "لا تاريخ — يُعاد الحساب بعد معايرة ناجحة / No date - recalculated after a passing calibration";
             column.Item().Element(c => Field(c, "الاستحقاق القادم", "Next due", nextDue));
 
 
@@ -316,7 +329,9 @@ public class CertificatePdfService : ICertificatePdf
 
             // The signatures sit at the foot of the content area. The bottom padding keeps the stamp
             // box clear of the footer rule instead of printing over the reproduction line.
-            column.Item().AlignBottom().PaddingBottom(10).PaddingTop(4).ShowEntire().Table(table =>
+            // The signature block takes the space that is left and sits at its foot, so the paper
+            // ends where the page ends instead of leaving a blank band above the footer.
+            column.Item().Extend().AlignBottom().PaddingTop(4).PaddingBottom(18).Table(table =>
             {
                 table.ColumnsDefinition(columns =>
                 {

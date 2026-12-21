@@ -93,4 +93,5 @@ public sealed record PublicCertificateDto(
     decimal? CoverageFactor = null,
     IReadOnlyList<CertificateReadingDto>? Readings = null,
     bool DeviceMissing = false,
-    string? OverrideReason = null);
+    string? OverrideReason = null,
+    bool TraceabilityIncomplete = false);

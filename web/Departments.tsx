@@ -4,6 +4,7 @@ import type { Department } from './types';
 import { useLanguage } from './i18n';
 import { formatNumber } from './format';
 import { Card, EmptyState, ErrorNote, Field, Loading, Modal, Notice, PageHeader } from './ui';
+import DateField from './DateField';
 
 interface Draft {
   id: number | null;
@@ -11,9 +12,24 @@ interface Draft {
   nameEn: string;
   code: string;
   isActive: boolean;
+  standardName: string;
+  standardCert: string;
+  standardDue: string;
 }
 
-const EMPTY: Draft = { id: null, nameAr: '', nameEn: '', code: '', isActive: true };
+const EMPTY: Draft = {
+  id: null,
+  nameAr: '',
+  nameEn: '',
+  code: '',
+  isActive: true,
+  standardName: '',
+  standardCert: '',
+  standardDue: ''
+};
+
+/** ISO instant -> the yyyy-mm-dd a date input wants, in the lab's own day. */
+const dayInput = (value?: string | null) => (value ? value.slice(0, 10) : '');
 
 export default function Departments() {
   const { t, lang, pick } = useLanguage();
@@ -58,7 +74,10 @@ export default function Departments() {
       nameAr: department.nameAr,
       nameEn: department.nameEn,
       code: department.code,
-      isActive: department.isActive
+      isActive: department.isActive,
+      standardName: department.referenceStandardName ?? '',
+      standardCert: department.referenceStandardCertificate ?? '',
+      standardDue: dayInput(department.referenceStandardDueAtUtc)
     });
   };
 
@@ -80,7 +99,10 @@ export default function Departments() {
           nameAr: draft.nameAr.trim(),
           nameEn: draft.nameEn.trim(),
           code: draft.code.trim(),
-          isActive: draft.isActive
+          isActive: draft.isActive,
+          referenceStandardName: draft.standardName.trim() || null,
+          referenceStandardCertificate: draft.standardCert.trim() || null,
+          referenceStandardDueAtUtc: draft.standardDue ? new Date(`${draft.standardDue}T12:00:00Z`).toISOString() : null
         });
         setNotice(t('action.save'));
       }
@@ -294,6 +316,27 @@ export default function Departments() {
                 required
               />
             </Field>
+            <Field label={t('dept.standard')}>
+              <input
+                className="input"
+                value={draft.standardName}
+                onChange={(event) => setDraft({ ...draft, standardName: event.target.value })}
+              />
+            </Field>
+            <Field label={t('dept.standardCert')}>
+              <input
+                className="input mono"
+                dir="ltr"
+                value={draft.standardCert}
+                onChange={(event) => setDraft({ ...draft, standardCert: event.target.value })}
+              />
+            </Field>
+            <DateField
+              label={t('dept.standardDue')}
+              value={draft.standardDue}
+              onChange={(value) => setDraft({ ...draft, standardDue: value })}
+            />
+            <p className="tiny muted span-all">{t('dept.standardHint')}</p>
             {draft.id !== null ? (
               <label className="check-row">
                 <input

@@ -104,6 +104,13 @@ public class DepartmentService
         department.NameEn = request.NameEn.Trim();
         department.Code = code;
         department.IsActive = request.IsActive;
+        department.ReferenceStandardName = string.IsNullOrWhiteSpace(request.ReferenceStandardName)
+            ? null
+            : request.ReferenceStandardName.Trim();
+        department.ReferenceStandardCertificate = string.IsNullOrWhiteSpace(request.ReferenceStandardCertificate)
+            ? null
+            : request.ReferenceStandardCertificate.Trim();
+        department.ReferenceStandardDueAtUtc = request.ReferenceStandardDueAtUtc?.ToUniversalTime();
         department.UpdatedAtUtc = DateTime.UtcNow;
 
         await _db.SaveChangesAsync(cancellationToken);
@@ -204,5 +211,8 @@ public class DepartmentService
             d.IsArchived,
             d.ArchivedAtUtc,
             d.Equipment.Count,
-            d.Users.Count));
+            d.Users.Count,
+            d.ReferenceStandardName,
+            d.ReferenceStandardCertificate,
+            d.ReferenceStandardDueAtUtc));
 }

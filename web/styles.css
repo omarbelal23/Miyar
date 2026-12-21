@@ -691,6 +691,14 @@ a {
   border-color: #dde3e8;
 }
 
+/* Out of limit is the one state on the readings screen that must not be missed, so it wears the
+   same red the certificate prints for غير مطابق. */
+.pill-fail {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: #f3cccc;
+}
+
 .pill-admin {
   background: var(--accent-soft);
   color: var(--accent-ink);
@@ -2630,6 +2638,25 @@ textarea.input {
 .wiz-choice.is-on { border-color: #0b6b5b; background: #eefaf4; }
 .wiz-choice.is-on b { color: #0a5a4a; }
 .wiz-choice.is-on.is-fail { border-color: #b3452f; background: #fdf1ee; }
+
+/* A pass the readings do not support looks refused, not unselected: muted, dashed, not clickable,
+   with the reason field below visibly the thing that unlocks it. */
+.wiz-choice.is-refused {
+  background: #f6f7f8;
+  border-color: #dfe4e8;
+  border-style: dashed;
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.wiz-choice.is-refused b { color: #7b8794; }
+.wiz-choice.is-refused span { color: #8b96a1; }
+.wiz-choice.is-refused:hover { transform: none; }
+
+.input-unlock {
+  border-color: #b3452f;
+  box-shadow: 0 0 0 3px rgba(179, 69, 47, 0.1);
+}
 .wiz-choice.is-on.is-fail b { color: #8a2b1b; }
 
 .wiz-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
