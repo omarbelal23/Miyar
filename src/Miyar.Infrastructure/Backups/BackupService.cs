@@ -199,6 +199,13 @@ public class BackupService
             throw new InvalidOperationException("The database already holds data. Pass replace=true to overwrite it.");
         }
 
+        // One transaction: a restore that fails halfway must leave the database as it was, not empty.
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        // The backup brings its own audit trail; the automatic one would collide with it and with
+        // the identifiers it carries.
+        _db.SuppressAudit = true;
+
         if (hasData)
         {
             _db.AuditEntries.RemoveRange(_db.AuditEntries);
@@ -209,6 +216,29 @@ public class BackupService
             _db.Departments.RemoveRange(_db.Departments);
             _db.AppSettings.RemoveRange(_db.AppSettings);
             await _db.SaveChangesAsync(cancellationToken);
+
+            // The deleted rows still sit in the change tracker holding their keys, and the backup
+            // reuses those keys (it was taken from this very table). Without clearing it, adding
+            // the backup's rows fails as a duplicate-key conflict on the tracker itself.
+            _db.ChangeTracker.Clear();
+        }
+
+        // Navigations are dropped: the backup holds the rows, and re-attaching whole graphs makes
+        // the same department look like two different entities.
+        foreach (var device in payload.Equipment)
+        {
+            device.Department = null;
+        }
+
+        foreach (var inspection in payload.Inspections)
+        {
+            inspection.Equipment = null;
+            inspection.Department = null;
+        }
+
+        foreach (var user in payload.Users)
+        {
+            user.Department = null;
         }
 
         _db.Departments.AddRange(payload.Departments);
@@ -219,6 +249,9 @@ public class BackupService
         _db.AuditEntries.AddRange(payload.AuditEntries);
         _db.AppSettings.AddRange(payload.AppSettings);
         await _db.SaveChangesAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+        _db.SuppressAudit = false;
 
         return payload.Counts();
     }

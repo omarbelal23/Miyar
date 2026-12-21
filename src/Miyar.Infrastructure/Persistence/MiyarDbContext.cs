@@ -59,11 +59,20 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
         base.OnModelCreating(modelBuilder);
     }
 
+    /// <summary>
+    /// Set while a backup is being restored: the backup carries its own audit trail, and writing a
+    /// fresh "added" row for every restored entity would both bury that trail and collide with the
+    /// identifiers the backup already uses.
+    /// </summary>
+    public bool SuppressAudit { get; set; }
+
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         StampAuditFields();
 
-        var pending = _writingAudit ? new List<(EntityEntry Entry, AuditEntry Audit)>() : CollectAuditEntries();
+        var pending = _writingAudit || SuppressAudit
+            ? new List<(EntityEntry Entry, AuditEntry Audit)>()
+            : CollectAuditEntries();
 
         if (pending.Count == 0)
         {

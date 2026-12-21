@@ -99,7 +99,12 @@ builder.Services.AddDbContext<MiyarDbContext>(options =>
     }
     else
     {
-        options.UseSqlite(SqlitePath.Resolve(configuration.GetConnectionString("Sqlite"), builder.Environment.ContentRootPath));
+        var sqlite = SqlitePath.Resolve(configuration.GetConnectionString("Sqlite"), builder.Environment.ContentRootPath);
+        options.UseSqlite(sqlite);
+
+        // Say which file the app opened. A register that silently points at a different database
+        // file is a register that loses its data without an error, so the path goes in the log.
+        Console.WriteLine($"[miyar] sqlite file: {new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(sqlite).DataSource}");
     }
 });
 
@@ -314,15 +319,11 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "miyar-api
 
 // The root. An API that answers 404 at "/" looks broken, and the product has to introduce
 // itself in Arabic first. It is one server-rendered page, not a frontend.
-app.MapGet("/", async (string? lang, EquipmentService equipment, ILanguageContext language, CancellationToken cancellationToken) =>
-    {
-        // Arabic first, as the product's own voice. English only when it is asked for with ?lang=en;
-        // the browser's Accept-Language does not decide the language of these two pages.
-        var chosen = lang?.Trim().ToLowerInvariant() == "en" ? Language.En : Language.Ar;
-
-        var sampleQrToken = await equipment.GetSampleQrTokenAsync(cancellationToken);
-        return Results.Content(LandingPage.Render(chosen, sampleQrToken, exposeDocs), "text/html; charset=utf-8");
-    })
+// The bare domain is the app. Nobody types a URL to read a card about the product: the link he
+// sends people has to land in Miyar, and the app itself sends a signed-out visitor to the login.
+// The QR route and /verify/ keep their own addresses, because the stickers on the devices and the
+// paper that carries a certificate number point at them.
+app.MapGet("/", () => Results.Redirect("/app/", permanent: false))
    .AllowAnonymous();
 
 // The page a phone opens when it scans a device QR code. It is public on purpose: the code is

@@ -13,7 +13,20 @@ namespace Miyar.Api.Services;
 /// </summary>
 public static class SqlitePath
 {
+    // Resolved once per process. The options lambda runs for every DbContext, and a filesystem
+    // probe on every request is both wasted work and a source of spurious failures under load.
+    private static readonly object Gate = new();
+    private static string? _resolved;
+
     public static string Resolve(string? connectionString, string contentRoot)
+    {
+        lock (Gate)
+        {
+            return _resolved ??= ResolveOnce(connectionString, contentRoot);
+        }
+    }
+
+    private static string ResolveOnce(string? connectionString, string contentRoot)
     {
         var fallback = string.IsNullOrWhiteSpace(connectionString) ? "Data Source=miyar.db" : connectionString;
 
@@ -27,44 +40,47 @@ public static class SqlitePath
                 return fallback;
             }
 
-            var candidates = new[]
+            // One place, one file. The register lives in ../data next to the web root: not served,
+            // not part of a deploy. There is deliberately NO fallback to the copy inside the web
+            // root, because a silent fallback swaps the register for an older database and looks
+            // exactly like the app working - which is how a 444-device register disappeared once.
+            var preferred = Path.GetFullPath(Path.Combine(contentRoot, "..", "data", fileName));
+            var webRootCopy = Path.GetFullPath(Path.Combine(contentRoot, fileName));
+            var directory = Path.GetDirectoryName(preferred);
+
+            if (string.IsNullOrEmpty(directory))
             {
-                // ../data next to the web root: not served, not part of a deploy.
-                Path.GetFullPath(Path.Combine(contentRoot, "..", "data", fileName)),
-                Path.GetFullPath(Path.Combine(contentRoot, fileName))
-            };
-
-            foreach (var candidate in candidates)
-            {
-                var directory = Path.GetDirectoryName(candidate);
-                if (string.IsNullOrEmpty(directory))
-                {
-                    continue;
-                }
-
-                try
-                {
-                    Directory.CreateDirectory(directory);
-
-                    // Prove the folder is writable, not merely present.
-                    var probe = Path.Combine(directory, ".write-probe");
-                    File.WriteAllText(probe, "ok");
-                    File.Delete(probe);
-
-                    builder.DataSource = candidate;
-                    return builder.ConnectionString;
-                }
-                catch (Exception)
-                {
-                    // Try the next candidate; the last one is the original behaviour.
-                }
+                return fallback;
             }
+
+            try
+            {
+                Directory.CreateDirectory(directory);
+
+                // Prove the folder is writable, not merely present.
+                var probe = Path.Combine(directory, ".write-probe");
+                File.WriteAllText(probe, "ok");
+                File.Delete(probe);
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException(
+                    $"Miyar cannot use its database file '{preferred}': the folder '{directory}' is not writable ({ex.Message}). "
+                    + $"It will not fall back to '{webRootCopy}', because that would silently serve a different register. "
+                    + "Fix the folder's permissions and start the app again.", ex);
+            }
+
+            builder.DataSource = preferred;
+            return builder.ConnectionString;
+        }
+        catch (InvalidOperationException)
+        {
+            throw;
         }
         catch (Exception)
         {
             // A connection string this does not understand is passed through untouched.
+            return fallback;
         }
-
-        return fallback;
     }
 }
