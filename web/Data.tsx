@@ -23,6 +23,13 @@ export default function Data() {
   const [notice, setNotice] = useState<string | null>(null);
   const [restoreTarget, setRestoreTarget] = useState<BackupFilePayload | null>(null);
   const [restoreConfirm, setRestoreConfirm] = useState('');
+  const [shrinkConfirm, setShrinkConfirm] = useState(false);
+
+  // A backup of a near-empty site and a backup of the register look alike in a list. If the one he
+  // picked holds less than half of what the biggest one holds, restoring it would cut the register
+  // down, so he has to say so on purpose.
+  const largestBackup = Math.max(0, ...(backups ?? []).map((file) => file.devices));
+  const shrinks = restoreTarget !== null && largestBackup >= 20 && restoreTarget.devices < largestBackup / 2;
 
   // The server names the reason with a short code; the words are ours, in his language.
   const skipReason = (reason: string) => {
@@ -91,7 +98,7 @@ export default function Data() {
     if (!restoreTarget) return;
     setBusy('restore');
     try {
-      const result = await api.restoreBackup(restoreTarget.name, true);
+      const result = await api.restoreBackup(restoreTarget.name, true, shrinks);
       setNotice(t('data.restored', { n: Object.values(result.counts).reduce((a, b) => a + b, 0) }));
       setRestoreTarget(null);
       setRestoreConfirm('');
@@ -204,7 +211,9 @@ export default function Data() {
                   <span className="row-main">
                     <span className="row-title mono">{file.name}</span>
                     <span className="row-sub">
-                      {formatDate(file.modifiedUtc, lang)} · {size(file.bytes)}
+                      {formatDate(file.modifiedUtc, lang)} · {size(file.bytes)} ·{' '}
+                      {t('data.backupHolds', { devices: file.devices, inspections: file.inspections })}
+                      {file.protected ? <span className="tag tag-quiet">{t('data.backupProtected')}</span> : null}
                     </span>
                   </span>
                   <span className="row-side row-actions">
@@ -221,6 +230,7 @@ export default function Data() {
                       onClick={() => {
                         setRestoreTarget(file);
                         setRestoreConfirm('');
+                        setShrinkConfirm(false);
                       }}
                     >
                       {t('data.restore')}
@@ -236,6 +246,18 @@ export default function Data() {
       {restoreTarget ? (
         <Modal open title={t('data.restoreTitle')} onClose={() => setRestoreTarget(null)}>
           <p>{t('data.restoreWarn', { name: restoreTarget.name })}</p>
+          <p className="card-foot">
+            {t('data.backupHolds', { devices: restoreTarget.devices, inspections: restoreTarget.inspections })}
+          </p>
+          {shrinks ? (
+            <div className="notice notice-danger">
+              <p>{t('data.restoreShrink', { incoming: restoreTarget.devices, current: largestBackup })}</p>
+              <label className="check">
+                <input type="checkbox" checked={shrinkConfirm} onChange={(event) => setShrinkConfirm(event.target.checked)} />
+                <span>{t('data.restoreShrinkConfirm')}</span>
+              </label>
+            </div>
+          ) : null}
           <p className="card-foot">{t('data.restoreType')}</p>
           <input
             className="input"
@@ -250,7 +272,9 @@ export default function Data() {
             <button
               type="button"
               className="btn btn-danger"
-              disabled={restoreConfirm.trim() !== pick('استرجاع', 'restore') || busy !== null}
+              disabled={
+                restoreConfirm.trim() !== pick('استرجاع', 'restore') || busy !== null || (shrinks && !shrinkConfirm)
+              }
               onClick={() => void restore()}
             >
               {t('data.restoreDo')}

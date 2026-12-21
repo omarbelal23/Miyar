@@ -30,9 +30,22 @@ public class BackupOptions
 
     /// <summary>Set false to stop the nightly job (the manual endpoint keeps working).</summary>
     public bool Enabled { get; set; } = true;
+
+    /// <summary>
+    /// Backup files that must never be pruned, by name. Set in appsettings for the file that holds
+    /// a register we cannot otherwise recover.
+    /// </summary>
+    public List<string> KeepForever { get; set; } = new();
 }
 
-public sealed record BackupFileInfo(string Name, long Bytes, DateTimeOffset ModifiedUtc);
+public sealed record BackupFileInfo(
+    string Name,
+    long Bytes,
+    DateTimeOffset ModifiedUtc,
+    int Devices,
+    int Inspections,
+    int Users,
+    bool Protected);
 
 public sealed record BackupResult(string FileName, long Bytes, Dictionary<string, int> Counts);
 
@@ -106,12 +119,56 @@ public class BackupService
             return Array.Empty<BackupFileInfo>();
         }
 
+        // What is inside each file is part of the list, not a surprise for whoever restores it:
+        // a file holding six devices and one holding four hundred and forty-four look identical
+        // by name and date, and picking the wrong one puts the wrong register back.
         return Directory.GetFiles(_directory, "miyar-backup-*.json.gz")
             .Select(f => new FileInfo(f))
             .OrderByDescending(f => f.LastWriteTimeUtc)
-            .Select(f => new BackupFileInfo(f.Name, f.Length, f.LastWriteTimeUtc))
+            .Select(f =>
+            {
+                var (devices, inspections, users) = Peek(f.FullName);
+
+                return new BackupFileInfo(
+                    f.Name,
+                    f.Length,
+                    f.LastWriteTimeUtc,
+                    devices,
+                    inspections,
+                    users,
+                    IsProtected(f.Name));
+            })
             .ToList();
     }
+
+    /// <summary>Counts from inside a backup file, without loading the whole thing into the app.</summary>
+    private static (int Devices, int Inspections, int Users) Peek(string path)
+    {
+        try
+        {
+            using var file = File.OpenRead(path);
+            using var gzip = new GZipStream(file, CompressionMode.Decompress);
+            using var document = JsonDocument.Parse(gzip);
+
+            int Count(string name) => document.RootElement.TryGetProperty(name, out var array)
+                && array.ValueKind == JsonValueKind.Array
+                    ? array.GetArrayLength()
+                    : 0;
+
+            return (Count("Equipment"), Count("Inspections"), Count("Users"));
+        }
+        catch (Exception)
+        {
+            return (0, 0, 0);
+        }
+    }
+
+    /// <summary>
+    /// Files named in Backup:KeepForever are never pruned. One of them is the only copy of a
+    /// register that was once lost, and retention by count would eventually delete it.
+    /// </summary>
+    public bool IsProtected(string name) =>
+        _options.KeepForever.Any(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase));
 
     private static readonly SemaphoreSlim DueLock = new(1, 1);
     private static DateTime _lastDueCheckUtc = DateTime.MinValue;
@@ -191,12 +248,32 @@ public class BackupService
     /// Writes a backup file into an empty database. It refuses a database that already holds data
     /// unless <paramref name="replace"/> is set, so a stray call cannot wipe the live register.
     /// </summary>
-    public async Task<Dictionary<string, int>> RestoreAsync(BackupPayload payload, bool replace, CancellationToken cancellationToken = default)
+    public async Task<Dictionary<string, int>> RestoreAsync(
+        BackupPayload payload,
+        bool replace,
+        bool allowShrink = false,
+        CancellationToken cancellationToken = default)
     {
         var hasData = await _db.Equipment.AnyAsync(cancellationToken) || await _db.Departments.AnyAsync(cancellationToken);
         if (hasData && !replace)
         {
             throw new InvalidOperationException("The database already holds data. Pass replace=true to overwrite it.");
+        }
+
+        // A backup taken while the site was serving almost nothing looks exactly like a backup of
+        // the register, and restoring it would wipe the register. Say so, and make the caller say
+        // it meant it.
+        if (hasData && !allowShrink)
+        {
+            var current = await _db.Equipment.CountAsync(cancellationToken);
+            var incoming = payload.Equipment.Count;
+
+            if (current >= 20 && incoming < current / 2)
+            {
+                throw new InvalidOperationException(
+                    $"This backup holds {incoming} devices and the register holds {current}. "
+                    + "Restoring it would replace the register with a much smaller one. Confirm that this is what you mean.");
+            }
         }
 
         // One transaction: a restore that fails halfway must leave the database as it was, not empty.
@@ -261,6 +338,7 @@ public class BackupService
         var keep = _options.Retention < 1 ? 1 : _options.Retention;
         foreach (var file in Directory.GetFiles(_directory, "miyar-backup-*.json.gz")
                      .Select(f => new FileInfo(f))
+                     .Where(f => !IsProtected(f.Name))
                      .OrderByDescending(f => f.LastWriteTimeUtc)
                      .Skip(keep))
         {

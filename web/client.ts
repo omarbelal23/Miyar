@@ -216,6 +216,10 @@ export interface BackupFilePayload {
   name: string;
   bytes: number;
   modifiedUtc: string;
+  devices: number;
+  inspections: number;
+  users: number;
+  protected: boolean;
 }
 
 export interface PeriodPayload {
@@ -328,9 +332,9 @@ export const api = {
   listBackups: () => request<BackupFilePayload[]>('/backup'),
   runBackup: () => request<{ fileName: string; bytes: number; counts: Record<string, number> }>('/backup/run', { method: 'POST' }),
   downloadBackup: (name: string) => fetchBlob(`/backup/${encodeURIComponent(name)}`),
-  restoreBackup: (name: string, replace: boolean) =>
+  restoreBackup: (name: string, replace: boolean, allowShrink = false) =>
     request<{ restored: boolean; counts: Record<string, number> }>(
-      `/backup/restore/${encodeURIComponent(name)}${query({ replace })}`,
+      `/backup/restore/${encodeURIComponent(name)}${query({ replace, allowShrink })}`,
       { method: 'POST' }
     ),
   getQrImage: (id: number) => fetchBlob(`/equipment/${id}/qr.png`),

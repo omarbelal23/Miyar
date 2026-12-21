@@ -47,7 +47,11 @@ public class BackupController : ControllerBase
     /// unless replace=true, so the only way to wipe the live register is to say so explicitly.
     /// </summary>
     [HttpPost("restore/{name}")]
-    public async Task<ActionResult<object>> Restore(string name, [FromQuery] bool replace, CancellationToken cancellationToken)
+    public async Task<ActionResult<object>> Restore(
+        string name,
+        [FromQuery] bool replace,
+        [FromQuery] bool allowShrink,
+        CancellationToken cancellationToken)
     {
         var payload = await _backups.ReadAsync(name, cancellationToken);
         if (payload is null)
@@ -57,7 +61,7 @@ public class BackupController : ControllerBase
 
         try
         {
-            var counts = await _backups.RestoreAsync(payload, replace, cancellationToken);
+            var counts = await _backups.RestoreAsync(payload, replace, allowShrink, cancellationToken);
             return Ok(new { restored = true, counts });
         }
         catch (InvalidOperationException ex)
