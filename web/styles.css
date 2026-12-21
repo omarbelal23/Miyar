@@ -2922,30 +2922,50 @@ textarea.input {
 
 /* Nav fold: on a desk the strip carries all ten links; on a phone it carries six and المزيد.
    The hidden four open as a panel under the header, one column, no sideways crawl. */
-.nav-more { display: contents; }
+.nav-more-inline { display: contents; }
+.nav-more { display: none; }
 .nav-more-toggle { display: none; }
 
 @media (max-width: 720px) {
   /* The header owns the layer above the page, so the المزيد panel is not painted under it. */
   .app-header { position: relative; z-index: 50; }
-  .nav-more { display: none; }
+  .nav-more-inline { display: none; }
   /* The four hidden links open as a row under the strip, in the flow: nothing can paint over them. */
-  .nav { flex-wrap: wrap; }
+  /* A menu, not four lines that appeared: its own surface, one leading edge, a divider between
+     items, and it sits above the page rather than pushing it down. */
   .nav-more.is-open {
     display: flex;
     flex-direction: column;
-    flex-basis: 100%;
-    gap: 2px;
-    padding: 6px 0 2px;
+    position: absolute;
+    top: calc(100% - 4px);
+    inset-inline-start: 12px;
+    z-index: 60;
+    min-width: 216px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface, #fff);
+    box-shadow: 0 18px 44px rgba(12, 26, 23, 0.18), 0 2px 6px rgba(12, 26, 23, 0.06);
   }
-  .nav-more.is-open .nav-link { padding: 9px 12px; }
-  .nav-more-toggle { display: inline-flex; align-items: center; }
+  .nav-more.is-open .nav-link {
+    font-size: 15px;
+    padding: 11px 14px;
+    border-radius: 9px;
+    text-align: start;
+  }
+  .nav-more.is-open .nav-link + .nav-link { box-shadow: inset 0 1px 0 var(--line); }
+  .nav-more-toggle { display: inline-flex; align-items: center; gap: 4px; }
+  .nav-more-toggle .caret { font-size: 9px; line-height: 1; transition: transform 120ms ease; }
   .nav-more-toggle[aria-expanded='true'] { background: var(--accent-soft); color: var(--accent-ink); }
+  .nav-more-toggle[aria-expanded='true'] .caret { transform: rotate(180deg); }
 }
 
 @media (max-width: 720px) {
   /* Seven items - six links and المزيد - have to fit a 390px strip without a sideways crawl. */
-  .nav .nav-link { padding: 6px 5px; font-size: 13.5px; }
+  .nav .nav-link { padding: 6px 5px; font-size: 13px; }
+  /* The strip fits without scrolling now, so it must stop clipping: the المزيد panel is its child
+     and an overflow container would cut the menu off at the strip's edge. */
+  .nav { overflow: visible; }
   .nav-more.is-open .nav-link { font-size: 15px; padding: 9px 12px; }
   .nav { gap: 0; }
   .brand-en { display: none; }

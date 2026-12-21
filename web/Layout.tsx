@@ -39,6 +39,28 @@ export default function Layout() {
 
   const moreIsActive = moreLinks.some((link) => location.pathname === link.to);
 
+  useEffect(() => {
+    if (!moreOpen) return;
+
+    const close = (event: Event) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('.nav-more') || target?.closest('.nav-more-toggle')) return;
+      setMoreOpen(false);
+    };
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMoreOpen(false);
+    };
+
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', onKey);
+
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [moreOpen]);
+
   return (
     <div className="shell">
       <header className="app-header">
@@ -60,30 +82,44 @@ export default function Layout() {
                 </NavLink>
               ))}
 
-              {moreLinks.length > 0 ? (
-                <>
-                  <div className={moreOpen ? 'nav-more is-open' : 'nav-more'}>
-                    {moreLinks.map((link) => (
-                      <NavLink
-                        key={link.to}
-                        to={link.to}
-                        className={({ isActive }) => (isActive ? 'nav-link is-active' : 'nav-link')}
-                      >
-                        {link.label}
-                      </NavLink>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    className={moreIsActive ? 'nav-link nav-more-toggle is-active' : 'nav-link nav-more-toggle'}
-                    aria-expanded={moreOpen}
-                    onClick={() => setMoreOpen((open) => !open)}
+              <span className="nav-more-inline">
+                {moreLinks.map((link) => (
+                  <NavLink
+                    key={link.to}
+                    to={link.to}
+                    className={({ isActive }) => (isActive ? 'nav-link is-active' : 'nav-link')}
                   >
-                    {t('nav.more')}
-                  </button>
-                </>
+                    {link.label}
+                  </NavLink>
+                ))}
+              </span>
+              {moreLinks.length > 0 ? (
+                <button
+                  type="button"
+                  className={moreIsActive ? 'nav-link nav-more-toggle is-active' : 'nav-link nav-more-toggle'}
+                  aria-expanded={moreOpen}
+                  aria-haspopup="true"
+                  onClick={() => setMoreOpen((open) => !open)}
+                >
+                  {t('nav.more')}
+                  <span className="caret" aria-hidden="true">▾</span>
+                </button>
               ) : null}
             </nav>
+
+            {moreLinks.length > 0 ? (
+              <div className={moreOpen ? 'nav-more is-open' : 'nav-more'}>
+                {moreLinks.map((link) => (
+                  <NavLink
+                    key={link.to}
+                    to={link.to}
+                    className={({ isActive }) => (isActive ? 'nav-link is-active' : 'nav-link')}
+                  >
+                    {link.label}
+                  </NavLink>
+                ))}
+              </div>
+            ) : null}
           </div>
 
           <div className="header-end">
