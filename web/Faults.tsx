@@ -113,7 +113,17 @@ export default function Faults() {
 
         {error ? <ErrorNote error={error} onRetry={() => void load()} /> : null}
         {loading && rows === null ? <Loading /> : null}
-        {rows && rows.length === 0 ? <EmptyState title={t('fault.empty')} /> : null}
+        {rows && rows.length === 0 ? (
+          <EmptyState
+            title={t('fault.empty')}
+            hint={t('fault.emptyHint')}
+            action={
+              <button type="button" className="btn btn-primary" onClick={() => setCreateOpen(true)}>
+                {t('fault.report')}
+              </button>
+            }
+          />
+        ) : null}
 
         {rows && rows.length > 0 ? (
           <>

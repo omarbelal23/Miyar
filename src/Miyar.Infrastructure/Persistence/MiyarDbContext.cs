@@ -193,8 +193,8 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
     private static string DescribeEntity(BaseEntity entity) => entity switch
     {
         Equipment e => $"{e.Label} · {e.SerialNumber}",
-        Inspection i => $"{i.CertificateNumber} · device {i.EquipmentId}",
-        User u => u.Email,
+        Inspection i => $"{i.CertificateNumber} · جهاز {i.EquipmentId}",
+        User u => u.Username,
         Department d => d.Code,
         _ => entity.GetType().Name
     };
@@ -219,23 +219,15 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
             // administrators read: record that it changed, never its value.
             if (property.Metadata.Name.Contains("Password", StringComparison.OrdinalIgnoreCase))
             {
-                changes.Add($"{property.Metadata.Name}: [changed]");
+                changes.Add($"{AuditText.Field(property.Metadata.Name)}: تغيّرت");
                 continue;
             }
 
-            changes.Add($"{property.Metadata.Name}: {Format(property.OriginalValue)} -> {Format(property.CurrentValue)}");
+            changes.Add(AuditText.Change(property.Metadata.Name, property.OriginalValue, property.CurrentValue));
         }
 
-        return changes.Count == 0 ? "no visible field changed" : string.Join("; ", changes);
+        return changes.Count == 0 ? "لم يتغير أي حقل ظاهر" : string.Join("؛ ", changes);
     }
-
-    private static string Format(object? value) => value switch
-    {
-        null => "null",
-        DateTime dt => dt.ToString("yyyy-MM-dd HH:mm"),
-        bool b => b ? "true" : "false",
-        _ => value.ToString() ?? "null"
-    };
 
     private static string Truncate(string? text, int max)
     {

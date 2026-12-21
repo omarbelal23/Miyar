@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { api } from './client';
 import type { AuditEntry } from './types';
-import { useLanguage } from './i18n';
+import { useLanguage, type MessageKey } from './i18n';
 import { formatDateTime } from './format';
 import { Card, EmptyState, ErrorNote, Loading, PageHeader, Pager } from './ui';
 
@@ -12,7 +12,7 @@ const PAGE_SIZE = 30;
  * when, and what did it become. It is read-only by design, and only administrators see it.
  */
 export default function Audit() {
-  const { t, lang, pick } = useLanguage();
+  const { t, lang } = useLanguage();
 
   const [rows, setRows] = useState<AuditEntry[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -22,6 +22,8 @@ export default function Audit() {
   const [action, setAction] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exported, setExported] = useState<'done' | 'empty' | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -47,6 +49,64 @@ export default function Audit() {
     void load();
   }, [load]);
 
+  /**
+   * The whole trail, not just the page on screen: an auditor wants the file, and a page of
+   * thirty rows is not a file. It reads the same filters, in the same order, and writes a CSV
+   * with a byte-order mark so Excel opens the Arabic correctly.
+   */
+  const exportLog = useCallback(async () => {
+    setExporting(true);
+    setExported(null);
+    try {
+      const collected: AuditEntry[] = [];
+      let nextPage = 1;
+      for (;;) {
+        const chunk = await api.listAudit({
+          search: search.trim() || undefined,
+          entity: entity || undefined,
+          action: action || undefined,
+          page: nextPage,
+          pageSize: 500
+        });
+        collected.push(...chunk.items);
+        if (collected.length >= chunk.totalCount || chunk.items.length === 0 || nextPage >= 10) break;
+        nextPage += 1;
+      }
+
+      if (collected.length === 0) {
+        setExported('empty');
+        return;
+      }
+
+      const cell = (value: string | null) => `"${(value ?? '').replace(/"/g, '""')}"`;
+      const lines = [
+        [t('audit.when'), t('audit.who'), t('audit.record'), t('audit.action'), t('audit.change')].map(cell).join(','),
+        ...collected.map((row) =>
+          [
+            cell(formatDateTime(row.atUtc, lang)),
+            cell(row.userEmail ?? t('audit.system')),
+            cell(entityLabel(row.entity, t)),
+            cell(actionLabel(row.action)),
+            cell(row.summary)
+          ].join(',')
+        )
+      ];
+      const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `miyar-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      setExported('done');
+      window.setTimeout(() => setExported(null), 6000);
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setExporting(false);
+    }
+  }, [search, entity, action, lang, t]);
+
   const actionLabel = (value: string) =>
     value === 'Added'
       ? t('audit.added')
@@ -58,7 +118,18 @@ export default function Audit() {
 
   return (
     <>
-      <PageHeader title={t('audit.title')} lead={t('audit.lead', { n: total })} />
+      <PageHeader
+        title={t('audit.title')}
+        lead={t('audit.lead', { n: total })}
+        actions={
+          <button type="button" className="btn btn-primary" onClick={() => void exportLog()} disabled={exporting}>
+            {exporting ? t('audit.exporting') : t('audit.export')}
+          </button>
+        }
+      />
+
+      {exported === 'done' ? <div className="toast toast-success" role="status">{t('audit.exported')}</div> : null}
+      {exported === 'empty' ? <div className="toast" role="status">{t('audit.exportEmpty')}</div> : null}
 
       <Card>
         <div className="toolbar">
@@ -125,22 +196,22 @@ export default function Audit() {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id}>
-                    <td className="nowrap" dir="ltr">
+                    <td className="nowrap" dir="ltr" data-label={t('audit.when')}>
                       {formatDateTime(row.atUtc, lang)}
                     </td>
-                    <td className="mono small" dir="ltr">
+                    <td className="mono small" dir="ltr" data-label={t('audit.who')}>
                       {row.userEmail ?? t('audit.system')}
                     </td>
-                    <td>
+                    <td data-label={t('audit.record')}>
                       <span className="table-link">
-                        <strong>{entityLabel(row.entity, pick)}</strong>
+                        <strong>{entityLabel(row.entity, t)}</strong>
                         {row.entityId ? <span className="table-sub">#{row.entityId}</span> : null}
                       </span>
                     </td>
-                    <td>
+                    <td data-label={t('audit.action')}>
                       <span className={`chip chip-${row.action.toLowerCase()}`}>{actionLabel(row.action)}</span>
                     </td>
-                    <td className="audit-summary" dir="auto">
+                    <td className="audit-summary" dir="auto" data-label={t('audit.change')}>
                       {row.summary}
                     </td>
                   </tr>
@@ -158,20 +229,20 @@ export default function Audit() {
   );
 }
 
-function entityLabel(entity: string, pick: (ar: string, en: string) => string): string {
+function entityLabel(entity: string, t: (key: MessageKey) => string): string {
   switch (entity) {
     case 'Equipment':
-      return pick('جهاز', 'Equipment');
+      return t('audit.kind.equipment');
     case 'Inspection':
-      return pick('فحص', 'Inspection');
+      return t('audit.kind.inspection');
     case 'FaultReport':
-      return pick('بلاغ عطل', 'Fault');
+      return t('audit.kind.fault');
     case 'User':
-      return pick('مستخدم', 'User');
+      return t('audit.kind.user');
     case 'Department':
-      return pick('قسم', 'Department');
+      return t('audit.kind.department');
     case 'SmtpSettings':
-      return pick('إعدادات البريد', 'Mail settings');
+      return t('audit.kind.settings');
     default:
       return entity;
   }

@@ -2498,8 +2498,13 @@ textarea.input {
 
 .login-head .login-mark { gap: 10px; }
 
-/* codes, usernames and dates are Latin: keep them LTR inside an RTL page */
-.mono,
+/* Codes, usernames and serials are Latin and must not be reordered inside an RTL line.
+   .mono only isolates them: forcing direction here also flipped Arabic dates, which the
+   tables render with .mono. .ltr is the explicit LTR opt-in. */
+.mono {
+  unicode-bidi: isolate;
+}
+
 .ltr {
   direction: ltr;
   unicode-bidi: isolate;
@@ -2637,4 +2642,75 @@ textarea.input {
   .wiz-row { grid-template-columns: 1fr; }
   .wiz-actions .btn { flex: 1 1 auto; }
   .login-head { gap: 10px; }
+}
+
+/* =======================================================================================
+   Phone pass. Everything below was found by opening every screen at 390 x 844 and reading
+   it: rows that squeezed two columns, a header line that broke into four, a stat grid too
+   narrow for four numbers, labels that vanished when the table became a card. Scoped to
+   phones so the desktop layout keeps its density.
+   ======================================================================================= */
+
+@media (max-width: 560px) {
+  /* the "updated 17:52" note wrapped one word per line beside the primary button */
+  .dash-actions .tiny {
+    display: none;
+  }
+
+  /* four figures in one row left the last one orphaned on its own line */
+  .ov-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+  }
+
+  /* empty months said "لا يوجد" three times in a row; the bar area already reads as empty */
+  .trend-empty span {
+    display: none;
+  }
+
+  .trend-label {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+
+  /* a row is two columns on a desktop and one on a phone: the side chips drop below */
+  .row-link {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .row-title {
+    white-space: nowrap;
+  }
+
+  .row-side {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  /* a certificate number is one token; it must not break after "MIYAR-" */
+  .row-title.mono,
+  .table td.mono,
+  .wiz-cert {
+    white-space: nowrap;
+  }
+
+  .page-head {
+    margin-bottom: 14px;
+  }
+
+  .page-head h1 {
+    font-size: 26px;
+  }
+
+  .toolbar {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  .card {
+    padding: 16px;
+  }
 }

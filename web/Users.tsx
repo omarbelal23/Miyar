@@ -89,22 +89,19 @@ export default function Users() {
   return (
     <div className="page page-users">
       <PageHeader
-        title={pick('حسابات المعمل', 'Lab accounts')}
-        lead={pick(
-          'كل حساب في المعمل، بأي قسم. افتح أي اسم لترى ملفه وشكاويه.',
-          'Every account across every department. Open a user to see their record and complaints.'
-        )}
+        title={t('users.title')}
+        lead={t('users.leadDetail')}
         actions={
           <button type="button" className="btn btn-primary btn-lg" onClick={() => setCreating(true)}>
             <span aria-hidden="true" className="btn-plus">+</span>
-            {pick('مستخدم جديد', 'New user')}
+            {t('users.new')}
           </button>
         }
       />
 
       {created ? (
         <div className="toast toast-success" role="status">
-          {pick('تم إنشاء الحساب ', 'Account created: ')}
+          {t('users.created')}
           <b>{created}</b>
         </div>
       ) : null}
@@ -116,16 +113,16 @@ export default function Users() {
             className="input"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder={pick('ابحث بالاسم أو اسم المستخدم', 'Search by name or username')}
-            aria-label={pick('بحث', 'Search')}
+            placeholder={t('users.search')}
+            aria-label={t('action.search')}
           />
           <select
             className="input"
             value={departmentId}
             onChange={(event) => setDepartmentId(event.target.value)}
-            aria-label={pick('القسم', 'Department')}
+            aria-label={t('users.department')}
           >
-            <option value="">{pick('كل الأقسام', 'All departments')}</option>
+            <option value="">{t('users.allDepartments')}</option>
             {departments.map((department) => (
               <option key={department.id} value={department.id}>
                 {pick(department.nameAr, department.nameEn)}
@@ -133,7 +130,7 @@ export default function Users() {
             ))}
           </select>
           <span className="filters-count">
-            {data ? pick(`${data.totalCount} مستخدم`, `${data.totalCount} users`) : '—'}
+            {data ? t('users.count', { n: data.totalCount }) : '—'}
           </span>
         </div>
       </Card>
@@ -141,7 +138,7 @@ export default function Users() {
       {error ? <ErrorNote error={error} onRetry={load} /> : null}
 
       {loading && !data ? (
-        <Loading label={pick('جارٍ تحميل المستخدمين…', 'Loading users…')} />
+        <Loading label={t('users.loading')} />
       ) : (
         <div className="user-grid">
           {users.map((user, index) => (
@@ -161,33 +158,33 @@ export default function Users() {
                 <span className="user-dept">
                   {user.departmentNameAr || user.departmentNameEn
                     ? pick(user.departmentNameAr, user.departmentNameEn)
-                    : pick('كل الأقسام', 'All departments')}
+                    : t('users.allDepartments')}
                 </span>
               </span>
               <span className="user-tags">
                 <span className={`tag ${user.role === 'Admin' ? 'tag-admin' : ''}`}>
                   {pick(user.roleAr, user.roleEn)}
                 </span>
-                {!user.isActive ? <span className="tag tag-off">{pick('موقوف', 'Disabled')}</span> : null}
+                {!user.isActive ? <span className="tag tag-off">{t('users.disabled')}</span> : null}
                 <span className={`tag ${user.hasComplaints ? 'tag-warn' : 'tag-ok'}`}>
                   {user.hasComplaints
-                    ? pick(`${user.complaintCount} شكوى`, `${user.complaintCount} complaints`)
-                    : pick('بلا شكاوى', 'No complaints')}
+                    ? t('users.complaintCount', { n: user.complaintCount })
+                    : t('users.noComplaints')}
                 </span>
               </span>
             </button>
           ))}
           {users.length === 0 && !loading ? (
-            <p className="empty">{pick('لا يوجد حساب بهذا الوصف. جرّب جزءًا من الاسم أو اسم المستخدم.', 'No account matches that. Try part of the name or the username.')}</p>
+            <p className="empty">{t('users.noMatch')}</p>
           ) : null}
         </div>
       )}
 
       {creating ? (
-        <Modal open title={pick('مستخدم جديد', 'New user')} onClose={() => setCreating(false)}>
+        <Modal open title={t('users.new')} onClose={() => setCreating(false)}>
           <form className="form-grid" onSubmit={submit}>
             {formError ? <ErrorNote error={formError} /> : null}
-            <Field label={pick('الاسم الكامل', 'Full name')} required>
+            <Field label={t('users.name')} required>
               <input
                 className="input"
                 value={form.fullName}
@@ -196,7 +193,7 @@ export default function Users() {
                 autoFocus
               />
             </Field>
-            <Field label={pick('اسم المستخدم', 'Username')} hint={pick('٣ أحرف على الأقل، بلا مسافات.', 'At least 3 characters, no spaces.')} required>
+            <Field label={t('users.username')} hint={t('users.usernameHint')} required>
               <input
                 className="input"
                 value={form.username}
@@ -206,7 +203,7 @@ export default function Users() {
                 dir="ltr"
               />
             </Field>
-            <Field label={pick('كلمة المرور', 'Password')} hint={pick('٨ أحرف على الأقل.', 'At least 8 characters.')} required>
+            <Field label={t('users.password')} hint={t('users.passwordHint')} required>
               <input
                 className="input"
                 type="password"
@@ -217,25 +214,25 @@ export default function Users() {
                 dir="ltr"
               />
             </Field>
-            <Field label={pick('الصلاحية', 'Role')} required>
+            <Field label={t('users.role')} required>
               <select
                 className="input"
                 value={form.role}
                 onChange={(event) => setForm({ ...form, role: event.target.value as Role })}
               >
-                <option value="User">{pick('فني', 'Technician')}</option>
-                <option value="Admin">{pick('مسؤول', 'Administrator')}</option>
+                <option value="User">{t('users.roleTech')}</option>
+                <option value="Admin">{t('users.roleAdmin')}</option>
               </select>
             </Field>
             {form.role === 'User' ? (
-              <Field label={pick('القسم', 'Department')} required>
+              <Field label={t('users.department')} required>
                 <select
                   className="input"
                   value={form.departmentId}
                   onChange={(event) => setForm({ ...form, departmentId: event.target.value })}
                   required
                 >
-                  <option value="">{pick('اختر القسم', 'Choose a department')}</option>
+                  <option value="">{t('users.chooseDepartment')}</option>
                   {departments.map((department) => (
                     <option key={department.id} value={department.id}>
                       {pick(department.nameAr, department.nameEn)}
@@ -244,15 +241,15 @@ export default function Users() {
                 </select>
               </Field>
             ) : null}
-            <Field label={pick('العنوان', 'Address')}>
+            <Field label={t('users.address')}>
               <input
                 className="input"
                 value={form.address}
                 onChange={(event) => setForm({ ...form, address: event.target.value })}
-                placeholder={pick('المدينة، الشارع', 'City, street')}
+                placeholder={t('users.addressHint')}
               />
             </Field>
-            <Field label={pick('سنة التعيين', 'Year joined')}>
+            <Field label={t('users.hireYear')}>
               <input
                 className="input"
                 type="number"
@@ -265,10 +262,10 @@ export default function Users() {
             </Field>
             <div className="form-actions">
               <button type="button" className="btn btn-ghost" onClick={() => setCreating(false)}>
-                {pick('إلغاء', 'Cancel')}
+                {t('action.cancel')}
               </button>
               <button type="submit" className="btn btn-primary" disabled={saving}>
-                {saving ? pick('جارٍ الحفظ…', 'Saving…') : pick('إنشاء الحساب', 'Create account')}
+                {saving ? t('common.saving') : t('users.create')}
               </button>
             </div>
           </form>

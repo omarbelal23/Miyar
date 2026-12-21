@@ -7,7 +7,7 @@ import type { UserProfile as Profile } from './types';
 
 export default function UserProfile() {
   const { id } = useParams<{ id: string }>();
-  const { pick } = useLanguage();
+  const { t, pick } = useLanguage();
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -70,7 +70,7 @@ export default function UserProfile() {
     }
   };
 
-  if (loading && !profile) return <Loading label={pick('جارٍ تحميل الملف…', 'Loading the record…')} />;
+  if (loading && !profile) return <Loading label={t('profile.loading')} />;
   if (error) return <ErrorNote error={error} onRetry={load} />;
   if (!profile) return null;
 
@@ -80,7 +80,7 @@ export default function UserProfile() {
   return (
     <div className="page page-profile">
       <Link to="/users" className="back-link">
-        <span aria-hidden="true">←</span> {pick('كل المستخدمين', 'All users')}
+        <span aria-hidden="true">←</span> {t('profile.back')}
       </Link>
 
       <PageHeader
@@ -88,63 +88,63 @@ export default function UserProfile() {
         lead={user.username}
         actions={
           <button type="button" className="btn btn-primary" onClick={() => setAdding((value) => !value)}>
-            {pick('تسجيل شكوى', 'Record a complaint')}
+            {t('profile.complain')}
           </button>
         }
       />
 
       <div className="profile-grid">
-        <Card title={pick('الملف', 'The record')} className="profile-card">
+        <Card title={t('profile.record')} className="profile-card">
           <dl className="profile-list">
             <div>
-              <dt>{pick('الاسم الكامل', 'Full name')}</dt>
+              <dt>{t('users.name')}</dt>
               <dd>{user.fullName}</dd>
             </div>
             <div>
-              <dt>{pick('اسم المستخدم', 'Username')}</dt>
+              <dt>{t('users.username')}</dt>
               <dd dir="ltr">@{user.username}</dd>
             </div>
             <div>
-              <dt>{pick('القسم', 'Department')}</dt>
+              <dt>{t('users.department')}</dt>
               <dd>
                 {user.departmentNameAr || user.departmentNameEn
                   ? pick(user.departmentNameAr, user.departmentNameEn)
-                  : pick('كل الأقسام', 'All departments')}
+                  : t('users.allDepartments')}
               </dd>
             </div>
             <div>
-              <dt>{pick('الصلاحية', 'Role')}</dt>
+              <dt>{t('users.role')}</dt>
               <dd>{pick(user.roleAr, user.roleEn)}</dd>
             </div>
             <div>
-              <dt>{pick('العنوان', 'Address')}</dt>
-              <dd>{user.address || pick('غير مسجل', 'Not recorded')}</dd>
+              <dt>{t('users.address')}</dt>
+              <dd>{user.address || t('profile.notRecorded')}</dd>
             </div>
             <div>
-              <dt>{pick('سنة التعيين', 'Year joined')}</dt>
-              <dd>{user.hireYear ?? pick('غير مسجل', 'Not recorded')}</dd>
+              <dt>{t('users.hireYear')}</dt>
+              <dd>{user.hireYear ?? t('profile.notRecorded')}</dd>
             </div>
             <div>
-              <dt>{pick('الحالة', 'Status')}</dt>
+              <dt>{t('profile.status')}</dt>
               <dd>
                 <span className={`tag ${user.isActive ? 'tag-ok' : 'tag-off'}`}>
-                  {user.isActive ? pick('نشط', 'Active') : pick('موقوف', 'Disabled')}
+                  {user.isActive ? t('users.active') : t('users.disabled')}
                 </span>
               </dd>
             </div>
             <div>
-              <dt>{pick('آخر دخول', 'Last sign-in')}</dt>
+              <dt>{t('users.lastLogin')}</dt>
               <dd>
                 {user.lastLoginAtUtc
                   ? new Date(user.lastLoginAtUtc).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })
-                  : pick('لم يدخل بعد', 'Never')}
+                  : t('users.never')}
               </dd>
             </div>
           </dl>
         </Card>
 
         <Card
-          title={pick('الشكاوى', 'Complaints')}
+          title={t('profile.complaints')}
           className={`complaints-card ${user.hasComplaints ? 'has-complaints' : 'is-clear'}`}
         >
           <div className={`complaints-verdict ${user.hasComplaints ? 'is-warn' : 'is-ok'}`}>
@@ -152,16 +152,13 @@ export default function UserProfile() {
             <div>
               <b>
                 {user.hasComplaints
-                  ? pick('نعم، سبق تسجيل شكاوى', 'Yes, there are complaints on record')
-                  : pick('لا، لا توجد شكاوى', 'No complaints on record')}
+                  ? t('profile.complaintsOn')
+                  : t('profile.complaintsNone')}
               </b>
               <span>
                 {user.hasComplaints
-                  ? pick(
-                      `${user.complaintCount} شكوى، منها ${open.length} مفتوحة.`,
-                      `${user.complaintCount} recorded, ${open.length} still open.`
-                    )
-                  : pick('لم تُسجَّل أي شكوى ضد هذا المستخدم.', 'Nothing has been recorded against this user.')}
+                  ? t('profile.complaintsSummary', { n: user.complaintCount, open: open.length })
+                  : t('profile.complaintsEmpty')}
               </span>
             </div>
           </div>
@@ -169,10 +166,10 @@ export default function UserProfile() {
           {adding ? (
             <form className="complaint-form" onSubmit={addComplaint}>
               {formError ? <ErrorNote error={formError} /> : null}
-              <Field label={pick('الموضوع', 'Subject')} required>
+              <Field label={t('profile.subject')} required>
                 <input className="input" value={title} onChange={(event) => setTitle(event.target.value)} required autoFocus />
               </Field>
-              <Field label={pick('التفاصيل', 'Details')} required>
+              <Field label={t('profile.details')} required>
                 <textarea
                   className="input"
                   rows={3}
@@ -183,10 +180,10 @@ export default function UserProfile() {
               </Field>
               <div className="form-actions">
                 <button type="button" className="btn btn-ghost" onClick={() => setAdding(false)}>
-                  {pick('إلغاء', 'Cancel')}
+                  {t('action.cancel')}
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={saving}>
-                  {saving ? pick('جارٍ الحفظ…', 'Saving…') : pick('حفظ الشكوى', 'Save complaint')}
+                  {saving ? t('common.saving') : t('profile.saveComplaint')}
                 </button>
               </div>
             </form>
@@ -202,7 +199,7 @@ export default function UserProfile() {
                 <div className="complaint-head">
                   <b>{complaint.title}</b>
                   <span className={`tag ${complaint.isResolved ? 'tag-ok' : 'tag-warn'}`}>
-                    {complaint.isResolved ? pick('مغلقة', 'Resolved') : pick('مفتوحة', 'Open')}
+                    {complaint.isResolved ? t('profile.resolved') : t('profile.open')}
                   </span>
                 </div>
                 <p className="complaint-details">{complaint.details}</p>
@@ -212,7 +209,7 @@ export default function UserProfile() {
                 </span>
                 {complaint.resolution ? (
                   <p className="complaint-resolution">
-                    <b>{pick('الإجراء:', 'Resolution:')}</b> {complaint.resolution}
+                    <b>{t('profile.resolution')}</b> {complaint.resolution}
                   </p>
                 ) : null}
                 {!complaint.isResolved ? (
@@ -222,18 +219,18 @@ export default function UserProfile() {
                         className="input"
                         value={resolution}
                         onChange={(event) => setResolution(event.target.value)}
-                        placeholder={pick('ما الذي جرى لحلّها؟', 'What was done about it?')}
+                        placeholder={t('profile.resolutionHint')}
                       />
                       <button type="button" className="btn btn-primary" disabled={saving || !resolution.trim()} onClick={() => resolve(complaint.id)}>
-                        {pick('إغلاق', 'Close')}
+                        {t('action.close')}
                       </button>
                       <button type="button" className="btn btn-ghost" onClick={() => setResolvingId(null)}>
-                        {pick('إلغاء', 'Cancel')}
+                        {t('action.cancel')}
                       </button>
                     </div>
                   ) : (
                     <button type="button" className="link-quiet" onClick={() => setResolvingId(complaint.id)}>
-                      {pick('إغلاق الشكوى', 'Close this complaint')}
+                      {t('profile.closeComplaint')}
                     </button>
                   )
                 ) : null}

@@ -116,6 +116,7 @@ export default function Dashboard() {
   const { user, isAdmin } = useAuth();
 
   const [data, setData] = useState<DashboardData | null>(null);
+  const [mine, setMine] = useState<Inspection[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
@@ -123,7 +124,12 @@ export default function Dashboard() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      setData(await api.dashboard());
+      const [overview, myPage] = await Promise.all([
+        api.dashboard(),
+        api.listInspections({ mine: true, pageSize: 5 })
+      ]);
+      setData(overview);
+      setMine(myPage.items);
       setUpdatedAt(new Date());
     } catch (caught) {
       setError(caught);
@@ -238,7 +244,12 @@ export default function Dashboard() {
                           />
                         </div>
                       )}
-                      <span className="trend-label">{formatDate(`${month.month}-01T00:00:00Z`, lang).replace(/\s*\d{4}$/, '')}</span>
+                      <span className="trend-label">
+                        {new Date(`${month.month}-01T00:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', {
+                          month: 'short',
+                          timeZone: 'UTC'
+                        })}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -316,12 +327,12 @@ export default function Dashboard() {
               )}
             </Card>
 
-            <Card title={t('dash.recent')}>
-              {data.recentInspections.length === 0 ? (
-                <EmptyState title={t('dash.recentEmpty')} />
+            <Card title={t('wiz.mine')}>
+              {mine === null || mine.length === 0 ? (
+                <EmptyState title={t('wiz.mineEmpty')} hint={t('inspection.emptyHint')} />
               ) : (
                 <div className="row-list">
-                  {data.recentInspections.map((inspection) => (
+                  {mine.map((inspection) => (
                     <InspectionRow key={inspection.id} inspection={inspection} />
                   ))}
                 </div>

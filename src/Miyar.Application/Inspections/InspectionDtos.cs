@@ -34,6 +34,7 @@ public sealed record InspectionQuery(
     int? DepartmentId,
     string? Search,
     string? Result,
+    bool Mine = false,
     int Page = 1,
     int PageSize = 20);
 

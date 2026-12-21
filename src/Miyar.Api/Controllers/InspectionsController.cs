@@ -38,10 +38,11 @@ public class InspectionsController : ControllerBase
         [FromQuery] int? departmentId,
         [FromQuery] string? search,
         [FromQuery] string? result,
+        [FromQuery] bool mine = false,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default) =>
-        Ok(await _service.ListAsync(new InspectionQuery(equipmentId, departmentId, search, result, page, pageSize), cancellationToken));
+        Ok(await _service.ListAsync(new InspectionQuery(equipmentId, departmentId, search, result, mine, page, pageSize), cancellationToken));
 
     /// <summary>
     /// The same list the screen is showing, as a file: a workbook to keep, or a PDF to print.
@@ -53,11 +54,12 @@ public class InspectionsController : ControllerBase
         [FromQuery] int? departmentId,
         [FromQuery] string? search,
         [FromQuery] string? result,
+        [FromQuery] bool mine = false,
         [FromQuery] string format = "xlsx",
         CancellationToken cancellationToken = default)
     {
         var rows = await _service.ExportAsync(
-            new InspectionQuery(equipmentId, departmentId, search, result, 1, 200),
+            new InspectionQuery(equipmentId, departmentId, search, result, mine, 1, 200),
             cancellationToken);
 
         var arabic = !Request.Headers.AcceptLanguage.ToString()

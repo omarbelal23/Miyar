@@ -1,5 +1,5 @@
-import React from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './auth';
 import { useLanguage } from './i18n';
 
@@ -7,6 +7,15 @@ export default function Layout() {
   const { user, isAdmin, signOut } = useAuth();
   const { t, lang, toggle, pick } = useLanguage();
   const navigate = useNavigate();
+  const location = useLocation();
+  const navRef = useRef<HTMLElement | null>(null);
+
+  // On a phone the nav is a horizontal strip narrower than its links, so the tab you are on
+  // can sit off-screen. Bring it into view whenever the route changes.
+  useEffect(() => {
+    const active = navRef.current?.querySelector('.nav-link.is-active');
+    active?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [location.pathname]);
 
   const links: Array<{ to: string; label: string; end?: boolean }> = [
     { to: '/', label: t('nav.dashboard'), end: true },
@@ -27,7 +36,7 @@ export default function Layout() {
               <span className="brand-ar">معيار</span>
               <span className="brand-en">Miyar</span>
             </NavLink>
-            <nav className="nav" aria-label="main">
+            <nav className="nav" aria-label="main" ref={navRef}>
               {links.map((link) => (
                 <NavLink
                   key={link.to}

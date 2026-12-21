@@ -187,7 +187,7 @@ async function fetchBlob(path: string): Promise<Blob> {
   return response.blob();
 }
 
-function query(params: Record<string, string | number | null | undefined>): string {
+function query(params: Record<string, string | number | boolean | null | undefined>): string {
   const search = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
     if (value === null || value === undefined || value === '') return;
@@ -247,7 +247,7 @@ export const api = {
   getQrImage: (id: number) => fetchBlob(`/equipment/${id}/qr.png`),
 
   // ---- inspections ----
-  listInspections: (params: { equipmentId?: number; departmentId?: number; search?: string; result?: string; page?: number; pageSize?: number }) =>
+  listInspections: (params: { equipmentId?: number; departmentId?: number; search?: string; result?: string; mine?: boolean; page?: number; pageSize?: number }) =>
     request<Paged<Inspection>>(`/inspections${query({ ...params })}`),
   getInspection: (id: number) => request<Inspection>(`/inspections/${id}`),
   getInspectionByCertificate: (certificateNumber: string) =>

@@ -173,22 +173,22 @@ export default function Inspections() {
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.id}>
-                      <td className="mono">{row.certificateNumber}</td>
-                      <td>
+                      <td className="mono" data-label={t('inspection.certificate')}>{row.certificateNumber}</td>
+                      <td data-label={t('inspection.device')}>
                         <Link to={`/equipment/${row.equipmentId}`} className="table-link">
                           <span className="mono">{row.equipmentLabel}</span>
                           <span className="table-sub">{pick(row.departmentNameAr, row.departmentNameEn)}</span>
                         </Link>
                       </td>
-                      <td>{row.inspectorName}</td>
-                      <td className="mono">{formatDate(row.inspectedAtUtc, lang)}</td>
-                      <td>
+                      <td data-label={t('inspection.inspector')}>{row.inspectorName}</td>
+                      <td data-label={t('inspection.date')}>{formatDate(row.inspectedAtUtc, lang)}</td>
+                      <td data-label={t('inspection.result')}>
                         <span className={`pill ${row.passed ? 'pill-ok' : 'pill-danger'}`}>
                           {row.passed ? t('inspection.passed') : t('inspection.failed')}
                         </span>
                       </td>
-                      <td className="mono">{formatDate(row.nextDueAtUtc, lang)}</td>
-                      <td>
+                      <td data-label={t('inspection.nextDue')}>{formatDate(row.nextDueAtUtc, lang)}</td>
+                      <td className="cell-actions">
                         <button
                           type="button"
                           className="btn btn-ghost btn-sm"

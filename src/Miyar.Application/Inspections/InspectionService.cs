@@ -53,6 +53,19 @@ public class InspectionService
             rows = rows.Where(i => i.EquipmentId == query.EquipmentId.Value);
         }
 
+        // "What I recorded": the inspector's own work, whatever department is on screen. The
+        // overview shows it so a person can see their last calibration land, not someone else's.
+        if (query.Mine)
+        {
+            if (!_currentUser.IsAuthenticated || _currentUser.UserId is null)
+            {
+                throw new UnauthorizedException(MessageKeys.AuthInvalidCredentials);
+            }
+
+            var me = _currentUser.UserId.Value;
+            rows = rows.Where(i => i.InspectorUserId == me);
+        }
+
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var term = query.Search.Trim();
