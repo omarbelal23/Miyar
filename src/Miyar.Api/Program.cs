@@ -4,6 +4,8 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
+using System.Threading.RateLimiting;
+using Miyar.Application.Inspections;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -176,6 +178,29 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
+// The public verify page is anonymous by design, so a stranger could hammer it with guessed
+// numbers and codes. This is the second wall behind the printed code: 40 checks a minute from one
+// address is far more than anyone reading paper needs, and it slows a script to nothing.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("verify", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 40,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
+    options.OnRejected = async (context, token) =>
+    {
+        context.HttpContext.Response.ContentType = "text/html; charset=utf-8";
+        await context.HttpContext.Response.WriteAsync(CertificateVerifyPage.RenderTooMany(Language.Ar), token);
+    };
+});
+
 var app = builder.Build();
 
 // The site sits behind a proxy that terminates TLS. Without this the request looks like plain
@@ -331,15 +356,39 @@ app.MapGet("/equipment/{qrToken}", async (
 // it without an account. It shows only what is printed on the certificate.
 app.MapGet("/verify/{certificateNumber}", async (
         string certificateNumber,
+        string? k,
         string? lang,
         InspectionService inspections,
+        IConfiguration configuration,
         CancellationToken cancellationToken) =>
     {
         var chosen = lang?.Trim().ToLowerInvariant() == "en" ? Language.En : Language.Ar;
 
+        // The number alone opens nothing. Without the code printed on the paper, the page answers
+        // exactly as it does for a number that was never issued, so walking the sequence tells a
+        // stranger nothing about how many certificates this lab has signed.
+        var secrets = VerifyCode.SecretsFrom(
+            configuration["App:VerifyCodeSecret"],
+            configuration["App:VerifyCodeSecretPrevious"],
+            configuration["Jwt:Key"]);
+
         try
         {
             var certificate = await inspections.GetPublicCertificateAsync(certificateNumber, cancellationToken);
+
+            if (!VerifyCode.Matches(
+                    certificate.CertificateNumber,
+                    certificate.SerialNumber,
+                    certificate.InspectedAtUtc,
+                    secrets,
+                    k))
+            {
+                return Results.Content(
+                    CertificateVerifyPage.RenderNotFound(certificateNumber, chosen),
+                    "text/html; charset=utf-8",
+                    statusCode: StatusCodes.Status404NotFound);
+            }
+
             return Results.Content(
                 CertificateVerifyPage.Render(certificate, chosen, DateTime.UtcNow),
                 "text/html; charset=utf-8");
@@ -352,7 +401,10 @@ app.MapGet("/verify/{certificateNumber}", async (
                 statusCode: StatusCodes.Status404NotFound);
         }
     })
-   .AllowAnonymous();
+   .AllowAnonymous()
+   .RequireRateLimiting("verify");
+
+app.UseRateLimiter();
 
 // ---------- Migrate and seed on startup ----------
 using (var scope = app.Services.CreateScope())

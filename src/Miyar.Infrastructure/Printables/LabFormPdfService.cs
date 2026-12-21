@@ -53,15 +53,18 @@ public class LabFormPdfService : ILabFormPdf
                 document.Page(page =>
                 {
                     page.Size(PageSizes.A4.Landscape());
-                    page.MarginHorizontal(12);
-                    page.MarginVertical(10);
+                    // Printer-safe margins. 12 pt was 4 mm, inside what most laser printers can
+                    // physically reach, so the outer columns and the signature block were at risk
+                    // of being cut off by the printer itself.
+                    page.MarginHorizontal(12, Unit.Millimetre);
+                    page.MarginVertical(9, Unit.Millimetre);
                     page.PageColor(Colors.White);
                     page.DefaultTextStyle(style => style.FontFamily(Font).FontSize(5.6f));
 
                     page.Header().Element(container => Header(container, context, annualPlan));
                     if (annualPlan)
                     {
-                        page.Content().Element(container => PlanTable(container, pageDevices));
+                        page.Content().Element(container => PlanTable(container, pageDevices, context.Year));
                     }
                     else
                     {
@@ -112,7 +115,7 @@ public class LabFormPdfService : ILabFormPdf
                     .FontSize(8).Bold();
                 column.Item().Row(row =>
                 {
-                    row.RelativeItem().Text("Cal Area :  Pressure  lab").FontSize(6.5f);
+                    row.RelativeItem().Text("Calibration area :  all labs").FontSize(6.5f);
                     row.RelativeItem().AlignRight().Text($"التاريخ : {PrintedDate.Day(context.IssueDate)}").FontSize(6.5f);
                 });
             }
@@ -133,7 +136,7 @@ public class LabFormPdfService : ILabFormPdf
     private static void RegisterTable(IContainer container, IReadOnlyList<PrintableDevice> devices)
     {
         // Widths follow the workbook's own column widths, so the printed page has the same shape.
-        var widths = new[] { 4.7f, 25.7f, 9.7f, 7.1f, 6.9f, 8.7f, 15.7f, 8.6f, 14.7f, 5.7f, 5.6f, 4.7f, 5.7f, 10.7f };
+        var widths = new[] { 4.7f, 25.7f, 9.7f, 7.1f, 6.9f, 8.7f, 15.7f, 8.6f, 14.7f, 5.7f, 5.6f, 7.6f, 10.0f };
 
         container.Table(table =>
         {
@@ -155,13 +158,12 @@ public class LabFormPdfService : ILabFormPdf
                     ("P.N", "", "الموديل"),
                     ("S.N", "رقم", "المسلسل"),
                     ("Range", "", "المدى"),
-                    ("اسم الشخص/الادارة", "User", "المسئول"),
+                    ("User", "المسئول", "الإدارة"),
                     ("Cal", "Interval", "مدة المعايرة"),
-                    ("CalCal.Due date", "تاريخ انتهاء", "المعايرة"),
-                    ("الإدارة", "/", "المركز"),
-                    ("الاسبوع", "/", "الشهر"),
+                    ("Due date", "تاريخ انتهاء", "المعايرة"),
+                    ("المركز", "الإدارة", ""),
+                    ("الأسبوع", "الشهر", ""),
                     ("Acceptance", "Criteria", "معايير القبول"),
-                    ("", "", ""),
                     ("Remarks", "ملاحظات", "resolution")
                 };
 
@@ -169,9 +171,9 @@ public class LabFormPdfService : ILabFormPdf
                 {
                     header.Cell().Element(HeadCell).Column(column =>
                     {
-                        column.Item().AlignCenter().Text(one).FontSize(5.2f).Bold();
-                        if (two.Length > 0) column.Item().AlignCenter().Text(two).FontSize(5.2f);
-                        if (three.Length > 0) column.Item().AlignCenter().Text(three).FontSize(5.2f);
+                        column.Item().AlignCenter().Text(one).FontSize(4.9f).Bold();
+                        if (two.Length > 0) column.Item().AlignCenter().Text(two).FontSize(4.9f);
+                        if (three.Length > 0) column.Item().AlignCenter().Text(three).FontSize(4.9f);
                     });
                 }
             });
@@ -184,25 +186,19 @@ public class LabFormPdfService : ILabFormPdf
                 Row(table, Cell, device.PartNumber ?? "ــــــ", 5.4f, center: true);
                 Row(table, Cell, device.SerialNumber ?? "ــــــ", 5.4f, center: true);
                 Row(table, Cell, device.Range, 5.4f, center: true);
-                Row(table, Cell, device.User ?? "", 5.4f);
-                Row(table, Cell, device.IntervalMonths?.ToString() ?? "", 5.6f, center: true);
-                Row(table, Cell, device.DueDate?.ToString("yyyy/MM/dd") ?? "", 5.4f, center: true);
+                Row(table, Cell, string.IsNullOrWhiteSpace(device.RegisterNumber)
+                    ? device.User ?? ""
+                    : $"{device.User}  ·  سجل : {device.RegisterNumber}", 5.4f);
+                Row(table, Cell, device.IntervalMonths is null ? "" : $"{device.IntervalMonths} month", 5.6f, center: true);
+                Row(table, Cell, device.DueDate?.ToString("dd/MM/yyyy") ?? "", 5.4f, center: true);
                 Row(table, Cell, device.Centre ?? "", 5.4f, center: true);
                 Row(table, Cell, device.Month?.ToString() ?? "", 5.6f, center: true);
                 Row(table, Cell, device.Acceptance ?? "", 5.2f, center: true);
-                Row(table, Cell, "", 5.2f);
                 Row(table, Cell, device.Resolution ?? "", 5.2f);
 
-                // Second line of the device block: what the device is, its unit, its register number.
-                Row(table, Cell, "", 5.2f);
-                Row(table, Cell, device.DeviceType ?? "", 5.2f);
-                Row(table, Cell, "", 5.2f);
-                Row(table, Cell, "", 5.2f);
-                Row(table, Cell, "", 5.2f);
-                Row(table, Cell, device.Unit ?? "", 5.2f, center: true);
-                Row(table, Cell, string.IsNullOrWhiteSpace(device.RegisterNumber) ? "" : $"سجل : {device.RegisterNumber}", 5.2f);
-                Row(table, Cell, "month", 5.2f, center: true);
-                Row(table, Cell, "", 5.2f);
+                // One row per device on this form. The workbook carried a second line per device
+                // for its unit and register number, but on a printed sheet it read as a stray row
+                // holding the word "month", so those facts now ride in the cells they belong to.
                 Row(table, Cell, "", 5.2f);
                 Row(table, Cell, "", 5.2f);
                 Row(table, Cell, "", 5.2f);
@@ -214,9 +210,11 @@ public class LabFormPdfService : ILabFormPdf
 
     // ---------- annual plan (ن/200/52) ----------
 
-    private static void PlanTable(IContainer container, IReadOnlyList<PrintableDevice> devices)
+    private static void PlanTable(IContainer container, IReadOnlyList<PrintableDevice> devices, int planYear)
     {
-        var widths = new List<float> { 4.7f, 3.7f, 25.7f, 9.7f, 4.7f, 6.9f, 8.7f, 15.7f, 7.7f, 4.7f };
+        // One number column, not two: the workbook carried a serial column and a sequence column
+        // that always hold the same number, and printing it twice reads as a mistake.
+        var widths = new List<float> { 5.2f, 29.4f, 9.7f, 4.7f, 6.9f, 8.7f, 15.7f, 7.7f, 4.7f };
         widths.AddRange(Enumerable.Repeat(2.9f, 12));
 
         container.Table(table =>
@@ -231,7 +229,7 @@ public class LabFormPdfService : ILabFormPdf
 
             table.Header(header =>
             {
-                var fixedHeaders = new[] { "NO", "no", "Item Description", "Code", "P.N", "S.N", "Range", "User", "Cal", "Date" };
+                var fixedHeaders = new[] { "NO", "Item Description", "Code", "P.N", "S.N", "Range", "User", "Cal", "Date" };
                 foreach (var label in fixedHeaders)
                 {
                     header.Cell().Element(HeadCell).AlignCenter().Text(label).FontSize(5.2f).Bold();
@@ -246,31 +244,32 @@ public class LabFormPdfService : ILabFormPdf
             foreach (var device in devices)
             {
                 Row(table, Cell, device.No.ToString(), 5.6f, center: true);
-                Row(table, Cell, device.No.ToString(), 5.6f, center: true);
                 Row(table, Cell, device.Description, 5.4f);
                 Row(table, Cell, device.Code ?? "ــــــ", 5.6f, center: true);
                 Row(table, Cell, device.PartNumber ?? "ــــــ", 5.4f, center: true);
                 Row(table, Cell, device.SerialNumber ?? "ــــــ", 5.4f, center: true);
                 Row(table, Cell, device.Range, 5.4f, center: true);
-                Row(table, Cell, device.User ?? "", 5.4f);
-                Row(table, Cell, device.IntervalMonths?.ToString() ?? "", 5.6f, center: true);
+                Row(table, Cell, string.IsNullOrWhiteSpace(device.RegisterNumber)
+                    ? device.User ?? ""
+                    : $"{device.User}  ·  سجل : {device.RegisterNumber}", 5.4f);
+                Row(table, Cell, device.IntervalMonths is null ? "" : $"{device.IntervalMonths} month", 5.6f, center: true);
                 Row(table, Cell, "Plan", 5.4f, center: true);
 
-                foreach (var mark in PlannedMonths(device))
+                foreach (var mark in PlannedMonths(device, planYear))
                 {
                     Row(table, Cell, mark, 5.4f, center: true);
                 }
 
-                // The Exe. line is printed empty on purpose: it is filled in by hand when the
-                // calibration is actually carried out.
+                // The second line of the device block: what the device is, its unit, the interval
+                // unit, and the Exe. row left empty on purpose, to be filled in by hand when the
+                // calibration is actually carried out. Exactly nine cells, one per fixed column.
                 Row(table, Cell, "", 5.4f);
-                Row(table, Cell, "", 5.4f);
-                Row(table, Cell, device.DeviceType ?? "", 5.4f);
-                Row(table, Cell, "", 5.4f);
+                Row(table, Cell, device.DeviceType == device.Description ? "" : device.DeviceType ?? "", 5.4f);
                 Row(table, Cell, "", 5.4f);
                 Row(table, Cell, "", 5.4f);
                 Row(table, Cell, "", 5.4f);
                 Row(table, Cell, device.Unit ?? "", 5.4f, center: true);
+                Row(table, Cell, "", 5.4f);
                 Row(table, Cell, device.IntervalMonths is null ? "" : "month", 5.4f, center: true);
                 Row(table, Cell, "Exe.", 5.4f, center: true);
 
@@ -283,18 +282,41 @@ public class LabFormPdfService : ILabFormPdf
     }
 
     /// <summary>
-    /// The months a device is due in during the plan year: its due month, then every interval
-    /// months after it. A 12-month device gets one mark, a 6-month device two.
+    /// The months of the plan year in which a device falls due. The marks are worked out from the
+    /// device's own due date and its interval, walked forward and back into the plan year, so the
+    /// row matches the date printed next to it. A device whose next due date is in another year
+    /// gets no mark here, which is the truth: nothing of it falls due this year.
     /// </summary>
-    private static IEnumerable<string> PlannedMonths(PrintableDevice device)
+    private static IEnumerable<string> PlannedMonths(PrintableDevice device, int planYear)
     {
         var interval = Math.Clamp(device.IntervalMonths ?? 12, 1, 12);
-        var start = device.DueDate?.Month ?? device.Month ?? 1;
+        var marks = new bool[12];
 
-        for (var month = 1; month <= 12; month++)
+        if (device.DueDate is { } due)
         {
-            var offset = ((month - start) % 12 + 12) % 12;
-            yield return offset % interval == 0 ? "X" : "";
+            var cursor = due;
+            var guard = 0;
+
+            while (cursor.Year > planYear && guard++ < 240)
+            {
+                cursor = cursor.AddMonths(-interval);
+            }
+
+            while (cursor.Year < planYear && guard++ < 240)
+            {
+                cursor = cursor.AddMonths(interval);
+            }
+
+            while (cursor.Year == planYear && guard++ < 240)
+            {
+                marks[cursor.Month - 1] = true;
+                cursor = cursor.AddMonths(interval);
+            }
+        }
+
+        for (var month = 0; month < 12; month++)
+        {
+            yield return marks[month] ? "X" : "";
         }
     }
 
@@ -334,7 +356,7 @@ public class LabFormPdfService : ILabFormPdf
             column.Item().PaddingTop(6).Row(row =>
             {
                 row.RelativeItem().Text($"Page ( {pageNumber} / {totalPages} )").FontSize(6);
-                row.RelativeItem().AlignCenter().Text(context.IssueDate.ToString("yyyy/MM/dd")).FontSize(6);
+                row.RelativeItem().AlignCenter().Text(context.IssueDate.ToString("dd/MM/yyyy")).FontSize(6);
                 row.RelativeItem().AlignCenter().Text("Rev# (  0  )").FontSize(6);
                 row.RelativeItem().AlignCenter().Text("Issue (  5  )").FontSize(6);
                 row.RelativeItem().AlignRight().Text(annualPlan ? "N/52/200" : "N/52/202").FontSize(6);

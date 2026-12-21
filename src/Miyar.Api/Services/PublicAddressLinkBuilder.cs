@@ -1,4 +1,5 @@
 using Miyar.Application.Abstractions;
+using Miyar.Application.Inspections;
 
 namespace Miyar.Api.Services;
 
@@ -15,11 +16,16 @@ public class PublicAddressLinkBuilder : IAppLinkBuilder
     private const string DevelopmentDefault = "http://localhost:5080";
 
     private readonly string _configured;
+    private readonly IReadOnlyList<string> _verifySecrets;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
     public PublicAddressLinkBuilder(IConfiguration configuration, IHttpContextAccessor httpContextAccessor)
     {
         _configured = (configuration["App:PublicBaseUrl"] ?? string.Empty).Trim().TrimEnd('/');
+        _verifySecrets = VerifyCode.SecretsFrom(
+            configuration["App:VerifyCodeSecret"],
+            configuration["App:VerifyCodeSecretPrevious"],
+            configuration["Jwt:Key"]);
         _httpContextAccessor = httpContextAccessor;
     }
 
@@ -44,6 +50,12 @@ public class PublicAddressLinkBuilder : IAppLinkBuilder
     }
 
     public string BuildEquipmentScanUrl(string qrToken) => $"{PublicBaseUrl}/equipment/{qrToken}";
+
+    public string BuildCertificateVerifyUrl(string certificateNumber, string? serialNumber, DateTime inspectedAtUtc) =>
+        $"{PublicBaseUrl}/verify/{certificateNumber}?k={CertificateVerifyCode(certificateNumber, serialNumber, inspectedAtUtc)}";
+
+    public string CertificateVerifyCode(string certificateNumber, string? serialNumber, DateTime inspectedAtUtc) =>
+        VerifyCode.For(certificateNumber, serialNumber, inspectedAtUtc, _verifySecrets[0]);
 
     private static bool IsUsable(string value) =>
         value.Length > 0

@@ -265,6 +265,9 @@ public class CertificatePdfService : ICertificatePdf
                 {
                     column.Item().Text("للتحقق من صحة الشهادة / Verify this certificate").FontSize(8.5f).FontColor(Muted);
                     column.Item().Text(certificate.VerificationUrl).FontSize(8).FontColor(Accent);
+                    column.Item()
+                        .Text($"رمز التحقق / Code : {certificate.VerificationCode}")
+                        .FontSize(8).FontColor(Muted);
                 });
 
                 row.AutoItem().AlignBottom().Text("معيار · Miyar").FontSize(9).FontColor(Muted);

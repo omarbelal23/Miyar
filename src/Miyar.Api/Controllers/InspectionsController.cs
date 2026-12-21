@@ -101,7 +101,7 @@ public class InspectionsController : ControllerBase
     [HttpGet("{id:int}/certificate.pdf")]
     public async Task<IActionResult> Certificate(int id, CancellationToken cancellationToken)
     {
-        var certificate = await _service.GetCertificateAsync(id, _linkBuilder.PublicBaseUrl, cancellationToken);
+        var certificate = await _service.GetCertificateAsync(id, cancellationToken);
         var pdf = _certificatePdf.Render(certificate);
         return File(pdf, "application/pdf", $"{certificate.CertificateNumber}.pdf");
     }

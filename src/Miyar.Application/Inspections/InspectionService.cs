@@ -20,11 +20,13 @@ public class InspectionService
 
     private readonly IApplicationDbContext _db;
     private readonly ICurrentUser _currentUser;
+    private readonly IAppLinkBuilder _links;
 
-    public InspectionService(IApplicationDbContext db, ICurrentUser currentUser)
+    public InspectionService(IApplicationDbContext db, ICurrentUser currentUser, IAppLinkBuilder links)
     {
         _db = db;
         _currentUser = currentUser;
+        _links = links;
     }
 
     public async Task<PagedResult<InspectionDto>> ListAsync(InspectionQuery query, CancellationToken cancellationToken)
@@ -222,7 +224,7 @@ public class InspectionService
     }
 
     /// <summary>The data a certificate is printed from, with the public verification link.</summary>
-    public async Task<InspectionCertificateDto> GetCertificateAsync(int id, string verificationBaseUrl, CancellationToken cancellationToken)
+    public async Task<InspectionCertificateDto> GetCertificateAsync(int id, CancellationToken cancellationToken)
     {
         var inspection = await _db.Inspections
             .AsNoTracking()
@@ -252,7 +254,8 @@ public class InspectionService
             inspection.ValidityDays,
             inspection.NextDueAtUtc,
             inspection.Notes,
-            $"{verificationBaseUrl.TrimEnd('/')}/verify/{inspection.CertificateNumber}",
+            _links.BuildCertificateVerifyUrl(inspection.CertificateNumber, equipment.SerialNumber, inspection.InspectedAtUtc),
+            _links.CertificateVerifyCode(inspection.CertificateNumber, equipment.SerialNumber, inspection.InspectedAtUtc),
             DateTime.UtcNow);
     }
 

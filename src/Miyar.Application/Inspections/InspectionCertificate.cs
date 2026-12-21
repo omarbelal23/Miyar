@@ -21,4 +21,5 @@ public sealed record InspectionCertificateDto(
     DateTime NextDueAtUtc,
     string? Notes,
     string VerificationUrl,
+    string VerificationCode,
     DateTime GeneratedAtUtc);

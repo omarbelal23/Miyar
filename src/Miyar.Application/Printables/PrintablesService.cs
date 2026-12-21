@@ -40,7 +40,10 @@ public class PrintablesService
 
         var planYear = year ?? DateTime.UtcNow.Year;
         var devices = await LoadAsync(cancellationToken);
-        var context = new PrintableFormContext(issueDate ?? DateTime.UtcNow, "الإدارة العامة للمعامل / معمل الضغوط", planYear);
+        // The sheet carries every device in the lab, so its header names the administration and no
+        // single lab: a header that said "pressure lab" over electrical devices is a contradiction
+        // the reader has to resolve.
+        var context = new PrintableFormContext(issueDate ?? DateTime.UtcNow, "الإدارة العامة للمعامل", planYear);
 
         var bytes = _pdf.AnnualPlan(devices, context);
         return new PrintableDocument(bytes, $"miyar-annual-plan-{planYear}.pdf", "application/pdf");
@@ -87,8 +90,11 @@ public class PrintablesService
 
         return rows.Select((e, index) => new PrintableDevice(
                 index + 1,
-                string.IsNullOrWhiteSpace(e.DepartmentNameAr) ? e.Label : e.DepartmentNameAr,
-                e.DeviceCode,
+                // Two columns, two different jobs: the description says what the device is, the
+                // code column says which device it is. Printing the same value in both, or leaving
+                // the code column dead, makes one of them useless.
+                string.IsNullOrWhiteSpace(e.DeviceType) ? "ــــــ" : e.DeviceType,
+                e.DeviceCode ?? e.Label,
                 Dash(e.PartNumber),
                 Dash(e.SerialNumber),
                 string.IsNullOrWhiteSpace(e.Range) ? "ــــــ" : e.Range,

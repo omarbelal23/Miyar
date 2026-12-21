@@ -147,4 +147,33 @@ public static class CertificateVerifyPage
 </html>
 """;
     }
+
+    /// <summary>Shown when one address asks for the verify page far more often than a person reads paper.</summary>
+    public static string RenderTooMany(Language language)
+    {
+        var isArabic = language == Language.Ar;
+
+        return $$"""
+<!DOCTYPE html>
+<html lang="{{(isArabic ? "ar" : "en")}}" dir="{{(isArabic ? "rtl" : "ltr")}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>معيار · Miyar</title>
+<style>
+  body { font-family: "Segoe UI", "Noto Naskh Arabic", Tahoma, system-ui, sans-serif; background: #f4f6f8; color: #16232e; margin: 0; padding: 40px 20px; }
+  .card { max-width: 480px; margin: 0 auto; background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 8px 24px rgba(16,32,48,.08); }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { margin: 0 0 6px; color: #5b6b7a; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>{{(isArabic ? "طلبات كثيرة في وقت قصير" : "Too many checks in a short time")}}</h1>
+    <p>{{(isArabic ? "انتظر دقيقة ثم أعد المحاولة. التحقق من شهادة واحدة يحتاج محاولة واحدة." : "Wait a minute and try again. Checking one certificate needs one attempt.")}}</p>
+  </div>
+</body>
+</html>
+""";
+    }
 }

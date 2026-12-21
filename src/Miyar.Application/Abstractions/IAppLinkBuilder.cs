@@ -10,4 +10,10 @@ public interface IAppLinkBuilder
 
     /// <summary>The site's public base URL, used wherever a printed document must point back at us.</summary>
     string PublicBaseUrl { get; }
+
+    /// <summary>The link printed on a certificate: the public verify page, carrying its short code.</summary>
+    string BuildCertificateVerifyUrl(string certificateNumber, string? serialNumber, DateTime inspectedAtUtc);
+
+    /// <summary>The short code printed beside that link, so the number alone opens nothing.</summary>
+    string CertificateVerifyCode(string certificateNumber, string? serialNumber, DateTime inspectedAtUtc);
 }
