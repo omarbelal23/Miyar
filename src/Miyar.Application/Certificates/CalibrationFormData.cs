@@ -48,7 +48,9 @@ public sealed record CalibrationFormData(
     string? VerificationUrl,
     string? VerificationCode,
     bool TraceabilityIncomplete,
-    bool DecisionPossible);
+    bool DecisionPossible,
+    bool BudgetIncomplete = false,
+    IReadOnlyList<string>? UnevaluatedComponents = null);
 
 public sealed record FormParty(string? Name, string? Address, string? Telephones, string? Faxes);
 

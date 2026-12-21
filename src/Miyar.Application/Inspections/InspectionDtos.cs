@@ -51,7 +51,11 @@ public sealed record CreateInspectionRequest(
     string? PreviousCertificateNumber = null,
     DateTime? PreviousCertificateDateUtc = null,
     int? PreviousInspectionId = null,
-    IReadOnlyList<CreateSignatureRequest>? Signatures = null);
+    IReadOnlyList<CreateSignatureRequest>? Signatures = null,
+    decimal? BudgetStdDrift = null,
+    decimal? BudgetTemperature = null,
+    decimal? BudgetStdError = null,
+    decimal? BudgetHead = null);
 
 /// <summary>One measurement point as the technician types it: the point, what was read, the limit.</summary>
 public sealed record CreateReadingRequest(
@@ -112,4 +116,5 @@ public sealed record PublicCertificateDto(
     bool DeviceMissing = false,
     string? OverrideReason = null,
     bool TraceabilityIncomplete = false,
-    bool DecisionPossible = true);
+    bool DecisionPossible = true,
+    bool BudgetIncomplete = false);

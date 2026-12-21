@@ -418,7 +418,35 @@ public class InspectionService
             string.IsNullOrWhiteSpace(standard.Name)
             && string.IsNullOrWhiteSpace(department?.ReferenceStandardName)
             && string.IsNullOrWhiteSpace(department?.ReferenceStandardDescription),
-            inspection.Readings.Any(r => r.Tolerance is not null));
+            inspection.Readings.Any(r => r.Tolerance is not null),
+            template.RequiresUncertaintyBudget && inspection.Readings.Any(r => r.UncertaintyCombined is null),
+            template.RequiresUncertaintyBudget ? Unevaluated(inspection.Readings) : null);
+    }
+
+    /// <summary>
+    /// Which budget components nobody evaluated, named as the sheet names them. A component with a
+    /// value of zero is evaluated and contributes nothing; a component with no value at all is a
+    /// hole, and the certificate says which holes it has instead of totalling around them.
+    /// </summary>
+    private static IReadOnlyList<string> Unevaluated(IEnumerable<InspectionReading> readings)
+    {
+        var first = readings.OrderBy(r => r.Position).FirstOrDefault();
+        if (first is null)
+        {
+            return Array.Empty<string>();
+        }
+
+        var missing = new List<string>();
+        if (first.UncertaintyStd is null) missing.Add("U st");
+        if (first.UncertaintyStdDrift is null) missing.Add("U st, Drift");
+        if (first.UncertaintyTemperature is null) missing.Add("U temp");
+        if (first.UncertaintyStdError is null) missing.Add("U st,error");
+        if (first.UncertaintyStdResolution is null) missing.Add("U st,res");
+        if (first.UncertaintyZeroDeviation is null) missing.Add("U zero dev.");
+        if (first.UncertaintyHysteresis is null) missing.Add("U hysteresis");
+        if (first.UncertaintyUutResolution is null) missing.Add("U uut,res");
+        if (first.UncertaintyHead is null) missing.Add("U head");
+        return missing;
     }
 
     /// <summary>One component over its divisor, or null when the component was never recorded.</summary>
@@ -455,12 +483,12 @@ public class InspectionService
 
         return (
             department?.ReferenceStandardUncertainty,
-            null,
-            null,
-            null,
+            request.BudgetStdDrift,
+            request.BudgetTemperature,
+            request.BudgetStdError,
             Parse(department?.ReferenceStandardResolution),
             Parse(equipment.ResolutionValue),
-            null);
+            request.BudgetHead);
     }
 
     /// <summary>The percentage a device's type carries, or null when nobody has decided it.</summary>
@@ -799,10 +827,14 @@ public class InspectionService
                 Divide(budget.Head, (decimal)Math.Sqrt(3))
             };
 
-            var squares = parts.Where(v => v is not null).Select(v => v!.Value * v.Value).ToList();
-            if (squares.Count > 0)
+            // A combined uncertainty is only stated when every component was evaluated. A budget
+            // with a hole in it produces an understated total, and that total is the one number an
+            // assessor recomputes by hand - so a missing component means no total at all, never a
+            // zero and never a partial sum.
+            var allEvaluated = parts.All(v => v is not null);
+            if (allEvaluated)
             {
-                var combined = (decimal)Math.Sqrt((double)squares.Sum());
+                var combined = (decimal)Math.Sqrt((double)parts.Sum(v => v!.Value * v.Value));
                 point.UncertaintyCombined = Math.Round(combined, 6);
                 point.UncertaintyExpanded = Math.Round(combined * (request.CoverageFactor ?? 2m), 6);
             }
