@@ -2926,24 +2926,27 @@ textarea.input {
 .nav-more-toggle { display: none; }
 
 @media (max-width: 720px) {
-  .app-header { position: relative; }
+  /* The header owns the layer above the page, so the المزيد panel is not painted under it. */
+  .app-header { position: relative; z-index: 50; }
   .nav-more { display: none; }
+  /* The four hidden links open as a row under the strip, in the flow: nothing can paint over them. */
+  .nav { flex-wrap: wrap; }
   .nav-more.is-open {
     display: flex;
     flex-direction: column;
+    flex-basis: 100%;
     gap: 2px;
-    position: absolute;
-    top: calc(100% - 6px);
-    inset-inline-start: 12px;
-    z-index: 40;
-    min-width: 190px;
-    padding: 6px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--surface, #fff);
-    box-shadow: 0 14px 34px rgba(12, 26, 23, 0.14);
+    padding: 6px 0 2px;
   }
   .nav-more.is-open .nav-link { padding: 9px 12px; }
   .nav-more-toggle { display: inline-flex; align-items: center; }
   .nav-more-toggle[aria-expanded='true'] { background: var(--accent-soft); color: var(--accent-ink); }
+}
+
+@media (max-width: 720px) {
+  /* Seven items - six links and المزيد - have to fit a 390px strip without a sideways crawl. */
+  .nav .nav-link { padding: 6px 5px; font-size: 13.5px; }
+  .nav-more.is-open .nav-link { font-size: 15px; padding: 9px 12px; }
+  .nav { gap: 0; }
+  .brand-en { display: none; }
 }
