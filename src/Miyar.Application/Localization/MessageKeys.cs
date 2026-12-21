@@ -50,6 +50,9 @@ public static class MessageKeys
     public const string EquipmentDeleteAdminOnly = "equipment.delete_admin_only";
     public const string EquipmentDeleteHasRecords = "equipment.delete_has_records";
     public const string EquipmentModifiedBySomeoneElse = "equipment.modified_by_someone_else";
+    public const string DeviceTypeNameRequired = "device_type.name_required";
+    public const string AcceptancePercentRange = "device_type.acceptance_range";
+
     public const string EquipmentArchiveAdminOnly = "equipment.archive_admin_only";
     public const string EquipmentOtherDepartment = "equipment.other_department";
     public const string EquipmentNoDepartment = "equipment.no_department";

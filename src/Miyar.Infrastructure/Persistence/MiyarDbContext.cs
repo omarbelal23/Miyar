@@ -44,6 +44,9 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
 
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
 
+    /// <summary>One row per device type, holding the acceptance percentage that type inherits.</summary>
+    public DbSet<DeviceTypeSetting> DeviceTypeSettings => Set<DeviceTypeSetting>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // SQL Server: Miyar's tables live in their own schema. The shared database also holds

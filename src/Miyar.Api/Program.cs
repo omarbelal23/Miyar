@@ -17,6 +17,7 @@ using Miyar.Api.Services;
 using Miyar.Application.Abstractions;
 using Miyar.Application.Auth;
 using Miyar.Application.Departments;
+using Miyar.Application.DeviceTypes;
 using Miyar.Application.Devices;
 using Miyar.Application.Imports;
 using Miyar.Application.Planning;
@@ -40,6 +41,7 @@ var configuration = builder.Configuration;
 // ---------- Layers ----------
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<DepartmentService>();
+builder.Services.AddScoped<DeviceTypeService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<EquipmentService>();
 builder.Services.AddScoped<InspectionService>();

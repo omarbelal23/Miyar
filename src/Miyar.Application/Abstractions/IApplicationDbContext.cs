@@ -27,5 +27,8 @@ public interface IApplicationDbContext
 
     DbSet<AppSetting> AppSettings { get; }
 
+
+    DbSet<DeviceTypeSetting> DeviceTypeSettings { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
