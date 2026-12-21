@@ -442,7 +442,7 @@ public class InspectionService
         if (first.UncertaintyTemperature is null) missing.Add("U temp");
         if (first.UncertaintyStdError is null) missing.Add("U st,error");
         if (first.UncertaintyStdResolution is null) missing.Add("U st,res");
-        if (first.UncertaintyZeroDeviation is null) missing.Add("U zero dev.");
+        if (first.UncertaintyZeroDeviation is null) missing.Add("U zero dev");
         if (first.UncertaintyHysteresis is null) missing.Add("U hysteresis");
         if (first.UncertaintyUutResolution is null) missing.Add("U uut,res");
         if (first.UncertaintyHead is null) missing.Add("U head");
