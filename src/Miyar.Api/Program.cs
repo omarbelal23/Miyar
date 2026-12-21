@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -61,7 +62,7 @@ builder.Services.AddSingleton<ICertificatePdf, CertificatePdfService>();
 builder.Services.AddScoped<IPasswordHasher, PasswordHasherAdapter>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddSingleton<IQrCodeService, QrCodeService>();
-builder.Services.AddSingleton<IAppLinkBuilder, AppLinkBuilder>();
+builder.Services.AddScoped<IAppLinkBuilder, Miyar.Api.Services.PublicAddressLinkBuilder>();
 builder.Services.AddSingleton<IInspectionExport, Miyar.Infrastructure.Exports.InspectionExportService>();
 builder.Services.AddScoped<Miyar.Application.Printables.PrintablesService>();
 builder.Services.AddSingleton<Miyar.Application.Abstractions.ILabFormPdf, Miyar.Infrastructure.Printables.LabFormPdfService>();
@@ -176,6 +177,18 @@ builder.Services.AddOpenApi(options =>
 });
 
 var app = builder.Build();
+
+// The site sits behind a proxy that terminates TLS. Without this the request looks like plain
+// http on an internal address, and any link built from the request would be wrong.
+var forwardedHeaders = new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor
+        | ForwardedHeaders.XForwardedProto
+        | ForwardedHeaders.XForwardedHost
+};
+forwardedHeaders.KnownIPNetworks.Clear();
+forwardedHeaders.KnownProxies.Clear();
+app.UseForwardedHeaders(forwardedHeaders);
 
 // ---------- Pipeline ----------
 // The order below is not cosmetic; each middleware depends on the ones around it.
@@ -307,6 +320,34 @@ app.MapGet("/equipment/{qrToken}", async (
         {
             return Results.Content(
                 EquipmentCardPage.RenderNotFound(qrToken, chosen),
+                "text/html; charset=utf-8",
+                statusCode: StatusCodes.Status404NotFound);
+        }
+    })
+   .AllowAnonymous();
+
+// The page the printed certificate points at. Public on purpose: the certificate is a sheet of
+// paper handed to a customer or a government office, and whoever holds it must be able to check
+// it without an account. It shows only what is printed on the certificate.
+app.MapGet("/verify/{certificateNumber}", async (
+        string certificateNumber,
+        string? lang,
+        InspectionService inspections,
+        CancellationToken cancellationToken) =>
+    {
+        var chosen = lang?.Trim().ToLowerInvariant() == "en" ? Language.En : Language.Ar;
+
+        try
+        {
+            var certificate = await inspections.GetPublicCertificateAsync(certificateNumber, cancellationToken);
+            return Results.Content(
+                CertificateVerifyPage.Render(certificate, chosen, DateTime.UtcNow),
+                "text/html; charset=utf-8");
+        }
+        catch (Miyar.Domain.Common.NotFoundException)
+        {
+            return Results.Content(
+                CertificateVerifyPage.RenderNotFound(certificateNumber, chosen),
                 "text/html; charset=utf-8",
                 statusCode: StatusCodes.Status404NotFound);
         }

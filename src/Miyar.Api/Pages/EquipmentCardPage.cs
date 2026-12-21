@@ -148,6 +148,6 @@ public static class EquipmentCardPage
             return Messages.Get(MessageKeys.QrNeverCalibrated, isArabic ? Language.Ar : Language.En);
         }
 
-        return value.Value.ToString("yyyy-MM-dd");
+        return Miyar.Infrastructure.Formatting.PrintedDate.Day(value.Value);
     }
 }

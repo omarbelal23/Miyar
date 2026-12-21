@@ -22,6 +22,7 @@ export default function Layout() {
     { to: '/equipment', label: t('nav.equipment') },
     { to: '/inspections', label: t('nav.inspections') },
     { to: '/faults', label: t('nav.faults') },
+    { to: '/alerts', label: t('nav.alerts') },
     ...(isAdmin ? [{ to: '/departments', label: t('nav.departments') }] : []),
     ...(isAdmin ? [{ to: '/users', label: t('nav.users') }] : []),
     ...(isAdmin ? [{ to: '/audit', label: t('nav.audit') }] : []),

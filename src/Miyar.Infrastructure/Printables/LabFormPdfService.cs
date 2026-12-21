@@ -5,6 +5,8 @@ using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
+using Miyar.Infrastructure.Formatting;
+
 namespace Miyar.Infrastructure.Printables;
 
 /// <summary>
@@ -111,14 +113,14 @@ public class LabFormPdfService : ILabFormPdf
                 column.Item().Row(row =>
                 {
                     row.RelativeItem().Text("Cal Area :  Pressure  lab").FontSize(6.5f);
-                    row.RelativeItem().AlignRight().Text($"التاريخ : {context.IssueDate:yyyy/MM/dd}").FontSize(6.5f);
+                    row.RelativeItem().AlignRight().Text($"التاريخ : {PrintedDate.Day(context.IssueDate)}").FontSize(6.5f);
                 });
             }
             else
             {
                 column.Item().Row(row =>
                 {
-                    row.RelativeItem().Text($"التاريخ : {context.IssueDate:yyyy/MM/dd}").FontSize(6.5f);
+                    row.RelativeItem().Text($"التاريخ : {PrintedDate.Day(context.IssueDate)}").FontSize(6.5f);
                     row.RelativeItem().AlignCenter().Text(context.LabName).FontSize(6.5f);
                     row.RelativeItem().AlignRight().Text(" ").FontSize(6.5f);
                 });

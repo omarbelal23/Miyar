@@ -184,6 +184,43 @@ public class InspectionService
         return ToDto(inspection, DateTime.UtcNow);
     }
 
+    /// <summary>
+    /// The certificate as the public verification page reads it. No sign-in and no department
+    /// scope on purpose: the certificate is a printed sheet that anyone may be handed, so the
+    /// number on it has to be checkable by whoever is holding it.
+    /// </summary>
+    public async Task<PublicCertificateDto> GetPublicCertificateAsync(
+        string certificateNumber,
+        CancellationToken cancellationToken)
+    {
+        var inspection = await _db.Inspections
+            .AsNoTracking()
+            .Include(i => i.Equipment)
+            .Include(i => i.Department)
+            .FirstOrDefaultAsync(i => i.CertificateNumber == certificateNumber, cancellationToken);
+
+        if (inspection is null)
+        {
+            throw new NotFoundException(MessageKeys.CertificateNotFound, certificateNumber);
+        }
+
+        var equipment = inspection.Equipment!;
+
+        return new PublicCertificateDto(
+            inspection.CertificateNumber,
+            equipment.Label,
+            equipment.SerialNumber,
+            equipment.PartNumber,
+            inspection.Department?.NameAr ?? string.Empty,
+            inspection.Department?.NameEn ?? string.Empty,
+            inspection.InspectorName,
+            inspection.InspectedAtUtc,
+            inspection.Passed,
+            inspection.ValidityDays,
+            inspection.NextDueAtUtc,
+            inspection.CreatedAtUtc);
+    }
+
     /// <summary>The data a certificate is printed from, with the public verification link.</summary>
     public async Task<InspectionCertificateDto> GetCertificateAsync(int id, string verificationBaseUrl, CancellationToken cancellationToken)
     {
@@ -215,7 +252,7 @@ public class InspectionService
             inspection.ValidityDays,
             inspection.NextDueAtUtc,
             inspection.Notes,
-            $"{verificationBaseUrl.TrimEnd('/')}/api/inspections/certificate/{inspection.CertificateNumber}",
+            $"{verificationBaseUrl.TrimEnd('/')}/verify/{inspection.CertificateNumber}",
             DateTime.UtcNow);
     }
 

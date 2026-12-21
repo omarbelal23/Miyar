@@ -1291,9 +1291,26 @@ select.input {
   }
 
   .header-start {
-    gap: 12px;
+    gap: 6px;
     width: 100%;
     justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  /* The nav has more links than a phone is wide, so it takes its own row and scrolls.
+     The fade at each end is the honest signal that there is more; without it the cut
+     link looks like a broken layout rather than an edge of a strip. */
+  .nav {
+    order: 3;
+    width: 100%;
+    scroll-padding-inline: 20px;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+  }
+
+  .nav-link {
+    padding: 6px 10px;
+    font-size: 13.5px;
   }
 
   .header-end {

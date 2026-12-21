@@ -44,3 +44,22 @@ public sealed record InspectionStatsDto(
     int PassedLast30Days,
     int FailedLast30Days,
     int DevicesInspectedThisYear);
+
+/// <summary>
+/// What anyone holding the paper certificate may check: the number printed on it, the device it
+/// belongs to, who signed it, when, and whether it still stands. It carries nothing that is not
+/// already printed on the certificate itself.
+/// </summary>
+public sealed record PublicCertificateDto(
+    string CertificateNumber,
+    string DeviceLabel,
+    string SerialNumber,
+    string PartNumber,
+    string DepartmentNameAr,
+    string DepartmentNameEn,
+    string InspectorName,
+    DateTime InspectedAtUtc,
+    bool Passed,
+    int ValidityDays,
+    DateTime? NextDueAtUtc,
+    DateTime IssuedAtUtc);
