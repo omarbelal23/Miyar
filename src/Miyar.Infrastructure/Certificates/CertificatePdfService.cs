@@ -39,7 +39,7 @@ public class CertificatePdfService : ICertificatePdf
             document.Page(page =>
             {
                 page.Size(PageSizes.A4);
-                page.Margin(30);
+                page.Margin(24);
                 page.DefaultTextStyle(style => style.FontFamily("Amiri").FontSize(11).FontColor(Ink).LineHeight(1.5f));
 
                 page.Header().Element(header => Header(header, certificate));
@@ -114,12 +114,12 @@ public class CertificatePdfService : ICertificatePdf
 
     private static void Body(IContainer container, InspectionCertificateDto certificate)
     {
-        container.PaddingVertical(8).Column(column =>
+        container.PaddingVertical(4).Column(column =>
         {
             // One page is the whole point of a certificate: a sheet that spills its signature onto
             // a second page looks like a mistake. The spacing here is tuned to keep it on one sheet
             // even with long notes.
-            column.Spacing(5);
+            column.Spacing(3);
 
             column.Item().Element(c => Section(c, "بيانات الجهاز", "Device"));
             column.Item().Element(c => Field(c, "الرقم التعريفي", "Label", certificate.DeviceLabel));
@@ -245,22 +245,22 @@ public class CertificatePdfService : ICertificatePdf
 
                     foreach (var header in new[] { "النقطة / Point", "المرجع / Reference", "القراءة / Reading", "الخطأ / Error", "الحد / Limit", "النتيجة" })
                     {
-                        table.Cell().Background("#eef4f1").Padding(5)
-                            .Text(header).FontSize(8.5f).Bold().FontColor(Accent);
+                        table.Cell().Background("#eef4f1").PaddingVertical(3).PaddingHorizontal(4)
+                            .Text(header).FontSize(8).Bold().FontColor(Accent);
                     }
 
                     foreach (var reading in readings)
                     {
                         var tone = reading.Passed == false ? Danger : Ink;
 
-                        table.Cell().BorderBottom(1).BorderColor(Line).Padding(5).Text(reading.Point).FontSize(9);
-                        table.Cell().BorderBottom(1).BorderColor(Line).Padding(5).Text(Number(reading.ReferenceValue)).FontSize(9);
-                        table.Cell().BorderBottom(1).BorderColor(Line).Padding(5).Text(Number(reading.MeasuredValue)).FontSize(9);
-                        table.Cell().BorderBottom(1).BorderColor(Line).Padding(5).Text(Number(reading.ErrorValue)).FontSize(9).FontColor(tone);
-                        table.Cell().BorderBottom(1).BorderColor(Line).Padding(5).Text(Number(reading.Tolerance)).FontSize(9);
-                        table.Cell().BorderBottom(1).BorderColor(Line).Padding(5)
+                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(3).PaddingHorizontal(4).Text(reading.Point).FontSize(8.5f);
+                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(3).PaddingHorizontal(4).Text(Number(reading.ReferenceValue)).FontSize(8.5f);
+                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(3).PaddingHorizontal(4).Text(Number(reading.MeasuredValue)).FontSize(8.5f);
+                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(3).PaddingHorizontal(4).Text(Number(reading.ErrorValue)).FontSize(8.5f).FontColor(tone);
+                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(3).PaddingHorizontal(4).Text(Number(reading.Tolerance)).FontSize(8.5f);
+                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(3).PaddingHorizontal(4)
                             .Text(reading.Passed is null ? "—" : reading.Passed.Value ? "مطابق" : "غير مطابق")
-                            .FontSize(8.5f).FontColor(tone);
+                            .FontSize(8).FontColor(tone);
                     }
                 });
 
@@ -376,7 +376,7 @@ public class CertificatePdfService : ICertificatePdf
     {
         container
             .BorderBottom(1).BorderColor(Line)
-            .PaddingBottom(4)
+            .PaddingBottom(3)
             .Row(row =>
             {
                 row.RelativeItem().Column(right =>
