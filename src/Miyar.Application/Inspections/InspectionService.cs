@@ -282,7 +282,9 @@ public class InspectionService
                 .OrderBy(r => r.Position)
                 .Select(r => new CertificateReadingDto(
                     r.Position, r.Point, r.ReferenceValue, r.MeasuredValue, r.ErrorValue, r.Tolerance, r.Unit, r.Passed))
-                .ToList());
+                .ToList(),
+            false,
+            inspection.OverrideReason);
     }
 
     /// <summary>The data a certificate is printed from, with the public verification link.</summary>
@@ -340,7 +342,8 @@ public class InspectionService
                 .OrderBy(r => r.Position)
                 .Select(r => new CertificateReadingDto(
                     r.Position, r.Point, r.ReferenceValue, r.MeasuredValue, r.ErrorValue, r.Tolerance, r.Unit, r.Passed))
-                .ToList());
+                .ToList(),
+            inspection.OverrideReason);
     }
 
     /// <summary>
@@ -379,6 +382,18 @@ public class InspectionService
             throw new ValidationException(MessageKeys.InspectionValidityRange);
         }
 
+        // A certificate must not contradict itself: a pass over a point outside its limit is
+        // refused unless the technician records why, and the reason is printed on the paper.
+        var outside = (request.Readings ?? Array.Empty<CreateReadingRequest>())
+            .Where(r => r.Tolerance is not null && r.MeasuredValue is not null && r.ReferenceValue is not null)
+            .Where(r => Math.Abs(r.MeasuredValue!.Value - r.ReferenceValue!.Value) > Math.Abs(r.Tolerance!.Value))
+            .ToList();
+
+        if (request.Passed && outside.Count > 0 && string.IsNullOrWhiteSpace(request.OverrideReason))
+        {
+            throw new ValidationException(MessageKeys.InspectionOverrideNeedsReason);
+        }
+
         var notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
         if (notes is { Length: > MaxNotesLength })
         {
@@ -414,7 +429,8 @@ public class InspectionService
             CoverageFactor = request.CoverageFactor,
             DecisionRule = Trim(request.DecisionRule) ?? BuildDecisionRule(request.Readings, equipment.Unit),
             ApprovedByName = Trim(request.ApprovedByName),
-            ApprovedAtUtc = string.IsNullOrWhiteSpace(request.ApprovedByName) ? null : now
+            ApprovedAtUtc = string.IsNullOrWhiteSpace(request.ApprovedByName) ? null : now,
+            OverrideReason = Trim(request.OverrideReason)
         };
 
         // The points are the measurement, so they are written with the inspection, in order, with
@@ -593,7 +609,7 @@ public class InspectionService
             return null;
         }
 
-        var stated = string.Join(" / ", limits.Select(l => l.ToString("0.###")));
+        var stated = string.Join(" / ", limits.Select(l => "\u2066" + l.ToString("0.###") + "\u2069"));
         var unitText = string.IsNullOrWhiteSpace(unit) ? string.Empty : $" {unit}";
 
         return limits.Count == 1

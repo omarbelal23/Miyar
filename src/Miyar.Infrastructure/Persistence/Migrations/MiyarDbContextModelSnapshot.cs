@@ -468,6 +468,9 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                     b.Property<decimal?>("HumidityPercent")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("OverrideReason")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ProcedureRef")
                         .HasColumnType("TEXT");
 

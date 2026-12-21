@@ -73,6 +73,7 @@ export default function CalibrationWizard({
   const [coverage, setCoverage] = useState('2');
   const [approver, setApprover] = useState('');
   const [showCertificateData, setShowCertificateData] = useState(false);
+  const [overrideReason, setOverrideReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [created, setCreated] = useState<Inspection | null>(null);
@@ -140,6 +141,7 @@ export default function CalibrationWizard({
         uncertaintyUnit: uncertainty.trim() ? device.range.match(/[A-Za-z%]+\s*$/)?.[0]?.trim() ?? null : null,
         coverageFactor: uncertainty.trim() ? Number(coverage || '2') : null,
         approvedByName: approver.trim() || null,
+        overrideReason: overrideReason.trim() || null,
         readings: readings
           .filter((row) => row.measured.trim() !== '' || row.reference.trim() !== '')
           .map((row) => ({
@@ -159,6 +161,24 @@ export default function CalibrationWizard({
       setBusy(false);
     }
   };
+
+  /**
+   * Each point judges itself as the technician types: the certificate must never print a row that
+   * says غير مطابق under a green "ناجح". A pass over an outside point needs a recorded reason.
+   */
+  const rowVerdict = (row: Reading): 'pass' | 'fail' | null => {
+    const measured = Number(row.measured);
+    const reference = Number(row.reference);
+    const limit = Number(row.tolerance);
+
+    if (row.measured.trim() === '' || row.reference.trim() === '' || row.tolerance.trim() === '') return null;
+    if (Number.isNaN(measured) || Number.isNaN(reference) || Number.isNaN(limit)) return null;
+
+    return Math.abs(measured - reference) <= Math.abs(limit) ? 'pass' : 'fail';
+  };
+
+  const outsideCount = readings.filter((row) => rowVerdict(row) === 'fail').length;
+  const canPass = outsideCount === 0 || overrideReason.trim().length >= 4;
 
   const steps = useMemo(
     () => [
@@ -244,10 +264,12 @@ export default function CalibrationWizard({
                 <button
                   type="button"
                   className={`wiz-choice ${passed ? 'is-on' : ''}`}
-                  onClick={() => setPassed(true)}
+                  onClick={() => canPass && setPassed(true)}
+                  disabled={!canPass}
+                  title={canPass ? undefined : t('wiz.passBlocked')}
                 >
                   <b>{t('wiz.pass')}</b>
-                  <span>{t('wiz.passHint')}</span>
+                  <span>{canPass ? t('wiz.passHint') : t('wiz.passBlocked')}</span>
                 </button>
                 <button
                   type="button"
@@ -314,9 +336,29 @@ export default function CalibrationWizard({
                         )
                       }
                     />
+                    <span
+                      className={`pill ${rowVerdict(row) === 'fail' ? 'pill-off' : rowVerdict(row) === 'pass' ? 'pill-on' : ''}`}
+                    >
+                      {rowVerdict(row) === null ? '—' : rowVerdict(row) === 'pass' ? t('wiz.pointPass') : t('wiz.pointFail')}
+                    </span>
                   </div>
                 ))}
               </div>
+              {outsideCount > 0 ? (
+                <label className="field">
+                  <span className="field-label">{t('wiz.overrideReason')}</span>
+                  <input
+                    className="input"
+                    value={overrideReason}
+                    placeholder={t('wiz.overrideHint')}
+                    onChange={(event) => {
+                      setOverrideReason(event.target.value);
+                      if (event.target.value.trim().length < 4) setPassed(false);
+                    }}
+                  />
+                  <span className="field-hint">{t('wiz.overrideWhy', { n: outsideCount })}</span>
+                </label>
+              ) : null}
               <div className="readings-actions">
                 <button
                   type="button"

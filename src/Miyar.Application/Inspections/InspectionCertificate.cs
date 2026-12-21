@@ -37,7 +37,8 @@ public sealed record InspectionCertificateDto(
     DateTime? ApprovedAtUtc = null,
     string DeviceUnit = "",
     string? Workshop = null,
-    IReadOnlyList<CertificateReadingDto>? Readings = null);
+    IReadOnlyList<CertificateReadingDto>? Readings = null,
+    string? OverrideReason = null);
 
 /// <summary>One measurement point as the certificate prints it.</summary>
 public sealed record CertificateReadingDto(

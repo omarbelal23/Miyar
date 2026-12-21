@@ -180,6 +180,17 @@ public class CertificatePdfService : ICertificatePdf
                     });
                 });
 
+            if (!string.IsNullOrWhiteSpace(certificate.OverrideReason))
+            {
+                column.Item()
+                    .Border(1).BorderColor(Danger).Padding(6)
+                    .Text(text =>
+                    {
+                        text.Span("تجاوز بقرار / Override: ").FontSize(9).Bold().FontColor(Danger);
+                        text.Span(certificate.OverrideReason).FontSize(9);
+                    });
+            }
+
             column.Item().Element(c => Field(c, "تاريخ الفحص", "Inspected", PrintedDate.Day(certificate.InspectedAtUtc)));
             column.Item().Element(c => Field(c, "مدة الصلاحية", "Validity", $"{certificate.ValidityDays} يوم / days"));
 
@@ -280,7 +291,7 @@ public class CertificatePdfService : ICertificatePdf
                     var unit = string.IsNullOrWhiteSpace(certificate.UncertaintyUnit) ? certificate.DeviceUnit : certificate.UncertaintyUnit!;
                     var coverage = certificate.CoverageFactor is null ? string.Empty : $"  (k = {certificate.CoverageFactor.Value:0.#})";
                     column.Item().Element(c => Field(c, "عدم اليقين الموسع", "Expanded uncertainty",
-                        $"± {certificate.UncertaintyValue.Value:0.###} {unit}{coverage}"));
+                        Isolate($"± {certificate.UncertaintyValue.Value:0.###} {unit}{coverage}")));
                 }
 
                 if (!string.IsNullOrWhiteSpace(certificate.DecisionRule))
@@ -303,7 +314,9 @@ public class CertificatePdfService : ICertificatePdf
                     .FontSize(10).FontColor(Danger);
             }
 
-            column.Item().PaddingTop(4).ShowEntire().Table(table =>
+            // The signatures sit at the foot of the content area. The bottom padding keeps the stamp
+            // box clear of the footer rule instead of printing over the reproduction line.
+            column.Item().AlignBottom().PaddingBottom(10).PaddingTop(4).ShowEntire().Table(table =>
             {
                 table.ColumnsDefinition(columns =>
                 {
@@ -346,6 +359,12 @@ public class CertificatePdfService : ICertificatePdf
             });
         });
     }
+
+    /// <summary>
+    /// Keeps a numeric run in reading order inside Arabic text: without it the ± lands after the
+    /// number and a certificate prints "0.4± MPa".
+    /// </summary>
+    private static string Isolate(string value) => "\u2066" + value + "\u2069";
 
     /// <summary>True when a field holds a real figure, not just a unit such as "% FS".</summary>
     private static bool HasNumber(string? value) =>

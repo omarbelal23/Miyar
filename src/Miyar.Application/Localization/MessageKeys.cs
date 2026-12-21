@@ -71,6 +71,9 @@ public static class MessageKeys
     public const string InspectionValidityRange = "inspection.validity_range";
     public const string InspectionDateInvalid = "inspection.date_invalid";
     public const string InspectionNotesTooLong = "inspection.notes_too_long";
+
+    /// <summary>A pass over a point outside its limit needs a recorded reason.</summary>
+    public const string InspectionOverrideNeedsReason = "inspection.override_needs_reason";
     public const string InspectionAlreadyPassed = "inspection.already_passed";
     public const string CertificateNotFound = "inspection.certificate_not_found";
 

@@ -3034,7 +3034,7 @@ textarea.input {
 .readings { display: grid; gap: 6px; margin-top: 6px; }
 .readings-head, .readings-row {
   display: grid;
-  grid-template-columns: 1.6fr 1fr 1fr 1fr;
+  grid-template-columns: 1.6fr 1fr 1fr 1fr 84px;
   gap: 6px;
   align-items: center;
 }

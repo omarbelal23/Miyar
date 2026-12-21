@@ -83,5 +83,11 @@ public class Inspection : BaseEntity
 
     public DateTime? ApprovedAtUtc { get; set; }
 
+    /// <summary>
+    /// Set only when a technician recorded a pass while a point was outside its limit. The reason is
+    /// printed on the certificate, because an override nobody can read is an override nobody made.
+    /// </summary>
+    public string? OverrideReason { get; set; }
+
     public ICollection<InspectionReading> Readings { get; set; } = new List<InspectionReading>();
 }

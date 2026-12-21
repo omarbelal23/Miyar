@@ -45,6 +45,7 @@ public static class Messages
         [MessageKeys.InspectionValidityRange] = ("مدة الصلاحية لازم تكون بين يوم و١٠ سنوات.", "The validity interval must be between 1 day and 10 years."),
         [MessageKeys.InspectionDateInvalid] = ("تاريخ الفحص غير منطقي. اختار تاريخ النهارده أو تاريخ سابق.", "That inspection date does not make sense. Pick today or an earlier date."),
         [MessageKeys.InspectionNotesTooLong] = ("الملاحظات أطول من المسموح (٢٠٠٠ حرف).", "The notes are longer than allowed (2000 characters)."),
+        [MessageKeys.InspectionOverrideNeedsReason] = ("في نقطة برّه حد القبول، فمش ينفع تسجّلها ناجحة من غير سبب. اكتب سبب القبول، أو سجّلها راسبة.", "A measurement point is outside its limit, so it cannot be recorded as a pass without a reason. Write the reason, or record it as a failure."),
         [MessageKeys.InspectionAlreadyPassed] = ("الجهاز ده سليم بالفعل. سجّل فحص جديد بدل ما تعيد اعتماده.", "This device is already in service. Record a new inspection instead of re-approving it."),
         [MessageKeys.CertificateNotFound] = ("شهادة الفحص رقم {0} غير موجودة.", "Certificate {0} was not found."),
 

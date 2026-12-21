@@ -39,7 +39,8 @@ public sealed record CreateInspectionRequest(
     decimal? CoverageFactor = null,
     string? DecisionRule = null,
     string? ApprovedByName = null,
-    IReadOnlyList<CreateReadingRequest>? Readings = null);
+    IReadOnlyList<CreateReadingRequest>? Readings = null,
+    string? OverrideReason = null);
 
 /// <summary>One measurement point as the technician types it: the point, what was read, the limit.</summary>
 public sealed record CreateReadingRequest(
@@ -91,4 +92,5 @@ public sealed record PublicCertificateDto(
     string? UncertaintyUnit = null,
     decimal? CoverageFactor = null,
     IReadOnlyList<CertificateReadingDto>? Readings = null,
-    bool DeviceMissing = false);
+    bool DeviceMissing = false,
+    string? OverrideReason = null);

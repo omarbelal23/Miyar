@@ -221,6 +221,7 @@ export interface CreateInspectionRequest {
   coverageFactor?: number | null;
   decisionRule?: string | null;
   approvedByName?: string | null;
+  overrideReason?: string | null;
   readings?: CreateReadingRequest[] | null;
 }
 
