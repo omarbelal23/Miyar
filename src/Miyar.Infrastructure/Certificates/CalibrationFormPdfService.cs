@@ -294,7 +294,7 @@ public sealed class CalibrationFormPdfService
                 });
             }
 
-            column.Item().PaddingTop(6).Element(c => Signatures(c, data));
+            column.Item().PaddingTop(6).ShowEntire().Element(c => Signatures(c, data));
         });
     }
 
@@ -339,6 +339,12 @@ public sealed class CalibrationFormPdfService
         var internalForm = data.TemplateCode == "N/523/4-A";
         var accredited = data.TemplateCode == "F/AD.P/11/03";
 
+        // Ten points is the lab's real sheet, not an exception. The rows tighten so the table keeps
+        // its place instead of pushing the signature block onto a page of its own.
+        var dense = data.Points.Count > 6;
+        var rowPad = dense ? 1.0f : 2f;
+        var rowFont = dense ? 6.8f : 7.5f;
+
         container.Column(outer =>
         {
         outer.Item().Table(table =>
@@ -360,26 +366,26 @@ public sealed class CalibrationFormPdfService
 
             foreach (var header in headers)
             {
-                table.Cell().Background("#eef4f1").PaddingVertical(2).PaddingHorizontal(3)
-                    .Text(header).FontSize(7).Bold().FontColor(Accent);
+                table.Cell().Background("#eef4f1").PaddingVertical(rowPad).PaddingHorizontal(3)
+                    .Text(header).FontSize(dense ? 6.4f : 7).Bold().FontColor(Accent);
             }
 
             foreach (var point in data.Points)
             {
-                table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(2).PaddingHorizontal(3).Text(point.Position.ToString()).FontSize(7.5f);
-                table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(2).PaddingHorizontal(3).Text(N(point.Nominal)).FontSize(7.5f);
+                table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(point.Position.ToString()).FontSize(rowFont);
+                table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(point.Nominal)).FontSize(rowFont);
 
                 if (accredited)
                 {
-                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(2).PaddingHorizontal(3).Text(N(point.Run1)).FontSize(7.5f);
-                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(2).PaddingHorizontal(3).Text(N(point.Run2)).FontSize(7.5f);
-                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(2).PaddingHorizontal(3).Text(N(point.Mean)).FontSize(7.5f);
-                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(2).PaddingHorizontal(3).Text(N(point.Error)).FontSize(7.5f);
+                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(point.Run1)).FontSize(rowFont);
+                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(point.Run2)).FontSize(rowFont);
+                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(point.Mean)).FontSize(rowFont);
+                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(point.Error)).FontSize(rowFont);
                 }
                 else
                 {
-                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(2).PaddingHorizontal(3).Text(N(point.StandardReading)).FontSize(7.5f);
-                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(2).PaddingHorizontal(3).Text(N(point.Error)).FontSize(7.5f);
+                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(point.StandardReading)).FontSize(rowFont);
+                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(point.Error)).FontSize(rowFont);
                 }
             }
         });
@@ -452,11 +458,11 @@ public sealed class CalibrationFormPdfService
             // His real sheet carries ten points; five leave room. The rows tighten when the sheet is
             // full so the record sheet stays one page either way.
             var dense = data.Points.Count > 6;
-            var rowPad = dense ? 1.1f : 3.2f;
-            var rowFont = dense ? 6.6f : 8f;
+            var rowPad = dense ? 0.6f : 3.2f;
+            var rowFont = dense ? 6f : 8f;
 
-            column.Spacing(dense ? 1.5f : 3);
-            column.Item().AlignCenter().Text("Record Sheet").FontSize(12).Bold();
+            column.Spacing(dense ? 0.5f : 3);
+            column.Item().AlignCenter().Text("Record Sheet").FontSize(dense ? 10.5f : 12).Bold();
 
             column.Item().Element(c => SectionTitle(c, "Environment & zero deviation"));
             column.Item().Element(c => Pairs(c,
@@ -565,8 +571,12 @@ public sealed class CalibrationFormPdfService
             if (data.Budget)
             {
 
-                column.Item().PaddingTop(2).Element(c => SectionTitle(c, "Uncertainty budget (Ui, divisors: normal 2, rectangular √3, K=2)"));
-                column.Item().ShowEntire().Table(table =>
+                // The heading belongs to the table: a title left at the foot of the page over a
+                // table that starts on the next one reads as a page that lost its content.
+                column.Item().PaddingTop(2).ShowEntire().Column(budget =>
+                {
+                budget.Item().Element(c => SectionTitle(c, "Uncertainty budget (Ui, divisors: normal 2, rectangular √3, K=2)"));
+                budget.Item().Table(table =>
                 {
                     table.ColumnsDefinition(columns =>
                     {
@@ -579,25 +589,26 @@ public sealed class CalibrationFormPdfService
 
                     foreach (var header in new[] { "No.", "U st", "U st,Drift", "U temp", "U st,error", "U st,res", "U zero dev.", "U hysteresis", "U uut,res", "U head" })
                     {
-                        table.Cell().Background("#eef4f1").PaddingVertical(1.5f).PaddingHorizontal(2).Text(header).FontSize(6).Bold().FontColor(Accent);
+                        table.Cell().Background("#eef4f1").PaddingVertical(0.6f).PaddingHorizontal(2).Text(header).FontSize(5.6f).Bold().FontColor(Accent);
                     }
 
                     foreach (var point in data.Points)
                     {
-                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(1.5f).PaddingHorizontal(2).Text(point.Position.ToString()).FontSize(6.5f);
+                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(0.6f).PaddingHorizontal(2).Text(point.Position.ToString()).FontSize(5.9f);
                         // The Ui row: each component over its divisor, which is what the combined
                         // uncertainty is built from. Normal components divide by 2, rectangular by √3.
                         var root3 = (decimal)Math.Sqrt(3);
-                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(1.5f).PaddingHorizontal(2).Text(N(Div(point.UStd, 2m))).FontSize(6.5f);
-                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(1.5f).PaddingHorizontal(2).Text(N(Div(point.UStdDrift, root3))).FontSize(6.5f);
-                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(1.5f).PaddingHorizontal(2).Text(N(Div(point.UTemperature, root3))).FontSize(6.5f);
-                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(1.5f).PaddingHorizontal(2).Text(N(Div(point.UStdError, 2m))).FontSize(6.5f);
-                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(1.5f).PaddingHorizontal(2).Text(N(Div(point.UStdResolution, root3))).FontSize(6.5f);
-                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(1.5f).PaddingHorizontal(2).Text(N(Div(point.UZeroDeviation, root3))).FontSize(6.5f);
-                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(1.5f).PaddingHorizontal(2).Text(N(Div(point.UHysteresis, root3))).FontSize(6.5f);
-                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(1.5f).PaddingHorizontal(2).Text(N(Div(point.UutResolution, root3))).FontSize(6.5f);
-                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(1.5f).PaddingHorizontal(2).Text(N(Div(point.UHead, root3))).FontSize(6.5f);
+                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(0.6f).PaddingHorizontal(2).Text(N(Div(point.UStd, 2m))).FontSize(5.9f);
+                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(0.6f).PaddingHorizontal(2).Text(N(Div(point.UStdDrift, root3))).FontSize(5.9f);
+                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(0.6f).PaddingHorizontal(2).Text(N(Div(point.UTemperature, root3))).FontSize(5.9f);
+                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(0.6f).PaddingHorizontal(2).Text(N(Div(point.UStdError, 2m))).FontSize(5.9f);
+                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(0.6f).PaddingHorizontal(2).Text(N(Div(point.UStdResolution, root3))).FontSize(5.9f);
+                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(0.6f).PaddingHorizontal(2).Text(N(Div(point.UZeroDeviation, root3))).FontSize(5.9f);
+                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(0.6f).PaddingHorizontal(2).Text(N(Div(point.UHysteresis, root3))).FontSize(5.9f);
+                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(0.6f).PaddingHorizontal(2).Text(N(Div(point.UutResolution, root3))).FontSize(5.9f);
+                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(0.6f).PaddingHorizontal(2).Text(N(Div(point.UHead, root3))).FontSize(5.9f);
                     }
+                });
                 });
             }
         });
@@ -633,7 +644,11 @@ public sealed class CalibrationFormPdfService
             column.Item().PaddingTop(2).Text(text =>
             {
                 text.Span("Tolerance = Accuracy Class % x FS  →  ").FontSize(8).Bold();
-                text.Span(data.Tolerance is null ? "— (يُستكمل)" : $"{N(data.Tolerance)} % FS").FontSize(8).Bold();
+                text.Span(data.Tolerance is null
+                    ? "— (يُستكمل)"
+                    : data.AccuracyClassPercent is null
+                        ? $"{N(data.Tolerance)} {OrEmpty(data.Unit)}"
+                        : $"{N(data.Tolerance)} {OrEmpty(data.Unit)}  ({N(data.AccuracyClassPercent)} % FS)").FontSize(8).Bold();
             });
         });
         page.Footer().Element(footer => Footer(footer, data));
