@@ -198,6 +198,9 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                     b.Property<int>("CalibrationIntervalDays")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Workshop")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("CalibrationLocation")
                         .HasMaxLength(120)
                         .HasColumnType("TEXT");

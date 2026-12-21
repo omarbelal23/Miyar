@@ -78,6 +78,13 @@ public class Equipment : BaseEntity
     /// <summary>Where the calibration is performed (the register names two).</summary>
     public string? CalibrationLocation { get; set; }
 
+    /// <summary>
+    /// The workshop or administration the device belongs to, as the register prints it. Kept as
+    /// text beside the lab, not as a department: a technician belongs to a lab, and a device comes
+    /// from a workshop, and the two are different things.
+    /// </summary>
+    public string? Workshop { get; set; }
+
     public int? PlanWeek { get; set; }
 
     public int? PlanYear { get; set; }

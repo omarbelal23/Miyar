@@ -48,7 +48,15 @@ builder.Services.AddScoped<Miyar.Application.Reports.ReportsService>();
 builder.Services.AddSingleton<IPeriodExport, Miyar.Infrastructure.Reports.PeriodExportService>();
 builder.Services.AddScoped<FaultService>();
 builder.Services.AddScoped<AuditService>();
-builder.Services.AddScoped<InventoryImporter>();
+builder.Services.AddScoped<InventoryImporter>(sp =>
+{
+    var environment = sp.GetRequiredService<IWebHostEnvironment>();
+
+    return new InventoryImporter(sp.GetRequiredService<IApplicationDbContext>())
+    {
+        MappingPath = Path.Combine(environment.ContentRootPath, "Data", "import-mapping.json")
+    };
+});
 builder.Services.AddScoped<AnnualPlanService>();
 builder.Services.Configure<Miyar.Infrastructure.Backups.BackupOptions>(builder.Configuration.GetSection(Miyar.Infrastructure.Backups.BackupOptions.SectionName));
 builder.Services.AddScoped<Miyar.Infrastructure.Backups.BackupService>();

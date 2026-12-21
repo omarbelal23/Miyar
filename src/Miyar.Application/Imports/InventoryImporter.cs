@@ -39,8 +39,18 @@ public class InventoryImporter
     /// </summary>
     public bool FillOnly { get; set; }
 
+    /// <summary>
+    /// Path to the reviewed workshop-to-lab mapping. When it is set, a register import takes each
+    /// device's lab from the table and its workshop as text, and creates no department at all.
+    /// </summary>
+    public string? MappingPath { get; set; }
+
+    private WorkshopMap? _map;
+
     public async Task<ImportResult> ImportAsync(Stream stream, string? fileName = null, CancellationToken cancellationToken = default)
     {
+        _map = WorkshopMap.Load(MappingPath);
+
         using var buffer = new MemoryStream();
         await stream.CopyToAsync(buffer, cancellationToken);
         buffer.Position = 0;
@@ -405,7 +415,15 @@ public class InventoryImporter
                 continue;
             }
 
-            var department = FindDepartment(departments, item.Department!);
+            string? unmappedWorkshop = null;
+            var department = _map is not null
+                ? MapDepartment(departments, item.Department!, out unmappedWorkshop)
+                : FindDepartment(departments, item.Department!);
+
+            if (unmappedWorkshop is not null)
+            {
+                warnings.Add($"الورشة «{unmappedWorkshop}» ليست في جدول المطابقة: الجهاز بقي على معمل الملف، والورشة تُكتب كما هي.");
+            }
 
             if (department is null && FillOnly)
             {
@@ -413,7 +431,7 @@ public class InventoryImporter
                 // that matches no department is not an error here; it is simply not this pass's job.
                 department = null;
             }
-            else if (department is null)
+            else if (department is null && _map is null)
             {
                 department = new Department
                 {
@@ -458,6 +476,13 @@ public class InventoryImporter
             }
 
             device.DeviceCode = item.Code;
+
+            // The workshop is text on the device, from the reviewed table when there is one, and
+            // exactly as the register prints it when there is not.
+            if (_map is not null && !FillOnly)
+            {
+                device.Workshop = _map.WorkshopFor(item.Department!) ?? item.Department;
+            }
 
             // Fill mode never moves a device: its department is the lab that calibrates it, and the
             // workshop on the row is text, not a decision this pass is allowed to make.
@@ -728,6 +753,37 @@ public class InventoryImporter
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// The lab a workshop belongs to, from the reviewed table. A name the table does not know is
+    /// not guessed at: the device keeps the lab the table's default names, and the name is reported.
+    /// </summary>
+    private Department? MapDepartment(List<Department> departments, string workshop, out string? unmapped)
+    {
+        unmapped = null;
+
+        if (_map is null)
+        {
+            return null;
+        }
+
+        var lab = _map.LabFor(workshop);
+
+        if (lab is null)
+        {
+            unmapped = workshop;
+            lab = _map.DefaultLab;
+        }
+
+        var department = departments.FirstOrDefault(d => string.Equals(d.Code, lab, StringComparison.OrdinalIgnoreCase));
+
+        if (department is null)
+        {
+            unmapped = workshop;
+        }
+
+        return department;
     }
 
     private static Department? FindDepartment(List<Department> departments, string name) =>
