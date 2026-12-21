@@ -89,9 +89,9 @@ export default function Users() {
   return (
     <div className="page page-users">
       <PageHeader
-        title={pick('المستخدمون', 'Users')}
+        title={pick('حسابات المعمل', 'Lab accounts')}
         lead={pick(
-          'كل الحسابات في كل الأقسام. افتح أي مستخدم لترى ملفه وشكاويه.',
+          'كل حساب في المعمل، بأي قسم. افتح أي اسم لترى ملفه وشكاويه.',
           'Every account across every department. Open a user to see their record and complaints.'
         )}
         actions={
@@ -178,7 +178,7 @@ export default function Users() {
             </button>
           ))}
           {users.length === 0 && !loading ? (
-            <p className="empty">{pick('لا يوجد مستخدمون مطابقون.', 'No matching users.')}</p>
+            <p className="empty">{pick('لا يوجد حساب بهذا الوصف. جرّب جزءًا من الاسم أو اسم المستخدم.', 'No account matches that. Try part of the name or the username.')}</p>
           ) : null}
         </div>
       )}

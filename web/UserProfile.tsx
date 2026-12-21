@@ -85,7 +85,7 @@ export default function UserProfile() {
 
       <PageHeader
         title={user.fullName}
-        lead={`@${user.username}`}
+        lead={user.username}
         actions={
           <button type="button" className="btn btn-primary" onClick={() => setAdding((value) => !value)}>
             {pick('تسجيل شكوى', 'Record a complaint')}
@@ -136,7 +136,7 @@ export default function UserProfile() {
               <dt>{pick('آخر دخول', 'Last sign-in')}</dt>
               <dd>
                 {user.lastLoginAtUtc
-                  ? new Date(user.lastLoginAtUtc).toLocaleString()
+                  ? new Date(user.lastLoginAtUtc).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })
                   : pick('لم يدخل بعد', 'Never')}
               </dd>
             </div>

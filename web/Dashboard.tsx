@@ -6,6 +6,7 @@ import { useAuth } from './auth';
 import { useLanguage } from './i18n';
 import { formatDate } from './format';
 import { Card, EmptyState, ErrorNote, Loading, PageHeader, StateChip } from './ui';
+import CalibrationWizard from './CalibrationWizard';
 
 /** Numbers settle instead of snapping, unless the reader asked for reduced motion. */
 function useCountUp(target: number | null, duration = 700): number | null {
@@ -110,6 +111,7 @@ function InspectionRow({ inspection }: { inspection: Inspection }) {
 }
 
 export default function Dashboard() {
+  const [wizardOpen, setWizardOpen] = useState(false);
   const { t, pick, lang } = useLanguage();
   const { user, isAdmin } = useAuth();
 
@@ -154,6 +156,10 @@ export default function Dashboard() {
         lead={t('dash.lead', { scope })}
         actions={
           <div className="dash-actions">
+            <button type="button" className="btn btn-primary btn-lg" onClick={() => setWizardOpen(true)}>
+              <span className="btn-plus">+</span>
+              {t('wiz.open')}
+            </button>
             {updatedAt ? (
               <span className="tiny muted">
                 {t('dash.updated')}{' '}
@@ -322,6 +328,12 @@ export default function Dashboard() {
               )}
             </Card>
           </div>
+
+          <CalibrationWizard
+            open={wizardOpen}
+            onClose={() => setWizardOpen(false)}
+            onRecorded={() => void load()}
+          />
         </>
       )}
     </>

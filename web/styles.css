@@ -2314,3 +2314,327 @@ textarea.input {
   .login-fact b { font-size: 18px; }
   .login-fact span { font-size: 11px; line-height: 1.35; }
 }
+
+/* ============================================================
+   Living login: the mark turns, the needles breathe, the panel
+   has depth. Everything is transform/opacity on the compositor.
+   ============================================================ */
+
+.login-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.brand-seal {
+  width: 96px;
+  height: 96px;
+  flex: 0 0 auto;
+  will-change: transform;
+  animation: seal-in 1200ms var(--ease-out) both;
+}
+
+@keyframes seal-in {
+  from { opacity: 0; transform: scale(.82) rotate(-14deg); }
+  to   { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+.brand-seal .seal-rotor {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: seal-spin 26s linear infinite;
+}
+
+@keyframes seal-spin {
+  to { transform: rotate(360deg); }
+}
+
+.brand-seal .seal-needle {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: seal-breathe 5.5s ease-in-out infinite;
+}
+
+@keyframes seal-breathe {
+  0%   { transform: rotate(-11deg); }
+  50%  { transform: rotate(12deg); }
+  100% { transform: rotate(-11deg); }
+}
+
+/* the big dial behind the panel turns, slowly, the whole time */
+.login-aside::before {
+  animation: dial-in 1600ms var(--ease-out) both, dial-turn 70s linear 1600ms infinite;
+  will-change: transform;
+}
+
+@keyframes dial-turn {
+  to { transform: rotate(360deg); }
+}
+
+/* the corner gauge: entrance sweep, then a slow breath that never stops */
+.login-gauge .needle {
+  animation:
+    sweep 3.6s var(--ease-spring) 300ms both,
+    needle-in 400ms linear 300ms both,
+    gauge-breathe 6s ease-in-out 4s infinite;
+}
+
+@keyframes gauge-breathe {
+  0%   { transform: rotate(26deg); }
+  50%  { transform: rotate(48deg); }
+  100% { transform: rotate(26deg); }
+}
+
+.login-gauge .pulse {
+  animation: ring-pulse 5.5s ease-out 600ms infinite;
+}
+
+/* entrance, slower and legible */
+.login-aside .login-mark { animation-duration: 900ms; }
+.login-aside h2 { animation-duration: 900ms; animation-delay: 220ms; }
+.login-aside p { animation-duration: 900ms; animation-delay: 340ms; }
+.login-facts { animation-duration: 900ms; animation-delay: 460ms; }
+.login-panel { animation-duration: 780ms; animation-delay: 140ms; }
+.login-gauge .tick { animation-duration: 520ms; }
+
+/* ---------- interaction motion on the form ---------- */
+
+.login-form .field-label {
+  transition: color var(--t-fast) linear, transform var(--t-fast) var(--ease-out);
+}
+
+.login-form .field:focus-within .field-label {
+  color: var(--accent);
+  transform: translate3d(0, -1px, 0);
+}
+
+.login-form .input {
+  transition: border-color var(--t-fast) linear,
+              box-shadow var(--t-base) var(--ease-out),
+              background-color var(--t-fast) linear,
+              transform var(--t-fast) var(--ease-out);
+}
+
+.login-form .input:focus {
+  background: #fff;
+  transform: translate3d(0, -1px, 0);
+  box-shadow: 0 0 0 4px rgba(11, 107, 91, .14);
+}
+
+.login-form .btn-primary {
+  position: relative;
+  overflow: hidden;
+  transition: transform var(--t-fast) var(--ease-out),
+              background-color var(--t-fast) linear,
+              box-shadow var(--t-base) var(--ease-out);
+}
+
+.login-form .btn-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 34%, rgba(255, 255, 255, .28) 50%, transparent 66%);
+  transform: translate3d(-120%, 0, 0);
+  pointer-events: none;
+}
+
+.login-form .btn-primary:hover:not(:disabled)::after {
+  animation: btn-sheen 720ms var(--ease-out);
+}
+
+@keyframes btn-sheen {
+  to { transform: translate3d(120%, 0, 0); }
+}
+
+.login-form .btn-primary:active:not(:disabled) {
+  transform: scale(.982);
+}
+
+.login-form .btn-primary:disabled {
+  animation: btn-busy 1.6s ease-in-out infinite;
+}
+
+@keyframes btn-busy {
+  0%, 100% { opacity: .72; }
+  50% { opacity: .92; }
+}
+
+/* an error arrives instead of appearing */
+.login-panel .notice-danger {
+  animation: shake-in 460ms var(--ease-out) both;
+}
+
+@keyframes shake-in {
+  0%   { opacity: 0; transform: translate3d(-8px, 0, 0); }
+  28%  { opacity: 1; transform: translate3d(6px, 0, 0); }
+  52%  { transform: translate3d(-4px, 0, 0); }
+  74%  { transform: translate3d(2px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@media (max-width: 900px) {
+  .brand-seal { width: 64px; height: 64px; }
+  .login-head { gap: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-seal .seal-rotor,
+  .brand-seal .seal-needle,
+  .login-aside::before,
+  .login-gauge .needle,
+  .login-gauge .pulse,
+  .login-form .btn-primary:disabled {
+    animation: none !important;
+  }
+}
+
+/* ---------- the mark and the wordmark read as one lockup ---------- */
+.login-head {
+  justify-content: flex-start;
+  gap: 14px;
+  align-items: center;
+}
+
+.login-head .login-mark { gap: 10px; }
+
+/* codes, usernames and dates are Latin: keep them LTR inside an RTL page */
+.mono,
+.ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* ---------- the guided calibration flow ---------- */
+
+.wiz { display: grid; gap: 14px; }
+
+.wiz-steps {
+  display: flex;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex-wrap: wrap;
+}
+
+.wiz-step {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: #6b7b8a;
+  padding: 5px 11px 5px 6px;
+  border-radius: 999px;
+  background: #f2f5f7;
+  transition: background-color var(--t-base) linear, color var(--t-base) linear,
+              transform var(--t-base) var(--ease-out);
+}
+
+.wiz-step.is-active {
+  background: #e7f7ef;
+  color: #0a5a4a;
+  font-weight: 700;
+  transform: translate3d(0, -1px, 0);
+}
+
+.wiz-step.is-done { color: #0a5a4a; }
+
+.wiz-num {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 11.5px; font-weight: 700;
+  background: #fff;
+  color: inherit;
+}
+
+.wiz-body { display: grid; gap: 12px; animation: rise-in var(--t-base) var(--ease-out) both; }
+
+.wiz-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 42vh; overflow: auto; }
+
+.wiz-device {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #e6ebf0;
+  border-radius: 11px;
+  background: #fff;
+  cursor: pointer;
+  text-align: start;
+  transition: transform var(--t-fast) var(--ease-out), border-color var(--t-fast) linear,
+              box-shadow var(--t-fast) var(--ease-out);
+}
+
+.wiz-device:hover { transform: translate3d(0, -1px, 0); border-color: #cfe3da; box-shadow: var(--shadow-card); }
+.wiz-device-main { display: grid; gap: 2px; min-width: 0; }
+
+.wiz-picked {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: #f4f8f6;
+  border: 1px solid #dbeae3;
+}
+
+.wiz-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.wiz-choice {
+  display: grid;
+  gap: 3px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1.5px solid #e6ebf0;
+  background: #fff;
+  cursor: pointer;
+  text-align: start;
+  transition: transform var(--t-fast) var(--ease-out), border-color var(--t-fast) linear,
+              background-color var(--t-fast) linear;
+}
+
+.wiz-choice b { font-size: 14px; }
+.wiz-choice span { font-size: 11.5px; color: #6b7b8a; line-height: 1.35; }
+.wiz-choice:hover { transform: translate3d(0, -1px, 0); }
+.wiz-choice.is-on { border-color: #0b6b5b; background: #eefaf4; }
+.wiz-choice.is-on b { color: #0a5a4a; }
+.wiz-choice.is-on.is-fail { border-color: #b3452f; background: #fdf1ee; }
+.wiz-choice.is-on.is-fail b { color: #8a2b1b; }
+
+.wiz-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.wiz-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.wiz-actions .btn { min-width: 108px; }
+
+.wiz-summary { display: grid; gap: 8px; margin: 0; }
+.wiz-summary > div { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px dashed #e6ebf0; }
+.wiz-summary dt { color: #6b7b8a; font-size: 12.5px; }
+.wiz-summary dd { margin: 0; font-weight: 650; font-size: 14px; }
+.wiz-note { margin: 0; padding: 9px 12px; background: #f7f9fa; border-radius: 9px; font-size: 13px; }
+
+.wiz-done { text-align: center; justify-items: center; gap: 8px; }
+
+.wiz-check {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 26px; font-weight: 800;
+  color: #0a5a4a;
+  background: #e7f7ef;
+  border: 1.5px solid #bfe8d5;
+  animation: pop-in 420ms var(--ease-spring) both;
+}
+
+.wiz-done h3 { margin: 4px 0 0; font-size: 19px; }
+.wiz-cert { font-size: 17px; font-weight: 700; letter-spacing: .02em; color: #0a5a4a; }
+.wiz-done .wiz-actions { justify-content: center; }
+
+@media (max-width: 720px) {
+  .wiz-choices { grid-template-columns: 1fr; }
+  .wiz-row { grid-template-columns: 1fr; }
+  .wiz-actions .btn { flex: 1 1 auto; }
+  .login-head { gap: 10px; }
+}

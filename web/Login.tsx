@@ -40,7 +40,7 @@ function Gauge() {
                   stroke={major ? 'rgba(233,242,238,.75)' : 'rgba(233,242,238,.3)'}
                   strokeWidth={major ? 1.6 : 0.9}
                   strokeLinecap="round"
-                  style={{ animationDelay: `${260 + index * 22}ms` }}
+                  style={{ animationDelay: `${380 + index * 28}ms` }}
                 />
               </g>
             );
@@ -59,6 +59,71 @@ function Gauge() {
       </svg>
 
     </div>
+  );
+}
+
+
+/**
+ * The seal: an engraved instrument plate, drawn as hairlines.
+ * The outer scale turns continuously, the needle breathes, so the mark is alive
+ * even when the page is at rest. Two transform animations, no filters, no library.
+ */
+function BrandSeal() {
+  const ticks = Array.from({ length: 72 }, (_, index) => index);
+  return (
+    <svg className="brand-seal" viewBox="0 0 120 120" role="img" aria-label="معيار">
+      <defs>
+        <radialGradient id="sealPlate" cx="38%" cy="28%" r="78%">
+          <stop offset="0%" stopColor="#14705c" />
+          <stop offset="58%" stopColor="#0a3b31" />
+          <stop offset="100%" stopColor="#041a17" />
+        </radialGradient>
+        <linearGradient id="sealEdge" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="rgba(120,240,200,.85)" />
+          <stop offset="48%" stopColor="rgba(233,242,238,.18)" />
+          <stop offset="100%" stopColor="rgba(120,240,200,.5)" />
+        </linearGradient>
+      </defs>
+
+      <circle cx="60" cy="60" r="55" fill="rgba(94,234,190,.07)" />
+
+      <g className="seal-rotor">
+        {ticks.map((index) => {
+          const major = index % 6 === 0;
+          return (
+            <line
+              key={index}
+              x1="60"
+              y1={major ? 3.5 : 5}
+              x2="60"
+              y2={major ? 10.5 : 8.5}
+              transform={`rotate(${index * 5} 60 60)`}
+              stroke={major ? 'rgba(233,242,238,.6)' : 'rgba(233,242,238,.2)'}
+              strokeWidth={major ? 1.1 : 0.6}
+              strokeLinecap="round"
+            />
+          );
+        })}
+      </g>
+
+      <circle cx="60" cy="60" r="45" fill="url(#sealPlate)" stroke="url(#sealEdge)" strokeWidth="1.3" />
+      <circle cx="60" cy="60" r="39.5" fill="none" stroke="rgba(233,242,238,.12)" strokeWidth="0.8" />
+
+      <path d="M32.5 71 A 32 32 0 0 1 87.5 71" fill="none" stroke="rgba(94,234,190,.28)" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M60 28 A 32 32 0 0 1 87.5 71" fill="none" stroke="rgba(94,234,190,.75)" strokeWidth="1.6" strokeLinecap="round" />
+
+      <g className="seal-needle">
+        <line x1="60" y1="64" x2="60" y2="33" stroke="#63e8bf" strokeWidth="1.9" strokeLinecap="round" />
+        <line x1="60" y1="57" x2="60" y2="70" stroke="rgba(233,242,238,.32)" strokeWidth="2.4" strokeLinecap="round" />
+      </g>
+
+      <circle cx="60" cy="60" r="4.6" fill="#041a17" stroke="rgba(94,234,190,.9)" strokeWidth="1.3" />
+      <circle cx="60" cy="60" r="1.5" fill="rgba(94,234,190,.95)" />
+
+      <text x="60" y="86" textAnchor="middle" fontSize="6.6" letterSpacing="1.6" fill="rgba(233,242,238,.42)">
+        17025
+      </text>
+    </svg>
   );
 }
 
@@ -92,9 +157,12 @@ export default function Login() {
     <div className="login-v2">
       <aside className="login-aside">
         <div className="login-aside-inner">
-          <div className="login-mark">
-            <span className="ar">معيار</span>
-            <span className="en">Miyar</span>
+          <div className="login-head">
+            <div className="login-mark">
+              <span className="ar">معيار</span>
+              <span className="en">Miyar</span>
+            </div>
+            <BrandSeal />
           </div>
           <h2>{t('login.pitch')}</h2>
           <p>{t('login.pitchBody')}</p>

@@ -5,6 +5,7 @@ import type { Inspection } from './types';
 import { useLanguage } from './i18n';
 import { downloadBlob, formatDate } from './format';
 import { Card, EmptyState, ErrorNote, Loading, PageHeader, Pager } from './ui';
+import CalibrationWizard from './CalibrationWizard';
 
 const PAGE_SIZE = 20;
 
@@ -47,6 +48,7 @@ export default function Inspections() {
     }
   };
 
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [rows, setRows] = useState<Inspection[] | null>(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -83,6 +85,12 @@ export default function Inspections() {
       <PageHeader
         title={t('inspection.title')}
         lead={t('inspection.lead', { n: total })}
+        actions={
+          <button type="button" className="btn btn-primary btn-lg" onClick={() => setWizardOpen(true)}>
+            <span className="btn-plus">+</span>
+            {t('wiz.open')}
+          </button>
+        }
       />
 
       <Card>
@@ -136,7 +144,15 @@ export default function Inspections() {
         {loading && rows === null ? <Loading /> : null}
 
         {rows && rows.length === 0 ? (
-          <EmptyState title={t('inspection.empty')} />
+          <EmptyState
+            title={t('inspection.empty')}
+            hint={t('inspection.emptyHint')}
+            action={
+              <button type="button" className="btn btn-primary" onClick={() => setWizardOpen(true)}>
+                {t('inspection.emptyAction')}
+              </button>
+            }
+          />
         ) : null}
 
         {rows && rows.length > 0 ? (
@@ -196,6 +212,12 @@ export default function Inspections() {
           </>
         ) : null}
       </Card>
+
+      <CalibrationWizard
+        open={wizardOpen}
+        onClose={() => setWizardOpen(false)}
+        onRecorded={() => void load()}
+      />
     </>
   );
 }
