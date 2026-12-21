@@ -15,6 +15,7 @@ internal sealed class WorkshopMap
     private static string? _cachedPath;
 
     private readonly Dictionary<string, Entry> _byKey = new(StringComparer.Ordinal);
+    private readonly List<LabEntry> _labs = new();
 
     public string? DefaultLab { get; private init; }
 
@@ -41,6 +42,24 @@ internal sealed class WorkshopMap
                     ? fallback.GetString()
                     : null
             };
+
+            // The labs the table points at, with the names they should carry as departments. A lab
+            // named in the table but missing from the database is created from here, so the table is
+            // the single place that decides what the departments are called.
+            if (document.RootElement.TryGetProperty("labs", out var labs))
+            {
+                foreach (var lab in labs.EnumerateArray())
+                {
+                    var code = lab.TryGetProperty("code", out var codeValue) ? codeValue.GetString() : null;
+                    var nameAr = lab.TryGetProperty("nameAr", out var arValue) ? arValue.GetString() : null;
+                    var nameEn = lab.TryGetProperty("nameEn", out var enValue) ? enValue.GetString() : null;
+
+                    if (!string.IsNullOrWhiteSpace(code) && !string.IsNullOrWhiteSpace(nameAr))
+                    {
+                        map._labs.Add(new LabEntry(code!, nameAr!, string.IsNullOrWhiteSpace(nameEn) ? nameAr! : nameEn!));
+                    }
+                }
+            }
 
             if (document.RootElement.TryGetProperty("workshops", out var workshops))
             {
@@ -72,6 +91,9 @@ internal sealed class WorkshopMap
         }
     }
 
+    /// <summary>The labs this table uses, in the order the file lists them.</summary>
+    public IReadOnlyList<LabEntry> Labs => _labs;
+
     public string? LabFor(string workshop) => _byKey.TryGetValue(Normalise(workshop), out var entry) ? entry.Lab : null;
 
     public string? WorkshopFor(string workshop) => _byKey.TryGetValue(Normalise(workshop), out var entry) ? entry.Workshop : null;
@@ -90,4 +112,6 @@ internal sealed class WorkshopMap
     }
 
     private sealed record Entry(string? Lab, string? Workshop);
+
+    internal sealed record LabEntry(string Code, string NameAr, string NameEn);
 }

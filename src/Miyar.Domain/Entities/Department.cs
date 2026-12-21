@@ -17,6 +17,14 @@ public class Department : BaseEntity
 
     public bool IsActive { get; set; } = true;
 
+    /// <summary>
+    /// Archived departments are kept, never deleted: their rows stay so history still names them,
+    /// and they disappear from the departments screen and from the user-assignment list.
+    /// </summary>
+    public bool IsArchived { get; set; }
+
+    public DateTime? ArchivedAtUtc { get; set; }
+
     public ICollection<User> Users { get; set; } = new List<User>();
 
     public ICollection<Equipment> Equipment { get; set; } = new List<Equipment>();

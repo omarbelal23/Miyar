@@ -26,6 +26,7 @@ export default function Departments() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<unknown>(null);
 
+  const [showArchived, setShowArchived] = useState(false);
   const [deactivating, setDeactivating] = useState<Department | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -33,13 +34,13 @@ export default function Departments() {
     setLoading(true);
     setError(null);
     try {
-      setItems(await api.listDepartments());
+      setItems(await api.listDepartments(showArchived));
     } catch (caught) {
       setError(caught);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [showArchived]);
 
   useEffect(() => {
     void load();
@@ -92,6 +93,32 @@ export default function Departments() {
     }
   };
 
+  const archive = async (department: Department) => {
+    setBusy(true);
+    try {
+      await api.archiveDepartment(department.id);
+      setNotice(t('dept.archivedNotice'));
+      await load();
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const restore = async (department: Department) => {
+    setBusy(true);
+    try {
+      await api.restoreDepartment(department.id);
+      setNotice(t('dept.restoredNotice'));
+      await load();
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const deactivate = async () => {
     if (!deactivating) return;
     setBusy(true);
@@ -115,9 +142,18 @@ export default function Departments() {
         title={t('dept.title')}
         lead={t('dept.lead')}
         actions={
-          <button type="button" className="btn btn-primary" onClick={openCreate}>
-            {t('dept.new')}
-          </button>
+          <>
+            <button
+              type="button"
+              className={`btn btn-ghost${showArchived ? ' is-on' : ''}`}
+              onClick={() => setShowArchived((value) => !value)}
+            >
+              {showArchived ? t('dept.hideArchived') : t('dept.showArchived')}
+            </button>
+            <button type="button" className="btn btn-primary" onClick={openCreate}>
+              {t('dept.new')}
+            </button>
+          </>
         }
       />
 
@@ -161,21 +197,46 @@ export default function Departments() {
                         {formatNumber(department.userCount, lang)}
                       </td>
                       <td data-label={t('dept.active')}>
-                        <span className={`pill ${department.isActive ? 'pill-on' : 'pill-off'}`}>
-                          {department.isActive ? t('dept.active') : t('dept.inactive')}
+                        <span className={`pill ${department.isArchived ? 'pill-off' : department.isActive ? 'pill-on' : 'pill-off'}`}>
+                          {department.isArchived
+                            ? t('dept.archived')
+                            : department.isActive
+                              ? t('dept.active')
+                              : t('dept.inactive')}
                         </span>
                       </td>
                       <td className="cell-actions">
-                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => openEdit(department)}>
-                          {t('action.edit')}
-                        </button>
-                        {department.isActive ? (
+                        {department.isArchived ? (
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            onClick={() => void restore(department)}
+                            disabled={busy}
+                          >
+                            {t('dept.restore')}
+                          </button>
+                        ) : (
+                          <button type="button" className="btn btn-ghost btn-sm" onClick={() => openEdit(department)}>
+                            {t('action.edit')}
+                          </button>
+                        )}
+                        {!department.isArchived && department.isActive ? (
                           <button
                             type="button"
                             className="btn btn-ghost btn-sm"
                             onClick={() => setDeactivating(department)}
                           >
                             {t('action.deactivate')}
+                          </button>
+                        ) : null}
+                        {!department.isArchived && department.equipmentCount === 0 ? (
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            onClick={() => void archive(department)}
+                            disabled={busy}
+                          >
+                            {t('dept.archive')}
                           </button>
                         ) : null}
                       </td>

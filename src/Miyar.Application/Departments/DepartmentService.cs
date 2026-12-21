@@ -22,11 +22,19 @@ public class DepartmentService
         _currentUser = currentUser;
     }
 
-    public async Task<IReadOnlyList<DepartmentDto>> ListAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<DepartmentDto>> ListAsync(bool includeArchived, CancellationToken cancellationToken)
     {
         var query = _db.Departments
             .AsNoTracking()
             .VisibleTo(_currentUser);
+
+        // Archived departments are hidden everywhere they are chosen from: the departments screen,
+        // the device form and the user-assignment list all read this one list. An Admin can ask to
+        // see them, which is how one is restored.
+        if (!includeArchived || !_currentUser.IsAdmin)
+        {
+            query = query.Where(d => !d.IsArchived);
+        }
 
         return await Project(query.OrderBy(d => d.Code)).ToListAsync(cancellationToken);
     }
@@ -102,6 +110,43 @@ public class DepartmentService
         return await GetAsync(id, cancellationToken);
     }
 
+    /// <summary>
+    /// Hides a department without losing it. Refused while it still holds devices, because those
+    /// devices would vanish from every screen except an Admin's: the devices move first.
+    /// </summary>
+    public async Task ArchiveAsync(int id, CancellationToken cancellationToken)
+    {
+        EnsureAdmin();
+
+        var department = await _db.Departments.FirstOrDefaultAsync(d => d.Id == id, cancellationToken)
+                         ?? throw new NotFoundException(MessageKeys.DepartmentNotFound, id);
+
+        var hasEquipment = await _db.Equipment.AnyAsync(e => e.DepartmentId == id, cancellationToken);
+        if (hasEquipment)
+        {
+            throw new ConflictException(MessageKeys.DepartmentHasEquipment);
+        }
+
+        department.IsArchived = true;
+        department.ArchivedAtUtc = DateTime.UtcNow;
+        department.UpdatedAtUtc = DateTime.UtcNow;
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Brings an archived department back into every list it was hidden from.</summary>
+    public async Task RestoreAsync(int id, CancellationToken cancellationToken)
+    {
+        EnsureAdmin();
+
+        var department = await _db.Departments.FirstOrDefaultAsync(d => d.Id == id, cancellationToken)
+                         ?? throw new NotFoundException(MessageKeys.DepartmentNotFound, id);
+
+        department.IsArchived = false;
+        department.ArchivedAtUtc = null;
+        department.UpdatedAtUtc = DateTime.UtcNow;
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task DeactivateAsync(int id, CancellationToken cancellationToken)
     {
         EnsureAdmin();
@@ -156,6 +201,8 @@ public class DepartmentService
             d.NameEn,
             d.Code,
             d.IsActive,
+            d.IsArchived,
+            d.ArchivedAtUtc,
             d.Equipment.Count,
             d.Users.Count));
 }

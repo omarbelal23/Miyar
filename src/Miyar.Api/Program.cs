@@ -54,7 +54,7 @@ builder.Services.AddScoped<InventoryImporter>(sp =>
 
     return new InventoryImporter(sp.GetRequiredService<IApplicationDbContext>())
     {
-        MappingPath = Path.Combine(environment.ContentRootPath, "Data", "import-mapping.json")
+        MappingPath = Path.Combine(environment.ContentRootPath, "Data")
     };
 });
 builder.Services.AddScoped<AnnualPlanService>();

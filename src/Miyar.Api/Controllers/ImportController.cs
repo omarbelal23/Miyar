@@ -26,6 +26,8 @@ public class ImportController : ControllerBase
     public async Task<ActionResult<ImportResult>> Inventory(
         IFormFile file,
         [FromQuery] string? mode,
+        [FromQuery] string? mapping,
+        [FromQuery] bool archive,
         CancellationToken cancellationToken)
     {
         if (file is null || file.Length == 0)
@@ -36,6 +38,14 @@ public class ImportController : ControllerBase
         // "fill" fills the fields of devices that are already on the register and never creates a
         // device or a department. Anything else is a normal register import.
         _importer.FillOnly = string.Equals(mode, "fill", StringComparison.OrdinalIgnoreCase);
+
+        // "labs" selects the reviewed table in which a workshop whose name is a lab becomes that
+        // lab's department. "archive" additionally converts the register: labs created, every other
+        // department that holds no device archived rather than deleted.
+        _importer.MappingFile = string.Equals(mapping, "labs", StringComparison.OrdinalIgnoreCase)
+            ? "import-mapping-labs.json"
+            : "import-mapping.json";
+        _importer.ArchiveLeftoverDepartments = archive && !_importer.FillOnly;
 
         await using var stream = file.OpenReadStream();
         var result = await _importer.ImportAsync(stream, file.FileName, cancellationToken);

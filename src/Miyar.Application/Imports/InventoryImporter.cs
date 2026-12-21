@@ -40,16 +40,28 @@ public class InventoryImporter
     public bool FillOnly { get; set; }
 
     /// <summary>
-    /// Path to the reviewed workshop-to-lab mapping. When it is set, a register import takes each
-    /// device's lab from the table and its workshop as text, and creates no department at all.
+    /// Folder holding the reviewed workshop-to-lab table. When it is set, a register import takes
+    /// each device's lab from the table and its workshop as text, and creates no workshop department.
     /// </summary>
     public string? MappingPath { get; set; }
+
+    /// <summary>Which table in that folder to use: the one-lab table by default, the labs table on request.</summary>
+    public string MappingFile { get; set; } = "import-mapping.json";
+
+    /// <summary>
+    /// True only for the pass that converts the register's workshop departments into labs: after the
+    /// devices move, every department that is not one of the table's labs is archived (kept, hidden),
+    /// and anyone standing on one is moved to the lab their workshop belongs to.
+    /// </summary>
+    public bool ArchiveLeftoverDepartments { get; set; }
 
     private WorkshopMap? _map;
 
     public async Task<ImportResult> ImportAsync(Stream stream, string? fileName = null, CancellationToken cancellationToken = default)
     {
-        _map = WorkshopMap.Load(MappingPath);
+        _map = WorkshopMap.Load(string.IsNullOrWhiteSpace(MappingPath)
+            ? null
+            : Path.Combine(MappingPath, MappingFile));
 
         using var buffer = new MemoryStream();
         await stream.CopyToAsync(buffer, cancellationToken);
@@ -395,6 +407,14 @@ public class InventoryImporter
         string kind,
         CancellationToken cancellationToken)
     {
+        // The labs the table names must exist before any device is placed: otherwise a device whose
+        // workshop belongs to a lab that is not a department yet finds nothing to move to and stays
+        // where it was, which is exactly the mistake this pass is meant to fix.
+        if (_map is not null && !FillOnly)
+        {
+            await EnsureLabsAsync(cancellationToken);
+        }
+
         var departments = await _db.Departments.ToListAsync(cancellationToken);
         var existing = await _db.Equipment.ToListAsync(cancellationToken);
 
@@ -538,6 +558,14 @@ public class InventoryImporter
 
         await _db.SaveChangesAsync(cancellationToken);
 
+        var archived = new List<string>();
+        var moves = new List<ImportUserMove>();
+
+        if (_map is not null && !FillOnly && ArchiveLeftoverDepartments)
+        {
+            await ArchiveLeftoverDepartmentsAsync(archived, moves, warnings, cancellationToken);
+        }
+
         return new ImportResult(
             FillOnly ? ImportKinds.Fill : kind,
             sheet,
@@ -551,7 +579,9 @@ public class InventoryImporter
             year,
             typesFilled,
             skips.Take(100).ToList(),
-            warnings.Take(20).ToList());
+            warnings.Take(20).ToList(),
+            archived,
+            moves);
     }
 
     /// <summary>
@@ -647,7 +677,9 @@ public class InventoryImporter
             year,
             0,
             skips.Take(100).ToList(),
-            warnings.Take(20).ToList());
+            warnings.Take(20).ToList(),
+            Array.Empty<string>(),
+            Array.Empty<ImportUserMove>());
     }
 
     private async Task<ImportResult> ImportCsvAsync(Stream stream, CancellationToken cancellationToken)
@@ -753,6 +785,103 @@ public class InventoryImporter
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Creates any lab the table names that the database does not have yet, and brings back one that
+    /// was archived. The table is the single place that decides the labs and their names.
+    /// </summary>
+    private async Task EnsureLabsAsync(CancellationToken cancellationToken)
+    {
+        if (_map is null || _map.Labs.Count == 0)
+        {
+            return;
+        }
+
+        var departments = await _db.Departments.ToListAsync(cancellationToken);
+        var changed = false;
+
+        foreach (var lab in _map.Labs)
+        {
+            var existing = departments.FirstOrDefault(d =>
+                string.Equals(d.Code, lab.Code, StringComparison.OrdinalIgnoreCase));
+
+            if (existing is null)
+            {
+                _db.Departments.Add(new Department
+                {
+                    Code = lab.Code,
+                    NameAr = lab.NameAr,
+                    NameEn = lab.NameEn,
+                    IsActive = true
+                });
+                changed = true;
+            }
+            else if (existing.IsArchived)
+            {
+                existing.IsArchived = false;
+                existing.ArchivedAtUtc = null;
+                existing.UpdatedAtUtc = DateTime.UtcNow;
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// The one-way conversion of the register's workshop departments into labs. Every lab the table
+    /// names is created if it is missing; every other department that holds no device is archived,
+    /// not deleted; and anyone standing on an archived department moves to the lab their workshop
+    /// belongs to, named in the result. A department that still holds a device is never archived:
+    /// its devices would disappear from every screen but an Admin's.
+    /// </summary>
+    private async Task ArchiveLeftoverDepartmentsAsync(
+        List<string> archived,
+        List<ImportUserMove> moves,
+        List<string> warnings,
+        CancellationToken cancellationToken)
+    {
+        await EnsureLabsAsync(cancellationToken);
+
+        var departments = await _db.Departments.ToListAsync(cancellationToken);
+        var labCodes = new HashSet<string>(_map.Labs.Select(l => l.Code), StringComparer.OrdinalIgnoreCase);
+        var usedByDevices = (await _db.Equipment.Select(e => e.DepartmentId).Distinct().ToListAsync(cancellationToken)).ToHashSet();
+        var users = await _db.Users.ToListAsync(cancellationToken);
+
+        foreach (var department in departments.Where(d => !d.IsArchived && !labCodes.Contains(d.Code)).ToList())
+        {
+            if (usedByDevices.Contains(department.Id))
+            {
+                warnings.Add($"القسم «{department.NameAr}» لا يزال يحمل أجهزة: لم يُؤرشف.");
+                continue;
+            }
+
+            foreach (var user in users.Where(u => u.DepartmentId == department.Id))
+            {
+                var lab = MapDepartment(departments, department.NameAr, out _);
+
+                if (lab is null)
+                {
+                    warnings.Add($"المستخدم {user.Username} على قسم «{department.NameAr}» ولا معمل له في الجدول: لم يُنقل.");
+                    continue;
+                }
+
+                user.DepartmentId = lab.Id;
+                user.UpdatedAtUtc = DateTime.UtcNow;
+                moves.Add(new ImportUserMove(user.Username, user.FullName, department.NameAr, lab.NameAr));
+            }
+
+            department.IsArchived = true;
+            department.ArchivedAtUtc = DateTime.UtcNow;
+            department.UpdatedAtUtc = DateTime.UtcNow;
+            archived.Add(department.NameAr);
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>

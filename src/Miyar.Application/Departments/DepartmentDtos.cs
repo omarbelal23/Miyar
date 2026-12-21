@@ -6,6 +6,8 @@ public sealed record DepartmentDto(
     string NameEn,
     string Code,
     bool IsActive,
+    bool IsArchived,
+    DateTime? ArchivedAtUtc,
     int EquipmentCount,
     int UserCount);
 

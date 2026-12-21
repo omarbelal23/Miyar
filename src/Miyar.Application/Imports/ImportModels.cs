@@ -19,6 +19,9 @@ public static class ImportKinds
 /// <summary>Why one row of the file did not become a device. Row is the line in the sheet, so he can open it and fix it.</summary>
 public sealed record ImportSkip(int Row, string? Code, string Reason, string? Detail);
 
+/// <summary>A person moved from an archived workshop department to the lab that calibrates it.</summary>
+public sealed record ImportUserMove(string Username, string? FullName, string FromDepartment, string ToDepartment);
+
 public sealed record ImportResult(
     string Kind,
     string? Sheet,
@@ -32,7 +35,9 @@ public sealed record ImportResult(
     int Year,
     int TypesFilled,
     IReadOnlyList<ImportSkip> SkippedRows,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings,
+    IReadOnlyList<string> ArchivedDepartments,
+    IReadOnlyList<ImportUserMove> UserMoves);
 
 /// <summary>The file is not a workbook this importer can read. The message says what it expected instead.</summary>
 public sealed class ImportFormatException : Exception

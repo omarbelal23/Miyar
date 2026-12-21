@@ -377,7 +377,10 @@ export const api = {
   dashboard: () => request<Dashboard>('/dashboard'),
 
   // ---- departments ----
-  listDepartments: () => request<Department[]>('/departments'),
+  listDepartments: (includeArchived = false) =>
+    request<Department[]>(`/departments${includeArchived ? '?includeArchived=true' : ''}`),
+  archiveDepartment: (id: number) => request<void>(`/departments/${id}/archive`, { method: 'POST' }),
+  restoreDepartment: (id: number) => request<void>(`/departments/${id}/restore`, { method: 'POST' }),
   getDepartment: (id: number) => request<Department>(`/departments/${id}`),
   createDepartment: (payload: CreateDepartmentRequest) =>
     request<Department>('/departments', { method: 'POST', body: payload }),

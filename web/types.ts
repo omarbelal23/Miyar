@@ -41,6 +41,8 @@ export interface Department {
   nameEn: string;
   code: string;
   isActive: boolean;
+  isArchived: boolean;
+  archivedAtUtc?: string | null;
   equipmentCount: number;
   userCount: number;
 }
