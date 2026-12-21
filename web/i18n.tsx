@@ -163,7 +163,7 @@ const messages = {
   'reports.vsLastYear': ['العام الماضي {n}', '{n} last year'],
   'reports.passRate': ['نسبة النجاح', 'Pass rate'],
   'reports.passedFailed': ['{p} ناجحة، {f} راسبة', '{p} passed, {f} failed'],
-  'reports.calibratedDevices': ['أجهزة عُويرت هذه السنة', 'Devices calibrated this year'],
+  'reports.calibratedDevices': ['أجهزة سُجّلت معايرتها هذه السنة', 'Devices calibrated this year'],
   'reports.ofDevices': ['من {n} جهازًا في السجل', 'of {n} on the register'],
   'reports.compliance': ['نسبة السريان', 'In calibration'],
   'reports.complianceNote': ['{o} متأخر، {s} خارج الخدمة', '{o} overdue, {s} out of service'],
