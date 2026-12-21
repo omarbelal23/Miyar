@@ -146,6 +146,18 @@ export default function CalibrationWizard({
     if (!open) reset();
   }, [open, reset]);
 
+  /**
+   * Opened on a device from its own page: the wizard starts at step 2, so the same preparation the
+   * picker does has to run here. Without this the points arrived blank and the acceptance figure
+   * never reached the rows, which is exactly what the lab saw.
+   */
+  useEffect(() => {
+    if (!open || !initialEquipment || deviceTypes.length === 0) return;
+    if (readings.length > 0) return;
+    applyDevice(initialEquipment);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, initialEquipment, deviceTypes]);
+
   useEffect(() => {
     if (!open) return;
     api
@@ -176,6 +188,16 @@ export default function CalibrationWizard({
   }, [open, step, query]);
 
   const choose = (row: Equipment) => {
+    applyDevice(row);
+  };
+
+  /**
+   * Everything the wizard knows about a device before the technician types anything: the interval,
+   * the points from its range, and where its acceptance figure comes from. This runs both when the
+   * device is picked in step 1 and when the wizard is opened on a device from its own page - the
+   * second path used to skip it entirely, which is why the type percentage never arrived there.
+   */
+  const applyDevice = (row: Equipment) => {
     setDevice(row);
     setValidityDays(row.calibrationIntervalDays || 365);
 
