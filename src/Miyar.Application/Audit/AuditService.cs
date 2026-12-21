@@ -115,16 +115,52 @@ public class AuditService
                     b.Count)));
         }
 
+        // One order for the page, batches included: a batch inserted at the top of a page sorted by
+        // time is exactly how a log stops reading newest-first.
+        items = items
+            .OrderByDescending(i => i.AtUtc)
+            .ThenByDescending(i => i.Id)
+            .ToList();
+
         // The rows are read as stored and translated here, never rewritten: what the database
         // holds is what was written, and what a person reads is Arabic.
+        // A reading's stored summary is its class name, which is machinery, not a record. The rows
+        // are not rewritten - old entries keep their original wording - so the name is resolved
+        // here, at render, into the certificate the reading belongs to.
+        var readingRows = items
+            .Where(i => !i.IsBatch && i.Entity == "InspectionReading" && int.TryParse(i.EntityId, out _))
+            .Select(i => int.Parse(i.EntityId!))
+            .Distinct()
+            .ToList();
+
+        var readingCertificates = new Dictionary<int, string>();
+        if (readingRows.Count > 0)
+        {
+            readingCertificates = await _db.InspectionReadings.AsNoTracking()
+                .Where(r => readingRows.Contains(r.Id))
+                .Select(r => new { r.Id, Certificate = r.Inspection!.CertificateNumber })
+                .ToDictionaryAsync(r => r.Id, r => r.Certificate, cancellationToken);
+        }
+
         for (var index = 0; index < items.Count; index++)
         {
             var item = items[index];
 
-            if (!item.IsBatch)
+            if (item.IsBatch)
             {
-                items[index] = item with { Summary = AuditText.Translate(item.Summary) };
+                continue;
             }
+
+            var summary = AuditText.Translate(item.Summary);
+            if (item.Entity == "InspectionReading"
+                && int.TryParse(item.EntityId, out var readingId)
+                && readingCertificates.TryGetValue(readingId, out var certificate))
+            {
+                summary = $"قراءة قياس في شهادة «{certificate}»";
+                item = item with { Subject = $"شهادة «{certificate}»" };
+            }
+
+            items[index] = item with { Summary = summary };
         }
 
         return new PagedResult<AuditDto>(items, page, pageSize, total);
@@ -153,6 +189,18 @@ public class AuditService
         var equipmentIds = Ids(rows, "Equipment");
         var userIds = Ids(rows, "User");
 
+        // A reading row is identified by the certificate it was measured for; its own class name
+        // ("InspectionReading #3") says nothing to the person reading the log.
+        var readingIds = Ids(rows, "InspectionReading");
+        var readings = await _db.InspectionReadings.AsNoTracking()
+            .Where(r => readingIds.Contains(r.Id))
+            .Select(r => new { r.Id, r.InspectionId })
+            .ToDictionaryAsync(r => r.Id, r => r.InspectionId, cancellationToken);
+        var certificateByInspection = await _db.Inspections.AsNoTracking()
+            .Where(i => readings.Values.Contains(i.Id))
+            .Select(i => new { i.Id, i.CertificateNumber })
+            .ToDictionaryAsync(i => i.Id, i => i.CertificateNumber, cancellationToken);
+
         var departments = await _db.Departments.AsNoTracking()
             .Where(d => departmentIds.Contains(d.Id))
             .Select(d => new { d.Id, d.NameAr })
@@ -178,6 +226,9 @@ public class AuditService
                 "Department" when departments.TryGetValue(id, out var name) => $"قسم «{name}»",
                 "Equipment" when equipment.TryGetValue(id, out var label) => $"جهاز «{label}»",
                 "User" when users.TryGetValue(id, out var username) => $"حساب «{username}»",
+                "InspectionReading" when readings.TryGetValue(id, out var inspectionId)
+                                          && certificateByInspection.TryGetValue(inspectionId, out var certificate)
+                    => $"قراءة في شهادة «{certificate}»",
                 _ => null
             };
 
