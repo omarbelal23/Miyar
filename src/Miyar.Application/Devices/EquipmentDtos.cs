@@ -25,7 +25,8 @@ public sealed record EquipmentDto(
     string? ReferenceStandardName = null,
     string? ReferenceStandardCertificate = null,
     DateTime? ReferenceStandardDueAtUtc = null,
-    decimal? AcceptancePercentFs = null);
+    decimal? AcceptancePercentFs = null,
+    string? DeviceType = null);
 
 public sealed record CreateEquipmentRequest(
     string Label,

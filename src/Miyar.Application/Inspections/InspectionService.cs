@@ -294,6 +294,22 @@ public class InspectionService
             inspection.Readings.Any(r => r.Tolerance is not null));
     }
 
+    /// <summary>The percentage a device's type carries, or null when nobody has decided it.</summary>
+    private async Task<decimal?> TypePercentAsync(string? deviceType, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(deviceType))
+        {
+            return null;
+        }
+
+        var key = string.Join(' ', deviceType.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant();
+        return await _db.DeviceTypeSettings
+            .AsNoTracking()
+            .Where(s => s.Name == key)
+            .Select(s => s.AcceptancePercentFs)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     /// <summary>
     /// The reference standard a certificate prints. Order: the job's own entry, then the device's
     /// override, then the lab's single standard. A null name means the lab has recorded nothing,
@@ -396,6 +412,11 @@ public class InspectionService
             .Include(e => e.Department)
             .FirstOrDefaultAsync(e => e.Id == request.EquipmentId, cancellationToken);
 
+        // Where the acceptance figure comes from, in order: the device's own override, then the
+        // percentage its type carries. A limit the technician typed wins over both.
+        var typePercent = equipment?.AcceptancePercentFs
+                          ?? await TypePercentAsync(equipment?.DeviceType, cancellationToken);
+
         if (equipment is null || !CanSee(equipment.DepartmentId))
         {
             throw new NotFoundException(MessageKeys.EquipmentNotFound, request.EquipmentId);
@@ -483,8 +504,20 @@ public class InspectionService
                 ? reading.MeasuredValue - reading.ReferenceValue
                 : null;
 
-            bool? passed = reading.Passed ?? (error is not null && reading.Tolerance is not null
-                ? Math.Abs(error.Value) <= Math.Abs(reading.Tolerance.Value)
+            // A limit nobody typed is computed from the acceptance percentage and the device's full
+            // scale, and the percentage is recorded with the point so the paper can print its basis.
+            var tolerance = reading.Tolerance;
+            var acceptancePercent = reading.AcceptancePercent;
+            if (tolerance is null && typePercent is > 0
+                && equipment.RangeFrom is not null && equipment.RangeTo is not null
+                && equipment.RangeTo - equipment.RangeFrom > 0)
+            {
+                tolerance = Math.Round(typePercent.Value / 100m * (equipment.RangeTo.Value - equipment.RangeFrom.Value), 6);
+                acceptancePercent = typePercent;
+            }
+
+            bool? passed = reading.Passed ?? (error is not null && tolerance is not null
+                ? Math.Abs(error.Value) <= Math.Abs(tolerance.Value)
                 : null);
 
             inspection.Readings.Add(new InspectionReading
@@ -494,8 +527,8 @@ public class InspectionService
                 ReferenceValue = reading.ReferenceValue,
                 MeasuredValue = reading.MeasuredValue,
                 ErrorValue = error,
-                Tolerance = reading.Tolerance,
-                AcceptancePercent = reading.Tolerance is null ? null : reading.AcceptancePercent,
+                Tolerance = tolerance,
+                AcceptancePercent = tolerance is null ? null : acceptancePercent,
                 Unit = Trim(reading.Unit) ?? equipment.Unit,
                 Passed = passed
             });

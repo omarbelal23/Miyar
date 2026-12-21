@@ -33,9 +33,17 @@ export interface Equipment {
   stateEn: string;
   version: number;
   daysUntilDue: number | null;
+  deviceType?: string | null;
   referenceStandardName?: string | null;
   referenceStandardCertificate?: string | null;
   referenceStandardDueAtUtc?: string | null;
+  acceptancePercentFs?: number | null;
+}
+
+export interface DeviceType {
+  name: string;
+  displayName: string;
+  deviceCount: number;
   acceptancePercentFs?: number | null;
 }
 

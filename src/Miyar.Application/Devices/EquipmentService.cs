@@ -517,6 +517,7 @@ public class EquipmentService
             e.ReferenceStandardName,
             e.ReferenceStandardCertificate,
             e.ReferenceStandardDueAtUtc,
-            e.AcceptancePercentFs);
+            e.AcceptancePercentFs,
+            e.DeviceType);
     }
 }

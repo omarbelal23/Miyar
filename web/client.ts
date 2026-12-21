@@ -8,6 +8,7 @@ import type {
   Inspection,
   InspectionStats,
   CreateDepartmentRequest,
+  DeviceType,
   CreateEquipmentRequest,
   CreateUserRequest,
   Department,
@@ -378,6 +379,10 @@ export const api = {
   dashboard: () => request<Dashboard>('/dashboard'),
 
   // ---- departments ----
+  listDeviceTypes: () => request<DeviceType[]>('/device-types'),
+  setDeviceType: (payload: { name: string; acceptancePercentFs: number | null }) =>
+    request<DeviceType>('/device-types', { method: 'PUT', body: payload }),
+
   listDepartments: (includeArchived = false) =>
     request<Department[]>(`/departments${includeArchived ? '?includeArchived=true' : ''}`),
   archiveDepartment: (id: number) => request<void>(`/departments/${id}/archive`, { method: 'POST' }),

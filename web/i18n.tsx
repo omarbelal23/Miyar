@@ -12,6 +12,18 @@ const messages = {
 
   'nav.dashboard': ['المتابعة', 'Overview'],
   'nav.equipment': ['الأجهزة', 'Equipment'],
+  'nav.deviceTypes': ['أنواع الأجهزة', 'Device types'],
+  'types.title': ['أنواع الأجهزة', 'Device types'],
+  'types.lead': ['نسبة القبول لكل نوع: تُكتب مرة واحدة، ويأخذها كل جهاز من النوع ده.', 'The acceptance percentage per type: written once, inherited by every device of that type.'],
+  'types.name': ['النوع', 'Type'],
+  'types.devices': ['الأجهزة', 'Devices'],
+  'types.percent': ['نسبة القبول (% من المدى)', 'Acceptance (% of full scale)'],
+  'types.hint': [
+    'الحصر بيقول "% FS" من غير رقم. الرقم قرار المعمل، ومن غيره الشهادة ما بتحكمش. الجهاز الواحد يقدر يتجاوز نسبة نوعه.',
+    'The register says "% FS" with no figure. The figure is the lab\'s decision, and without it the certificate records no decision. A single device can override its type.'
+  ],
+  'types.saved': ['حُفظت النسبة', 'Percentage saved'],
+  'types.empty': ['لا توجد أنواع: الأجهزة المسجلة ليس عليها نوع.', 'No types: the registered devices carry no type.'],
   'nav.departments': ['الأقسام', 'Departments'],
   'nav.users': ['المستخدمون', 'Users'],
   'nav.more': ['المزيد', 'More'],
@@ -430,6 +442,16 @@ const messages = {
   'wiz.overrideReason': ['سبب التجاوز', 'Reason for the override'],
   'wiz.overrideHint': ['مثال: القراءة داخل حد التكرار، والخطأ لا يؤثر على الاستخدام', 'e.g. the reading is within repeatability and the error does not affect use'],
   'wiz.verdict': ['النتيجة', 'Result'],
+  'wiz.limitFromType': [
+    'الحد من نوع الجهاز: {name} — {p}% من المدى.',
+    'Limit from the device type: {name} - {p}% of full scale.'
+  ],
+  'wiz.limitFromDevice': ['الحد من الجهاز نفسه (تجاوز) — {p}% من المدى.', 'Limit from the device itself (override) - {p}% of full scale.'],
+  'wiz.limitNowhere': [
+    'لا نوع الجهاز ولا الجهاز عليه نسبة قبول، فما في حد. اكتب الحد في الصفوف، أو اضبط نسبة النوع.',
+    'Neither the device nor its type carries an acceptance percentage, so there is no limit. Type the limit in the rows, or set the type percentage.'
+  ],
+  'wiz.limitTyped': ['الحد مكتوب بيد الفني في هذه المعايرة.', 'The limit was typed by the technician for this job.'],
   'wiz.limitMissing': [
     'نقطة واحدة على الأقل بلا حد قبول. الحد يجي من نسبة القبول المسجلة على الجهاز — اضبطها من بيانات الجهاز، أو اكتب الحد في الصف.',
     'At least one point has no acceptance limit. The limit comes from the acceptance percentage recorded on the device: set it on the device, or type the limit in the row.'

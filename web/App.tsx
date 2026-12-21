@@ -15,6 +15,7 @@ import Alerts from './Alerts';
 import Reports from './Reports';
 import Data from './Data';
 import Departments from './Departments';
+import DeviceTypes from './DeviceTypes';
 import Users from './Users';
 import UserProfile from './UserProfile';
 import Account from './Account';
@@ -83,6 +84,14 @@ export default function App() {
           element={
             <AdminOnly>
               <Data />
+            </AdminOnly>
+          }
+        />
+        <Route
+          path="device-types"
+          element={
+            <AdminOnly>
+              <DeviceTypes />
             </AdminOnly>
           }
         />

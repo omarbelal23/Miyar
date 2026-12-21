@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from './client';
-import type { Department, Equipment, Inspection } from './types';
+import type { Department, DeviceType, Equipment, Inspection } from './types';
 import { useLanguage } from './i18n';
 import { downloadBlob, formatPlainDate } from './format';
 import DateField from './DateField';
@@ -22,6 +22,8 @@ function fullScale(range: string): number | null {
   const span = Number(match[2]) - Number(match[1]);
   return Number.isFinite(span) && span > 0 ? span : null;
 }
+
+const normalizeType = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase();
 
 /** The limit the device's acceptance percentage produces, or '' when nobody has set one. */
 function limitFromPercent(range: string, percent: number | null | undefined): string {
@@ -96,6 +98,11 @@ export default function CalibrationWizard({
   const [showCertificateData, setShowCertificateData] = useState(false);
   const [overrideReason, setOverrideReason] = useState('');
   const [labStandard, setLabStandard] = useState<Department | null>(null);
+  const [deviceTypes, setDeviceTypes] = useState<DeviceType[]>([]);
+  const [typedLimit, setTypedLimit] = useState(false);
+  const [limitSource, setLimitSource] = useState<
+    { kind: 'device' | 'type'; percent: number; label?: string } | null
+  >(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [created, setCreated] = useState<Inspection | null>(null);
@@ -119,6 +126,14 @@ export default function CalibrationWizard({
   }, [open, reset]);
 
   useEffect(() => {
+    if (!open) return;
+    api
+      .listDeviceTypes()
+      .then(setDeviceTypes)
+      .catch(() => setDeviceTypes([]));
+  }, [open]);
+
+  useEffect(() => {
     if (!open || step !== 1) return;
     let live = true;
     const handle = window.setTimeout(async () => {
@@ -138,11 +153,22 @@ export default function CalibrationWizard({
   const choose = (row: Equipment) => {
     setDevice(row);
     setValidityDays(row.calibrationIntervalDays || 365);
-    // The limit is the device's own acceptance percentage applied to its full scale. When the
-    // register carries no figure the rows stay blank: the paper must not judge against a guess.
-    setReadings(
-      defaultPoints(row.range, '', limitFromPercent(row.range, row.acceptancePercentFs), row.acceptancePercentFs ?? null)
+
+    // Where the figure comes from, in the order the lab decides it: the device's own override,
+    // then the percentage its type carries. Neither is a guess, and neither is invented here.
+    const typeRow = deviceTypes.find((type) => normalizeType(type.name) === normalizeType(row.deviceType ?? ''));
+    const percent = row.acceptancePercentFs ?? typeRow?.acceptancePercentFs ?? null;
+    setLimitSource(
+      row.acceptancePercentFs != null
+        ? { kind: 'device', percent: row.acceptancePercentFs }
+        : typeRow?.acceptancePercentFs != null
+          ? { kind: 'type', percent: typeRow.acceptancePercentFs, label: typeRow.displayName }
+          : null
     );
+
+    // When nobody has recorded a figure the rows stay blank: the paper must not judge a guess.
+    setTypedLimit(false);
+    setReadings(defaultPoints(row.range, '', limitFromPercent(row.range, percent), percent));
     setStep(2);
     void loadLabStandard(row.departmentId);
   };
@@ -387,15 +413,16 @@ export default function CalibrationWizard({
                       inputMode="decimal"
                       value={row.tolerance}
                       placeholder="— (يُستكمل)"
-                      onChange={(event) =>
+                      onChange={(event) => {
+                        setTypedLimit(true);
                         setReadings((current) =>
                           // A typed limit is the technician's own figure for this job, so the
                           // certificate prints that number and not a percentage it did not use.
                           current.map((item, i) =>
                             i === index ? { ...item, tolerance: event.target.value, percent: null } : item
                           )
-                        )
-                      }
+                        );
+                      }}
                     />
                     <span
                       className={`pill ${rowVerdict(row) === 'fail' ? 'pill-fail' : rowVerdict(row) === 'pass' ? 'pill-on' : ''}`}
@@ -420,6 +447,17 @@ export default function CalibrationWizard({
                   <span className="field-hint">{t('wiz.overrideWhy', { n: outsideCount })}</span>
                 </label>
               ) : null}
+              <p className="tiny muted">
+                {typedLimit
+                  ? t('wiz.limitTyped')
+                  : limitSource
+                  ? limitSource.kind === 'type'
+                    ? t('wiz.limitFromType', { name: limitSource.label ?? '', p: limitSource.percent })
+                    : t('wiz.limitFromDevice', { p: limitSource.percent })
+                  : missingLimit
+                    ? t('wiz.limitNowhere')
+                    : t('wiz.limitTyped')}
+              </p>
               <div className="readings-actions">
                 <button
                   type="button"
