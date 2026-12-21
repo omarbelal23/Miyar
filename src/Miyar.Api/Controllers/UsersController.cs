@@ -42,6 +42,20 @@ public class UsersController : ControllerBase
     public async Task<ActionResult<UserDto>> Update(int id, UpdateUserRequest request, CancellationToken cancellationToken) =>
         Ok(await _service.UpdateAsync(id, request, cancellationToken));
 
+    /// <summary>One person's own record: profile and every complaint against them.</summary>
+    [HttpGet("{id:int}/profile")]
+    public async Task<ActionResult<UserProfileDto>> Profile(int id, CancellationToken cancellationToken) =>
+        Ok(await _service.GetProfileAsync(id, cancellationToken));
+
+    [HttpPost("{id:int}/complaints")]
+    public async Task<ActionResult<ComplaintDto>> AddComplaint(int id, CreateComplaintRequest request, CancellationToken cancellationToken) =>
+        Ok(await _service.AddComplaintAsync(id, request, cancellationToken));
+
+    [HttpPost("{id:int}/complaints/{complaintId:int}/resolve")]
+    public async Task<ActionResult<ComplaintDto>> ResolveComplaint(
+        int id, int complaintId, ResolveComplaintRequest request, CancellationToken cancellationToken) =>
+        Ok(await _service.ResolveComplaintAsync(id, complaintId, request, cancellationToken));
+
     [HttpPost("{id:int}/reset-password")]
     public async Task<IActionResult> ResetPassword(int id, ResetPasswordRequest request, CancellationToken cancellationToken)
     {

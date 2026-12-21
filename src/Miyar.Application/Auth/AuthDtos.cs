@@ -1,17 +1,17 @@
 namespace Miyar.Application.Auth;
 
-public sealed record LoginRequest(string Email, string Password);
+/// <summary>The username signs in. An email address stored on the account also works.</summary>
+public sealed record LoginRequest(string Username, string Password);
 
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
-
-public sealed record ChangeEmailRequest(string CurrentPassword, string NewEmail);
 
 public sealed record LoginResponse(
     string AccessToken,
     DateTime ExpiresAtUtc,
     int UserId,
     string FullName,
-    string Email,
+    string Username,
+    string? Email,
     string Role,
     string RoleAr,
     string RoleEn,
@@ -19,14 +19,13 @@ public sealed record LoginResponse(
     string? DepartmentNameAr,
     string? DepartmentNameEn);
 
-public sealed record ChangeEmailResponse(MeResponse User, string? AccessToken);
-
 public sealed record ChangePasswordResponse(string AccessToken);
 
 public sealed record MeResponse(
     int UserId,
     string FullName,
-    string Email,
+    string Username,
+    string? Email,
     string Role,
     string RoleAr,
     string RoleEn,

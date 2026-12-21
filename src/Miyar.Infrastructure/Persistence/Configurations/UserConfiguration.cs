@@ -12,12 +12,18 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasKey(u => u.Id);
 
         builder.Property(u => u.FullName).IsRequired().HasMaxLength(150);
-        builder.Property(u => u.Email).IsRequired().HasMaxLength(200);
+        builder.Property(u => u.Username).IsRequired().HasMaxLength(60);
+        builder.Property(u => u.Email).HasMaxLength(200);
+        builder.Property(u => u.Address).HasMaxLength(300);
         builder.Property(u => u.PasswordHash).IsRequired().HasMaxLength(500);
         builder.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
 
-        // The email is the identity: one account per address, compared in lower case.
-        builder.HasIndex(u => u.Email).IsUnique();
+        // The username is the identity: one account per username, compared in lower case.
+        builder.HasIndex(u => u.Username).IsUnique();
+
+        // An email is optional. The filter keeps "no email" out of the uniqueness rule, so any
+        // number of accounts can have none while a stored address still has to be unique.
+        builder.HasIndex(u => u.Email).IsUnique().HasFilter("[Email] IS NOT NULL");
 
         // Restrict, not Cascade: deleting a department must never silently delete its people.
         builder.HasOne(u => u.Department)

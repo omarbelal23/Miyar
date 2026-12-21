@@ -13,6 +13,13 @@ public static class MessageKeys
     public const string AuthPasswordTooShort = "auth.password_too_short";
     public const string AuthCurrentPasswordWrong = "auth.current_password_wrong";
     public const string AuthEmailInvalid = "auth.email_invalid";
+    public const string AuthUsernameRequired = "auth.username_required";
+    public const string AuthUsernameInvalid = "auth.username_invalid";
+    public const string AuthUsernameTaken = "auth.username_taken";
+    public const string ComplaintTitleRequired = "complaint.title_required";
+    public const string ComplaintDetailsRequired = "complaint.details_required";
+    public const string ComplaintResolutionRequired = "complaint.resolution_required";
+    public const string ComplaintNotFound = "complaint.not_found";
     public const string AuthEmailTaken = "auth.email_taken";
     public const string AuthRoleInvalid = "auth.role_invalid";
     public const string AuthDepartmentRequired = "auth.department_required";

@@ -136,7 +136,7 @@ public class ApiPipelineTests : IClassFixture<MiyarApiFactory>
     {
         var response = await client.PostAsJsonAsync(
             "/api/auth/login",
-            new { email = "admin@miyar.local", password = _factory.SeedPassword("admin@miyar.local") });
+            new { username = "admin", password = _factory.SeedPassword("admin") });
         response.EnsureSuccessStatusCode();
 
         var body = await response.Content.ReadFromJsonAsync<LoginPayload>();
@@ -150,7 +150,7 @@ public class ApiPipelineTests : IClassFixture<MiyarApiFactory>
     {
         var client = _factory.CreateClient();
 
-        var response = await client.PostAsJsonAsync("/api/auth/login", new { email = "admin@miyar.local", password = "nope" });
+        var response = await client.PostAsJsonAsync("/api/auth/login", new { username = "admin", password = "nope" });
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.True(response.Headers.Contains(HeaderName));
@@ -186,7 +186,7 @@ public class BilingualApiTests : IClassFixture<MiyarApiFactory>
     {
         var client = _factory.CreateClient();
 
-        var response = await client.SendAsync(Post("/api/auth/login", "ar", new { email = "admin@miyar.local", password = "nope" }));
+        var response = await client.SendAsync(Post("/api/auth/login", "ar", new { username = "admin", password = "nope" }));
         var body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -199,7 +199,7 @@ public class BilingualApiTests : IClassFixture<MiyarApiFactory>
     {
         var client = _factory.CreateClient();
 
-        var response = await client.SendAsync(Post("/api/auth/login", "en-US,en;q=0.9", new { email = "admin@miyar.local", password = "nope" }));
+        var response = await client.SendAsync(Post("/api/auth/login", "en-US,en;q=0.9", new { username = "admin", password = "nope" }));
         var body = await response.Content.ReadAsStringAsync();
 
         Assert.Contains("Invalid email or password.", body);
@@ -246,7 +246,7 @@ public class BilingualApiTests : IClassFixture<MiyarApiFactory>
     {
         var response = await client.PostAsJsonAsync(
             "/api/auth/login",
-            new { email = "admin@miyar.local", password = _factory.SeedPassword("admin@miyar.local") });
+            new { username = "admin", password = _factory.SeedPassword("admin") });
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<LoginPayload>();
         return body!.AccessToken;

@@ -37,6 +37,8 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
 
     public DbSet<FaultReport> FaultReports => Set<FaultReport>();
 
+    public DbSet<EmployeeComplaint> EmployeeComplaints => Set<EmployeeComplaint>();
+
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -176,7 +178,7 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
             {
                 AtUtc = now,
                 UserId = _currentUser?.UserId,
-                UserEmail = _currentUser?.Email,
+                UserEmail = _currentUser?.Username ?? _currentUser?.Email,
                 Entity = entry.Metadata.ClrType.Name,
                 EntityId = entry.State == EntityState.Added ? null : entity.Id.ToString(),
                 Action = action,
@@ -235,5 +237,9 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
         _ => value.ToString() ?? "null"
     };
 
-    private static string Truncate(string text, int max) => text.Length <= max ? text : text[..max];
+    private static string Truncate(string? text, int max)
+    {
+        text ??= string.Empty;
+        return text.Length <= max ? text : text[..max];
+    }
 }

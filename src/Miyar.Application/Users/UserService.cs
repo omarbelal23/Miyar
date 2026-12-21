@@ -39,7 +39,10 @@ public class UserService
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim();
-            query = query.Where(u => u.FullName.Contains(term) || u.Email.Contains(term));
+            query = query.Where(u =>
+                u.FullName.Contains(term) ||
+                u.Username.Contains(term) ||
+                (u.Email != null && u.Email.Contains(term)));
         }
 
         var total = await query.CountAsync(cancellationToken);
@@ -76,14 +79,15 @@ public class UserService
     {
         EnsureAdmin();
 
-        if (string.IsNullOrWhiteSpace(request.FullName) || string.IsNullOrWhiteSpace(request.Email))
+        if (string.IsNullOrWhiteSpace(request.FullName))
         {
             throw new ValidationException(MessageKeys.AuthFullNameRequired);
         }
 
-        if (!User.IsValidEmail(request.Email))
+        // An account is a username and a password. No email address, no invitation, no mail.
+        if (!User.IsValidUsername(request.Username))
         {
-            throw new ValidationException(MessageKeys.AuthEmailInvalid);
+            throw new ValidationException(MessageKeys.AuthUsernameInvalid);
         }
 
         if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 8)
@@ -92,12 +96,12 @@ public class UserService
         }
 
         var role = ParseRole(request.Role);
-        var email = User.NormalizeEmail(request.Email);
+        var username = User.NormalizeUsername(request.Username);
 
-        var emailTaken = await _db.Users.AnyAsync(u => u.Email == email, cancellationToken);
-        if (emailTaken)
+        var usernameTaken = await _db.Users.AnyAsync(u => u.Username == username, cancellationToken);
+        if (usernameTaken)
         {
-            throw new ConflictException(MessageKeys.AuthEmailTaken, email);
+            throw new ConflictException(MessageKeys.AuthUsernameTaken, username);
         }
 
         var departmentId = await ResolveDepartmentAsync(role, request.DepartmentId, cancellationToken);
@@ -105,10 +109,12 @@ public class UserService
         var user = new User
         {
             FullName = request.FullName.Trim(),
-            Email = email,
+            Username = username,
             PasswordHash = _passwordHasher.Hash(request.Password),
             Role = role,
             DepartmentId = departmentId,
+            Address = string.IsNullOrWhiteSpace(request.Address) ? null : request.Address.Trim(),
+            HireYear = request.HireYear,
             IsActive = true
         };
 
@@ -125,14 +131,14 @@ public class UserService
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == id, cancellationToken)
                    ?? throw new NotFoundException(MessageKeys.UserNotFound, id);
 
-        if (string.IsNullOrWhiteSpace(request.FullName) || string.IsNullOrWhiteSpace(request.Email))
+        if (string.IsNullOrWhiteSpace(request.FullName))
         {
             throw new ValidationException(MessageKeys.AuthFullNameRequired);
         }
 
-        if (!User.IsValidEmail(request.Email))
+        if (!User.IsValidUsername(request.Username))
         {
-            throw new ValidationException(MessageKeys.AuthEmailInvalid);
+            throw new ValidationException(MessageKeys.AuthUsernameInvalid);
         }
 
         var role = ParseRole(request.Role);
@@ -155,17 +161,19 @@ public class UserService
             }
         }
 
-        var email = User.NormalizeEmail(request.Email);
-        var emailTaken = await _db.Users.AnyAsync(u => u.Email == email && u.Id != id, cancellationToken);
-        if (emailTaken)
+        var username = User.NormalizeUsername(request.Username);
+        var usernameTaken = await _db.Users.AnyAsync(u => u.Username == username && u.Id != id, cancellationToken);
+        if (usernameTaken)
         {
-            throw new ConflictException(MessageKeys.AuthEmailTaken, email);
+            throw new ConflictException(MessageKeys.AuthUsernameTaken, username);
         }
 
         var departmentId = await ResolveDepartmentAsync(role, request.DepartmentId, cancellationToken);
 
         user.FullName = request.FullName.Trim();
-        user.Email = email;
+        user.Username = username;
+        user.Address = string.IsNullOrWhiteSpace(request.Address) ? null : request.Address.Trim();
+        user.HireYear = request.HireYear;
         user.Role = role;
         user.DepartmentId = departmentId;
         user.IsActive = request.IsActive;
@@ -239,13 +247,19 @@ public class UserService
         }
     }
 
-    private static UserDto ToDto(User user, string? departmentNameAr, string? departmentNameEn)
+    private static UserDto ToDto(
+        User user,
+        string? departmentNameAr,
+        string? departmentNameEn,
+        int complaintCount = 0,
+        int openComplaintCount = 0)
     {
         var role = Messages.RoleLabels(user.Role);
 
         return new UserDto(
             user.Id,
             user.FullName,
+            user.Username,
             user.Email,
             user.Role.ToString(),
             role.Ar,
@@ -254,6 +268,120 @@ public class UserService
             departmentNameAr,
             departmentNameEn,
             user.IsActive,
-            user.LastLoginAtUtc);
+            user.LastLoginAtUtc,
+            user.Address,
+            user.HireYear,
+            complaintCount,
+            openComplaintCount);
+    }
+
+    /// <summary>
+    /// One person's own record: their profile plus every complaint recorded against them, newest
+    /// first. This is what the administrator opens before trusting someone with a device.
+    /// </summary>
+    public async Task<UserProfileDto> GetProfileAsync(int id, CancellationToken cancellationToken)
+    {
+        EnsureAdmin();
+
+        var user = await _db.Users
+            .AsNoTracking()
+            .Include(u => u.Department)
+            .FirstOrDefaultAsync(u => u.Id == id, cancellationToken)
+            ?? throw new NotFoundException(MessageKeys.UserNotFound, id);
+
+        var complaints = await _db.EmployeeComplaints
+            .AsNoTracking()
+            .Where(c => c.UserId == id)
+            .OrderByDescending(c => c.ReportedAtUtc)
+            .Select(c => new ComplaintDto(
+                c.Id,
+                c.Title,
+                c.Details,
+                c.ReportedAtUtc,
+                c.ReportedBy == null ? null : c.ReportedBy.FullName,
+                c.IsResolved,
+                c.ResolvedAtUtc,
+                c.Resolution))
+            .ToListAsync(cancellationToken);
+
+        var dto = ToDto(
+            user,
+            user.Department?.NameAr,
+            user.Department?.NameEn,
+            complaints.Count,
+            complaints.Count(c => !c.IsResolved));
+
+        return new UserProfileDto(dto, complaints);
+    }
+
+    public async Task<ComplaintDto> AddComplaintAsync(int userId, CreateComplaintRequest request, CancellationToken cancellationToken)
+    {
+        EnsureAdmin();
+
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken)
+                   ?? throw new NotFoundException(MessageKeys.UserNotFound, userId);
+
+        if (string.IsNullOrWhiteSpace(request.Title))
+        {
+            throw new ValidationException(MessageKeys.ComplaintTitleRequired);
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Details))
+        {
+            throw new ValidationException(MessageKeys.ComplaintDetailsRequired);
+        }
+
+        var complaint = new EmployeeComplaint
+        {
+            UserId = user.Id,
+            Title = request.Title.Trim(),
+            Details = request.Details.Trim(),
+            ReportedAtUtc = DateTime.UtcNow,
+            ReportedByUserId = _currentUser.UserId
+        };
+
+        _db.EmployeeComplaints.Add(complaint);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return new ComplaintDto(
+            complaint.Id,
+            complaint.Title,
+            complaint.Details,
+            complaint.ReportedAtUtc,
+            _currentUser.Username,
+            complaint.IsResolved,
+            complaint.ResolvedAtUtc,
+            complaint.Resolution);
+    }
+
+    public async Task<ComplaintDto> ResolveComplaintAsync(int userId, int complaintId, ResolveComplaintRequest request, CancellationToken cancellationToken)
+    {
+        EnsureAdmin();
+
+        var complaint = await _db.EmployeeComplaints
+            .FirstOrDefaultAsync(c => c.Id == complaintId && c.UserId == userId, cancellationToken)
+            ?? throw new NotFoundException(MessageKeys.ComplaintNotFound, complaintId);
+
+        if (string.IsNullOrWhiteSpace(request.Resolution))
+        {
+            throw new ValidationException(MessageKeys.ComplaintResolutionRequired);
+        }
+
+        complaint.IsResolved = true;
+        complaint.ResolvedAtUtc = DateTime.UtcNow;
+        complaint.Resolution = request.Resolution.Trim();
+        complaint.UpdatedAtUtc = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return new ComplaintDto(
+            complaint.Id,
+            complaint.Title,
+            complaint.Details,
+            complaint.ReportedAtUtc,
+            null,
+            complaint.IsResolved,
+            complaint.ResolvedAtUtc,
+            complaint.Resolution);
     }
 }

@@ -10,6 +10,9 @@ public interface ICurrentUser
 {
     int? UserId { get; }
 
+    /// <summary>The signed-in account's username, which is its identity.</summary>
+    string? Username { get; }
+
     string? Email { get; }
 
     UserRole? Role { get; }

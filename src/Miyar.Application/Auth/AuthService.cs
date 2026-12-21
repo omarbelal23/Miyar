@@ -25,16 +25,20 @@ public class AuthService
 
     public async Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
+        if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrWhiteSpace(request.Password))
         {
-            throw new ValidationException(MessageKeys.AuthEmailRequired);
+            throw new ValidationException(MessageKeys.AuthUsernameRequired);
         }
 
-        var email = User.NormalizeEmail(request.Email);
+        // The username is the identity. An email address, where an account still carries one,
+        // is accepted in the same box so an older account can keep signing in as it always did.
+        var identity = User.NormalizeUsername(request.Username);
 
         var user = await _db.Users
             .Include(u => u.Department)
-            .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
+            .FirstOrDefaultAsync(
+                u => u.Username == identity || (u.Email != null && u.Email == identity),
+                cancellationToken);
 
         // One message for "no such account" and "wrong password": never tell an attacker which it was.
         if (user is null || !_passwordHasher.Verify(request.Password, user.PasswordHash))
@@ -63,6 +67,7 @@ public class AuthService
             token.ExpiresAtUtc,
             user.Id,
             user.FullName,
+            user.Username,
             user.Email,
             user.Role.ToString(),
             role.Ar,
@@ -96,54 +101,6 @@ public class AuthService
         return new ChangePasswordResponse(_jwt.Create(user).AccessToken);
     }
 
-    /// <summary>
-    /// Change my own sign-in email. The current password is required, the new address is validated
-    /// and checked against every other account, and the token stays valid because it is keyed to
-    /// the user id, not to the email.
-    /// </summary>
-    public async Task<ChangeEmailResponse> ChangeEmailAsync(int userId, ChangeEmailRequest request, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(request.CurrentPassword))
-        {
-            throw new ValidationException(MessageKeys.AuthCurrentPasswordWrong);
-        }
-
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken)
-                   ?? throw new NotFoundException(MessageKeys.UserNotFound, userId);
-
-        if (!_passwordHasher.Verify(request.CurrentPassword, user.PasswordHash))
-        {
-            throw new ValidationException(MessageKeys.AuthCurrentPasswordWrong);
-        }
-
-        if (string.IsNullOrWhiteSpace(request.NewEmail) || !User.IsValidEmail(request.NewEmail))
-        {
-            throw new ValidationException(MessageKeys.AuthEmailInvalid);
-        }
-
-        var email = User.NormalizeEmail(request.NewEmail);
-        if (string.Equals(email, user.Email, StringComparison.OrdinalIgnoreCase))
-        {
-            return new ChangeEmailResponse(await GetMeAsync(userId, cancellationToken), null);
-        }
-
-        var taken = await _db.Users.AnyAsync(u => u.Email == email && u.Id != userId, cancellationToken);
-        if (taken)
-        {
-            throw new ConflictException(MessageKeys.AuthEmailTaken, email);
-        }
-
-        user.Email = email;
-        user.SecurityStamp = Guid.NewGuid().ToString("N");
-        user.UpdatedAtUtc = DateTime.UtcNow;
-        await _db.SaveChangesAsync(cancellationToken);
-
-        // The stamp bump kills every other session, this one included. Hand this session a token
-        // minted with the new stamp so the screen keeps working and shows the new address.
-        var me = await GetMeAsync(userId, cancellationToken);
-        return new ChangeEmailResponse(me, _jwt.Create(user).AccessToken);
-    }
-
     public async Task<MeResponse> GetMeAsync(int userId, CancellationToken cancellationToken)
     {
         var user = await _db.Users
@@ -157,6 +114,7 @@ public class AuthService
         return new MeResponse(
             user.Id,
             user.FullName,
+            user.Username,
             user.Email,
             user.Role.ToString(),
             role.Ar,

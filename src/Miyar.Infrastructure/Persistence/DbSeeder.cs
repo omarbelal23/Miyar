@@ -60,14 +60,14 @@ public class DbSeeder
             new User
             {
                 FullName = "System Administrator",
-                Email = "admin@miyar.local",
+                Username = "admin",
                 PasswordHash = _passwordHasher.Hash(adminPassword),
                 Role = UserRole.Admin
             },
             new User
             {
                 FullName = "Ahmed Samir",
-                Email = "ahmed.samir@miyar.local",
+                Username = "ahmed.samir",
                 PasswordHash = _passwordHasher.Hash(ahmedPassword),
                 Role = UserRole.User,
                 DepartmentId = electrical.Id
@@ -75,7 +75,7 @@ public class DbSeeder
             new User
             {
                 FullName = "Mona Adel",
-                Email = "mona.adel@miyar.local",
+                Username = "mona.adel",
                 PasswordHash = _passwordHasher.Hash(monaPassword),
                 Role = UserRole.User,
                 DepartmentId = pressure.Id
@@ -83,7 +83,7 @@ public class DbSeeder
             new User
             {
                 FullName = "Hassan Fouad",
-                Email = "hassan.fouad@miyar.local",
+                Username = "hassan.fouad",
                 PasswordHash = _passwordHasher.Hash(hassanPassword),
                 Role = UserRole.User,
                 DepartmentId = torque.Id
@@ -112,10 +112,10 @@ public class DbSeeder
 
         return new List<(string, string)>
         {
-            ("admin@miyar.local", adminPassword),
-            ("ahmed.samir@miyar.local", ahmedPassword),
-            ("mona.adel@miyar.local", monaPassword),
-            ("hassan.fouad@miyar.local", hassanPassword)
+            ("admin", adminPassword),
+            ("ahmed.samir", ahmedPassword),
+            ("mona.adel", monaPassword),
+            ("hassan.fouad", hassanPassword)
         };
     }
 

@@ -16,7 +16,7 @@ public class AuthServiceTests
         using var db = new TestDb();
         db.Seed();
 
-        var result = await Build(db).LoginAsync(new LoginRequest("tech@test.local", "User@12345"), CancellationToken.None);
+        var result = await Build(db).LoginAsync(new LoginRequest("tech", "User@12345"), CancellationToken.None);
 
         Assert.Equal("test-token", result.AccessToken);
         Assert.Equal("User", result.Role);
@@ -30,7 +30,7 @@ public class AuthServiceTests
         using var db = new TestDb();
         db.Seed();
 
-        var result = await Build(db).LoginAsync(new LoginRequest("TECH@Test.Local", "User@12345"), CancellationToken.None);
+        var result = await Build(db).LoginAsync(new LoginRequest("TECH", "User@12345"), CancellationToken.None);
 
         Assert.Equal("tech@test.local", result.Email);
     }
@@ -41,9 +41,9 @@ public class AuthServiceTests
         using var db = new TestDb();
         db.Seed();
 
-        // "Tech" is the display name of the seeded user. Only the email is an identity.
+        // "Tech Person" is the display name of the seeded user. Only the username is an identity.
         await Assert.ThrowsAsync<UnauthorizedException>(() =>
-            Build(db).LoginAsync(new LoginRequest("Tech", "User@12345"), CancellationToken.None));
+            Build(db).LoginAsync(new LoginRequest("Tech Person", "User@12345"), CancellationToken.None));
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public class AuthServiceTests
         db.Seed();
 
         var error = await Assert.ThrowsAsync<UnauthorizedException>(() =>
-            Build(db).LoginAsync(new LoginRequest("ghost@test.local", "User@12345"), CancellationToken.None));
+            Build(db).LoginAsync(new LoginRequest("ghost", "User@12345"), CancellationToken.None));
 
         Assert.Equal(MessageKeys.AuthInvalidCredentials, error.MessageKey);
     }
@@ -79,7 +79,7 @@ public class AuthServiceTests
         db.Context.SaveChanges();
 
         var error = await Assert.ThrowsAsync<ForbiddenException>(() =>
-            Build(db).LoginAsync(new LoginRequest("tech@test.local", "User@12345"), CancellationToken.None));
+            Build(db).LoginAsync(new LoginRequest("tech", "User@12345"), CancellationToken.None));
 
         Assert.Equal(MessageKeys.AuthAccountDisabled, error.MessageKey);
     }
@@ -94,7 +94,7 @@ public class AuthServiceTests
         await service.ChangePasswordAsync(seed.Tech.Id, new ChangePasswordRequest("User@12345", "NewPass@2026"), CancellationToken.None);
 
         await Assert.ThrowsAsync<UnauthorizedException>(() =>
-            service.LoginAsync(new LoginRequest("tech@test.local", "User@12345"), CancellationToken.None));
+            service.LoginAsync(new LoginRequest("tech", "User@12345"), CancellationToken.None));
 
         var login = await service.LoginAsync(new LoginRequest("tech@test.local", "NewPass@2026"), CancellationToken.None);
         Assert.Equal("tech@test.local", login.Email);

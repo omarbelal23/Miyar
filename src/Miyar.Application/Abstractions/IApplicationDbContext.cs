@@ -21,6 +21,8 @@ public interface IApplicationDbContext
 
     DbSet<FaultReport> FaultReports { get; }
 
+    DbSet<EmployeeComplaint> EmployeeComplaints { get; }
+
     DbSet<AppSetting> AppSettings { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
