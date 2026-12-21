@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './auth';
 import { useLanguage } from './i18n';
@@ -9,14 +9,18 @@ export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
   const navRef = useRef<HTMLElement | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   // On a phone the nav is a horizontal strip narrower than its links, so the tab you are on
   // can sit off-screen. Bring it into view whenever the route changes.
   useEffect(() => {
     const active = navRef.current?.querySelector('.nav-link.is-active');
     active?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    setMoreOpen(false);
   }, [location.pathname]);
 
+  // Six links he uses every day, and the rest behind one word on a phone. On a desk the strip
+  // holds all ten; on a phone ten labels become a sideways crawl and the sixth is already hidden.
   const links: Array<{ to: string; label: string; end?: boolean }> = [
     { to: '/', label: t('nav.dashboard'), end: true },
     { to: '/equipment', label: t('nav.equipment') },
@@ -24,11 +28,16 @@ export default function Layout() {
     { to: '/faults', label: t('nav.faults') },
     { to: '/alerts', label: t('nav.alerts') },
     { to: '/reports', label: t('nav.reports') },
-    ...(isAdmin ? [{ to: '/data', label: t('nav.data') }] : []),
+  ];
+
+  const moreLinks: Array<{ to: string; label: string }> = [
     ...(isAdmin ? [{ to: '/departments', label: t('nav.departments') }] : []),
     ...(isAdmin ? [{ to: '/users', label: t('nav.users') }] : []),
     ...(isAdmin ? [{ to: '/audit', label: t('nav.audit') }] : []),
+    ...(isAdmin ? [{ to: '/data', label: t('nav.data') }] : []),
   ];
+
+  const moreIsActive = moreLinks.some((link) => location.pathname === link.to);
 
   return (
     <div className="shell">
@@ -50,6 +59,30 @@ export default function Layout() {
                   {link.label}
                 </NavLink>
               ))}
+
+              {moreLinks.length > 0 ? (
+                <>
+                  <div className={moreOpen ? 'nav-more is-open' : 'nav-more'}>
+                    {moreLinks.map((link) => (
+                      <NavLink
+                        key={link.to}
+                        to={link.to}
+                        className={({ isActive }) => (isActive ? 'nav-link is-active' : 'nav-link')}
+                      >
+                        {link.label}
+                      </NavLink>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className={moreIsActive ? 'nav-link nav-more-toggle is-active' : 'nav-link nav-more-toggle'}
+                    aria-expanded={moreOpen}
+                    onClick={() => setMoreOpen((open) => !open)}
+                  >
+                    {t('nav.more')}
+                  </button>
+                </>
+              ) : null}
             </nav>
           </div>
 

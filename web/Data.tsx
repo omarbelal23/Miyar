@@ -128,7 +128,7 @@ export default function Data() {
         </label>
 
         {busy === 'import' ? <Loading label={t('data.importing')} /> : null}
-        {importError ? <ErrorNote error={importError} /> : null}
+        {importError && !imported ? <ErrorNote error={importError} /> : null}
 
         {imported ? (
           <div className="import-result" id="import-result">

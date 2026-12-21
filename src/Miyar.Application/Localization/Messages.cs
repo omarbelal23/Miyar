@@ -89,7 +89,7 @@ public static class Messages
         [MessageKeys.TitleNotFound] = ("غير موجود", "Not found"),
         [MessageKeys.TitleConflict] = ("تعارض", "Conflict"),
         [MessageKeys.TitleServerError] = ("خطأ غير متوقع", "Unexpected error"),
-        [MessageKeys.ErrorUnexpected] = ("حدث خطأ غير متوقع. كلّم مسؤول النظام.", "An unexpected error happened. Please contact the administrator."),
+        [MessageKeys.ErrorUnexpected] = ("لم يكتمل الطلب. أعد المحاولة مرة واحدة، وإن تكرر فالملف يحتاج نظرة قبل رفعه من جديد.", "The request did not complete. Try once more; if it happens again, the file needs a look before you upload it again."),
 
         [MessageKeys.QrPageTitle] = ("بطاقة الجهاز", "Device card"),
         [MessageKeys.QrLabel] = ("الليبل", "Label"),

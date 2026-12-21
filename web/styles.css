@@ -2919,3 +2919,31 @@ textarea.input {
   padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px;
 }
 .import-skip-reason { flex: 1 1 200px; }
+
+/* Nav fold: on a desk the strip carries all ten links; on a phone it carries six and المزيد.
+   The hidden four open as a panel under the header, one column, no sideways crawl. */
+.nav-more { display: contents; }
+.nav-more-toggle { display: none; }
+
+@media (max-width: 720px) {
+  .app-header { position: relative; }
+  .nav-more { display: none; }
+  .nav-more.is-open {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    position: absolute;
+    top: calc(100% - 6px);
+    inset-inline-start: 12px;
+    z-index: 40;
+    min-width: 190px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface, #fff);
+    box-shadow: 0 14px 34px rgba(12, 26, 23, 0.14);
+  }
+  .nav-more.is-open .nav-link { padding: 9px 12px; }
+  .nav-more-toggle { display: inline-flex; align-items: center; }
+  .nav-more-toggle[aria-expanded='true'] { background: var(--accent-soft); color: var(--accent-ink); }
+}

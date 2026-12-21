@@ -95,14 +95,12 @@ export function ErrorNote({ error, onRetry }: { error: unknown; onRetry?: () => 
       : error instanceof Error && error.message
         ? error.message
         : t('common.error');
-  const correlationId = error instanceof ApiError ? error.correlationId : undefined;
 
   return (
     <div className="notice notice-danger" role="alert">
       <div>
         <strong>{t('common.error')}</strong>
         <p>{detail}</p>
-        {correlationId ? <p className="tiny mono">{correlationId}</p> : null}
       </div>
       {onRetry ? (
         <button type="button" className="btn btn-ghost" onClick={onRetry}>
