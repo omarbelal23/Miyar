@@ -68,6 +68,8 @@ builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddSingleton<IQrCodeService, QrCodeService>();
 builder.Services.AddSingleton<IAppLinkBuilder, AppLinkBuilder>();
 builder.Services.AddSingleton<IInspectionExport, Miyar.Infrastructure.Exports.InspectionExportService>();
+builder.Services.AddScoped<Miyar.Application.Printables.PrintablesService>();
+builder.Services.AddSingleton<Miyar.Application.Abstractions.ILabFormPdf, Miyar.Infrastructure.Printables.LabFormPdfService>();
 builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();
 builder.Services.AddScoped<DbSeeder>();
 
