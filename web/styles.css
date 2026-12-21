@@ -2249,7 +2249,14 @@ textarea.input {
   .filters { gap: 8px; }
   .filters .input { flex: 1 1 100%; }
 
-  .login-gauge { width: min(260px, 68vw); margin-bottom: 14px; }
+  .login-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+  }
+  .login-fact b { font-size: 18px; }
+  .login-fact span { font-size: 11px; line-height: 1.35; }
 
   .modal { width: calc(100vw - 24px); max-height: 88vh; }
   .form-grid { grid-template-columns: 1fr; }
@@ -2295,4 +2302,15 @@ textarea.input {
 
 @media (max-width: 900px) {
   .login-scene { display: none; }
+}
+
+@media (max-width: 900px) {
+  .login-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+  }
+  .login-fact b { font-size: 18px; }
+  .login-fact span { font-size: 11px; line-height: 1.35; }
 }
