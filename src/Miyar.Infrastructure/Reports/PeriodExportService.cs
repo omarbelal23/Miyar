@@ -60,7 +60,7 @@ public class PeriodExportService : IPeriodExport
 
     private static void Header(IContainer container, PeriodReportDto period, string labName)
     {
-        container.PaddingBottom(8).Column(column =>
+        container.PaddingBottom(4).Column(column =>
         {
             column.Item().Row(row =>
             {
@@ -76,7 +76,7 @@ public class PeriodExportService : IPeriodExport
                 .Text($"{PrintedDate.Day(period.From)} — {PrintedDate.Day(period.To)}")
                 .FontSize(11).FontColor("#0e7c66").Bold();
 
-            column.Item().PaddingTop(6).LineHorizontal(1).LineColor("#cfd7d2");
+            column.Item().PaddingTop(4).LineHorizontal(1).LineColor("#cfd7d2");
         });
     }
 
@@ -84,7 +84,7 @@ public class PeriodExportService : IPeriodExport
     {
         container.Column(column =>
         {
-            column.Spacing(10);
+            column.Spacing(8);
 
             column.Item().Row(row =>
             {
@@ -93,7 +93,7 @@ public class PeriodExportService : IPeriodExport
                     ("شهادات مسجّلة", period.Done.ToString()),
                     ("ناجحة", period.Passed.ToString()),
                     ("راسبة", period.Failed.ToString()),
-                    ("أجهزة عُويرت", period.DevicesCalibrated.ToString())
+                    ("أجهزة سُجّلت معايرتها", period.DevicesCalibrated.ToString())
                 }));
 
                 row.ConstantItem(10);
@@ -115,8 +115,7 @@ public class PeriodExportService : IPeriodExport
                     column.Item().Row(row =>
                     {
                         row.RelativeItem().Text(person.Name).FontSize(9);
-                        row.ConstantItem(90).AlignRight()
-                            .Text($"{person.Done}  ({person.Passed}/{person.Failed})").FontSize(9);
+                        row.ConstantItem(90).AlignRight().Text(person.Done.ToString()).FontSize(9);
                     });
                 }
             }
@@ -135,9 +134,23 @@ public class PeriodExportService : IPeriodExport
                 }
             }
 
-            column.Item().PaddingTop(6).Text(
+            if (period.Carried.Count > 0)
+            {
+                column.Item().PaddingTop(4).Text("متأخر من قبل الفترة").FontSize(11).Bold().FontColor("#8a5a00");
+                foreach (var device in period.Carried)
+                {
+                    column.Item().Row(row =>
+                    {
+                        row.ConstantItem(80).Text(device.Label).FontSize(8.5f);
+                        row.RelativeItem().Text(device.DepartmentNameAr).FontSize(8.5f).FontColor("#3c4c47");
+                        row.ConstantItem(90).AlignRight().Text(PrintedDate.Day(device.DueAtUtc)).FontSize(8.5f);
+                    });
+                }
+            }
+
+            column.Item().PaddingTop(8).Text(
                     "الاستحقاق: تاريخ استحقاق الجهاز داخل الفترة، ويُسترجع للفترات الماضية بالرجوع من تاريخه الحالي بمدة معايرته. بلا تسجيل: استحق داخل الفترة ولا معايرة له مسجّلة داخلها.")
-                .FontSize(7.5f).FontColor("#6b7b75");
+                .FontSize(9).LineHeight(1.6f).FontColor("#3c4c47");
         });
     }
 
@@ -180,7 +193,7 @@ public class PeriodExportService : IPeriodExport
         summary.Cell(8, 2).Value = period.Passed;
         summary.Cell(9, 1).Value = "راسبة";
         summary.Cell(9, 2).Value = period.Failed;
-        summary.Cell(10, 1).Value = "أجهزة عُويرت";
+        summary.Cell(10, 1).Value = "أجهزة سُجّلت معايرتها";
         summary.Cell(10, 2).Value = period.DevicesCalibrated;
 
         summary.Cell(12, 1).Value = "ما كان يجب أن يحدث";

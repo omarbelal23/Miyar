@@ -132,7 +132,7 @@ const messages = {
   'period.due': ['ما كان يجب أن يحدث', 'What was supposed to happen'],
   'period.doneCount': ['شهادة مسجّلة', 'certificates recorded'],
   'period.passedFailed': ['{p} ناجحة، {f} راسبة', '{p} passed, {f} failed'],
-  'period.devices': ['جهازًا تمت معايرته', 'devices calibrated'],
+  'period.devices': ['أجهزة سُجّلت معايرتها', 'devices with a calibration recorded'],
   'period.who': ['من عملها', 'Who did them'],
   'period.nobody': ['لا أحد سجّل شيئًا في هذه الفترة.', 'Nobody recorded anything in this period.'],
   'period.dueCount': ['استحقاق داخل الفترة', 'fell due in the period'],
