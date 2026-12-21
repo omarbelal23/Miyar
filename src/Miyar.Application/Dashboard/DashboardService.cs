@@ -28,7 +28,11 @@ public class DashboardService
 
     public async Task<DashboardDto> GetAsync(CancellationToken cancellationToken)
     {
-        var now = DateTime.UtcNow;
+        // The lab's day, not UTC's: the report already counts in lab time, and two answers to
+        // "is this device overdue" is what the auditor finds first.
+        var utcNow = DateTime.UtcNow;
+        var labNow = LabClock.Local(utcNow);
+        var now = LabClock.StartOfTodayUtc(utcNow);
         var weekAhead = now.AddDays(7);
         var dueSoonLimit = now.AddDays(Equipment.DueSoonWindowDays);
 
@@ -157,7 +161,7 @@ public class DashboardService
         // Six months of inspection activity, oldest first, so the overview can show movement
         // rather than only today's snapshot. Months with no inspections are kept as zeroes:
         // a gap in the line is information too.
-        var trendStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(-5);
+        var trendStart = new DateTime(labNow.Year, labNow.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(-5);
         var trendRows = await inspections
             .Where(i => i.InspectedAtUtc >= trendStart)
             .GroupBy(i => new { i.InspectedAtUtc.Year, i.InspectedAtUtc.Month })
@@ -183,10 +187,10 @@ public class DashboardService
             })
             .ToList();
 
-        var from = now.AddDays(-30);
+        var from = utcNow.AddDays(-30);
         var passed30 = await inspections.CountAsync(i => i.InspectedAtUtc >= from && i.Passed, cancellationToken);
         var failed30 = await inspections.CountAsync(i => i.InspectedAtUtc >= from && !i.Passed, cancellationToken);
-        var thisYear = await inspections.CountAsync(i => i.InspectedAtUtc.Year == now.Year, cancellationToken);
+        var thisYear = await inspections.CountAsync(i => i.InspectedAtUtc.Year == labNow.Year, cancellationToken);
 
         return new DashboardDto(
             total,
