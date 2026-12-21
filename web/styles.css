@@ -2906,3 +2906,7 @@ textarea.input {
 }
 
 .period-export { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }
+
+/* A device's verdict in the period list: one word, coloured, never a badge that fights the row. */
+.period-verdict { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.period-verdict.is-ok { color: var(--ok, #0e7c66); }

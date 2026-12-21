@@ -32,8 +32,16 @@ public class ReportsController : ControllerBase
     public async Task<ActionResult<PeriodReportDto>> Period(
         [FromQuery] DateOnly from,
         [FromQuery] DateOnly to,
-        CancellationToken cancellationToken) =>
-        Ok(await _service.GetPeriodAsync(from, to, cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        var period = await _service.GetPeriodAsync(from, to, cancellationToken);
+
+        // The page count the screen shows is counted from the sheet itself, so "3 pages" is the
+        // number that comes out of the printer, not an estimate of it.
+        return Ok(period with { PdfPages = _export.PdfPageCount(period, LabName) });
+    }
+
+    private const string LabName = "الإدارة العامة للمعامل";
 
     /// <summary>
     /// The same period as a file. Built from the same object the screen draws, in the same request
@@ -47,7 +55,7 @@ public class ReportsController : ControllerBase
         CancellationToken cancellationToken)
     {
         var period = await _service.GetPeriodAsync(from, to, cancellationToken);
-        const string lab = "الإدارة العامة للمعامل";
+        const string lab = LabName;
 
         if (string.Equals(format, "xlsx", StringComparison.OrdinalIgnoreCase))
         {

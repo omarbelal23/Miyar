@@ -31,7 +31,7 @@ public class ImportController : ControllerBase
         }
 
         await using var stream = file.OpenReadStream();
-        var result = await _importer.ImportAsync(stream, cancellationToken);
+        var result = await _importer.ImportAsync(stream, file.FileName, cancellationToken);
         return Ok(result);
     }
 }

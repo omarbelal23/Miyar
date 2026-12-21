@@ -79,6 +79,7 @@ public sealed record PeriodDueDeviceDto(
 /// </summary>
 /// <summary>One certificate recorded inside the period, for the exported workbook.</summary>
 public sealed record PeriodDoneRowDto(
+    int EquipmentId,
     string CertificateNumber,
     string Label,
     string SerialNumber,

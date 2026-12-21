@@ -299,6 +299,7 @@ public class ReportsService
             .OrderByDescending(d => d.InspectedAtUtc)
             .Take(2000)
             .Select(d => new PeriodDoneRowDto(
+                d.EquipmentId,
                 d.CertificateNumber,
                 d.Label,
                 d.Serial,

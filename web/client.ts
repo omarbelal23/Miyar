@@ -225,7 +225,7 @@ export interface PeriodPayload {
   dueMissed: number;
   carriedOver: number;
   rows: Array<{
-    certificateNumber: string; label: string; serialNumber: string; departmentNameAr: string;
+    equipmentId: number; certificateNumber: string; label: string; serialNumber: string; departmentNameAr: string;
     departmentNameEn: string; passed: boolean; inspectorName: string; inspectedAtUtc: string;
   }>;
   pdfPages: number;

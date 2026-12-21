@@ -17,6 +17,10 @@ import DateField from './DateField';
  * Every number here comes from the server, computed with the overview's own rules, so the two
  * screens cannot disagree. Where a figure is a judgement, the rule is printed under it.
  */
+// The phone shows the first few devices of each list and says where the rest is; the workbook
+// carries every row. A sideways-scrolling table on a phone is not a list he can read.
+const screenRows = 8;
+
 export default function Reports() {
   const { t, pick, lang } = useLanguage();
   const [year, setYear] = useState<number>(new Date().getFullYear());
@@ -138,6 +142,30 @@ export default function Reports() {
                   ))}
                 </div>
               )}
+
+              <h4 className="period-sub">{t('period.doneList')}</h4>
+              {period.rows.length === 0 ? (
+                <p className="period-line muted">{t('period.noDone')}</p>
+              ) : (
+                <div className="period-people">
+                  {period.rows.slice(0, screenRows).map((row) => (
+                    <Link className="period-person is-link" key={row.certificateNumber} to={`/equipment/${row.equipmentId}`}>
+                      <span>
+                        <span className="mono">{row.label}</span>
+                        <span className="period-person-sub">{pick(row.departmentNameAr, row.departmentNameEn)}</span>
+                      </span>
+                      <span className={row.passed ? 'period-verdict is-ok' : 'period-verdict is-bad'}>
+                        {row.passed ? t('period.pass') : t('period.fail')}
+                      </span>
+                    </Link>
+                  ))}
+                  {period.rows.length > screenRows ? (
+                    <p className="period-line muted">
+                      {t('period.moreInWorkbook', { n: period.rows.length - screenRows })}
+                    </p>
+                  ) : null}
+                </div>
+              )}
             </div>
 
             <div className="period-half">
@@ -151,9 +179,27 @@ export default function Reports() {
                 <b className={`mono ${period.dueMissed > 0 ? 'is-bad' : ''}`}>{period.dueMissed}</b>
               </p>
               {period.carriedOver > 0 ? (
-                <p className="period-line">
-                  {t('period.carried')}: <b className="mono">{period.carriedOver}</b>
-                </p>
+                <>
+                  <p className="period-line">
+                    {t('period.carried')}: <b className="mono">{period.carriedOver}</b>
+                  </p>
+                  <div className="period-people">
+                    {period.carried.slice(0, screenRows).map((device) => (
+                      <Link className="period-person is-link" key={`carried-${device.equipmentId}`} to={`/equipment/${device.equipmentId}`}>
+                        <span>
+                          <span className="mono">{device.label}</span>
+                          <span className="period-person-sub">{pick(device.departmentNameAr, device.departmentNameEn)}</span>
+                        </span>
+                        <span className="mono">{formatDate(device.dueAtUtc, lang)}</span>
+                      </Link>
+                    ))}
+                    {period.carriedOver > period.carried.length ? (
+                      <p className="period-line muted">
+                        {t('period.moreInWorkbook', { n: period.carriedOver - period.carried.length })}
+                      </p>
+                    ) : null}
+                  </div>
+                </>
               ) : null}
 
               <h4 className="period-sub">{t('period.missedList')}</h4>
@@ -172,6 +218,11 @@ export default function Reports() {
                       <span className="mono">{formatDate(device.dueAtUtc, lang)}</span>
                     </Link>
                   ))}
+                  {period.dueMissed > period.missed.length ? (
+                    <p className="period-line muted">
+                      {t('period.moreInWorkbook', { n: period.dueMissed - period.missed.length })}
+                    </p>
+                  ) : null}
                 </div>
               )}
             </div>

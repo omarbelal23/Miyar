@@ -19,6 +19,9 @@ namespace Miyar.Infrastructure.Reports;
 public class PeriodExportService : IPeriodExport
 {
     private const string Font = "Amiri";
+
+    /// <summary>How many devices the printed sheet names before it says "and the rest is in the workbook".</summary>
+    private const int PrintedDoneRows = 40;
     private static readonly object FontLock = new();
     private static bool _fontsLoaded;
 
@@ -31,6 +34,22 @@ public class PeriodExportService : IPeriodExport
 
     public byte[] Excel(PeriodReportDto period, string labName) => BuildExcel(period, labName);
 
+    public int PdfPageCount(PeriodReportDto period, string labName)
+    {
+        var bytes = BuildPdf(period, labName);
+        var text = System.Text.Encoding.Latin1.GetString(bytes);
+        var pages = System.Text.RegularExpressions.Regex.Matches(text, @"/Type\s*/Page[^s]").Count;
+
+        if (pages > 0)
+        {
+            return pages;
+        }
+
+        var declared = System.Text.RegularExpressions.Regex.Match(text, @"/Count\s+(\d+)");
+
+        return declared.Success && int.TryParse(declared.Groups[1].Value, out var count) ? count : 1;
+    }
+
     private static byte[] BuildPdf(PeriodReportDto period, string labName)
     {
         EnsureFonts();
@@ -42,7 +61,7 @@ public class PeriodExportService : IPeriodExport
                 page.Size(PageSizes.A4);
                 page.Margin(14, Unit.Millimetre);
                 page.PageColor(Colors.White);
-                page.DefaultTextStyle(style => style.FontFamily(Font).FontSize(9));
+                page.DefaultTextStyle(style => style.FontFamily(Font).FontSize(10));
 
                 page.Header().Element(container => Header(container, period, labName));
                 page.Content().Element(container => Body(container, period));
@@ -70,11 +89,11 @@ public class PeriodExportService : IPeriodExport
                     .FontSize(8).FontColor("#6b7b75");
             });
 
-            column.Item().PaddingTop(2).Text("تقرير فترة").FontSize(18).Bold().FontColor("#0c1a17");
+            column.Item().PaddingTop(2).Text("تقرير فترة").FontSize(21).Bold().FontColor("#0c1a17");
 
             column.Item()
                 .Text($"{PrintedDate.Day(period.From)} — {PrintedDate.Day(period.To)}")
-                .FontSize(11).FontColor("#0e7c66").Bold();
+                .FontSize(12.5f).FontColor("#0e7c66").Bold();
 
             column.Item().PaddingTop(4).LineHorizontal(1).LineColor("#cfd7d2");
         });
@@ -84,7 +103,7 @@ public class PeriodExportService : IPeriodExport
     {
         container.Column(column =>
         {
-            column.Spacing(8);
+            column.Spacing(13);
 
             column.Item().Row(row =>
             {
@@ -109,48 +128,86 @@ public class PeriodExportService : IPeriodExport
 
             if (period.Inspectors.Count > 0)
             {
-                column.Item().Text("من عملها").FontSize(11).Bold();
+                column.Item().PaddingTop(6).Text("من عملها").FontSize(12.5f).Bold();
                 foreach (var person in period.Inspectors)
                 {
                     column.Item().Row(row =>
                     {
-                        row.RelativeItem().Text(person.Name).FontSize(9);
-                        row.ConstantItem(90).AlignRight().Text(person.Done.ToString()).FontSize(9);
+                        row.RelativeItem().Text(person.Name).FontSize(10);
+                        row.ConstantItem(90).AlignRight().Text(person.Done.ToString()).FontSize(10);
                     });
+                }
+            }
+
+            if (period.Rows.Count > 0)
+            {
+                column.Item().PaddingTop(8).Text("الأجهزة التي سُجّلت").FontSize(12.5f).Bold();
+                foreach (var device in period.Rows.Take(PrintedDoneRows))
+                {
+                    column.Item().Row(row =>
+                    {
+                        row.ConstantItem(90).Text(device.Label).FontSize(10);
+                        row.RelativeItem().Text(device.DepartmentNameAr).FontSize(10).FontColor("#3c4c47");
+                        row.ConstantItem(46).AlignRight()
+                            .Text(device.Passed ? "ناجح" : "راسب")
+                            .FontSize(10)
+                            .FontColor(device.Passed ? "#0e7c66" : "#9a2723");
+                    });
+                }
+
+                if (period.Rows.Count > PrintedDoneRows)
+                {
+                    column.Item().PaddingTop(2)
+                        .Text($"و{period.Rows.Count - PrintedDoneRows} غيرها، القائمة كاملة في ملف Excel للفترة.")
+                        .FontSize(10).FontColor("#3c4c47");
                 }
             }
 
             if (period.Missed.Count > 0)
             {
-                column.Item().PaddingTop(4).Text("استحق ولم يُسجّل").FontSize(11).Bold().FontColor("#9a2723");
+                column.Item().PaddingTop(8).Text("استحق ولم يُسجّل").FontSize(12.5f).Bold().FontColor("#9a2723");
                 foreach (var device in period.Missed)
                 {
                     column.Item().Row(row =>
                     {
-                        row.ConstantItem(80).Text(device.Label).FontSize(8.5f);
-                        row.RelativeItem().Text(device.DepartmentNameAr).FontSize(8.5f).FontColor("#3c4c47");
-                        row.ConstantItem(90).AlignRight().Text(PrintedDate.Day(device.DueAtUtc)).FontSize(8.5f);
+                        row.ConstantItem(80).Text(device.Label).FontSize(10);
+                        row.RelativeItem().Text(device.DepartmentNameAr).FontSize(10).FontColor("#3c4c47");
+                        row.ConstantItem(90).AlignRight().Text(PrintedDate.Day(device.DueAtUtc)).FontSize(10);
                     });
+                }
+
+                if (period.DueMissed > period.Missed.Count)
+                {
+                    column.Item().PaddingTop(2)
+                        .Text($"و{period.DueMissed - period.Missed.Count} غيرها، القائمة كاملة في ملف Excel للفترة.")
+                        .FontSize(10).FontColor("#3c4c47");
                 }
             }
 
             if (period.Carried.Count > 0)
             {
-                column.Item().PaddingTop(4).Text("متأخر من قبل الفترة").FontSize(11).Bold().FontColor("#8a5a00");
+                column.Item().PaddingTop(8).Text("متأخر من قبل الفترة").FontSize(12.5f).Bold().FontColor("#8a5a00");
                 foreach (var device in period.Carried)
                 {
                     column.Item().Row(row =>
                     {
-                        row.ConstantItem(80).Text(device.Label).FontSize(8.5f);
-                        row.RelativeItem().Text(device.DepartmentNameAr).FontSize(8.5f).FontColor("#3c4c47");
-                        row.ConstantItem(90).AlignRight().Text(PrintedDate.Day(device.DueAtUtc)).FontSize(8.5f);
+                        row.ConstantItem(80).Text(device.Label).FontSize(10);
+                        row.RelativeItem().Text(device.DepartmentNameAr).FontSize(10).FontColor("#3c4c47");
+                        row.ConstantItem(90).AlignRight().Text(PrintedDate.Day(device.DueAtUtc)).FontSize(10);
                     });
+                }
+
+                if (period.CarriedOver > period.Carried.Count)
+                {
+                    column.Item().PaddingTop(2)
+                        .Text($"و{period.CarriedOver - period.Carried.Count} غيرها، القائمة كاملة في ملف Excel للفترة.")
+                        .FontSize(10).FontColor("#3c4c47");
                 }
             }
 
             column.Item().PaddingTop(8).Text(
                     "الاستحقاق: تاريخ استحقاق الجهاز داخل الفترة، ويُسترجع للفترات الماضية بالرجوع من تاريخه الحالي بمدة معايرته. بلا تسجيل: استحق داخل الفترة ولا معايرة له مسجّلة داخلها.")
-                .FontSize(9).LineHeight(1.6f).FontColor("#3c4c47");
+                .FontSize(9.5f).LineHeight(1.7f).FontColor("#3c4c47");
         });
     }
 
@@ -161,13 +218,13 @@ public class PeriodExportService : IPeriodExport
             .Padding(10)
             .Column(column =>
             {
-                column.Item().Text(title).FontSize(11).Bold();
+                column.Item().Text(title).FontSize(12.5f).Bold();
                 foreach (var (label, value) in rows)
                 {
-                    column.Item().PaddingTop(4).Row(row =>
+                    column.Item().PaddingTop(6).Row(row =>
                     {
-                        row.RelativeItem().Text(label).FontSize(9).FontColor("#3c4c47");
-                        row.ConstantItem(50).AlignRight().Text(value).FontSize(13).Bold();
+                        row.RelativeItem().Text(label).FontSize(10.5f).FontColor("#3c4c47");
+                        row.ConstantItem(60).AlignRight().Text(value).FontSize(16).Bold();
                     });
                 }
             });

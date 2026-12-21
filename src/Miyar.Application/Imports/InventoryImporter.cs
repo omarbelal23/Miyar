@@ -1,27 +1,26 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
+using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using Miyar.Application.Abstractions;
 using Miyar.Domain.Entities;
 
 namespace Miyar.Application.Imports;
 
-public sealed record ImportResult(
-    int RowsRead,
-    int Created,
-    int Updated,
-    int Skipped,
-    int Departments,
-    IReadOnlyList<string> Warnings);
-
 /// <summary>
-/// Imports the government equipment register (ن/202/52) as it actually is.
+/// Brings the lab's own files in: the equipment register (حصر) and the calibration follow-up
+/// (خطة / متابعة), as Excel workbooks, plus the register's CSV export for older copies.
 ///
 /// The register is not a clean table: model and serial are empty for almost every device, the
-/// registry number on the second line identifies a person rather than a device, and the same device
-/// code appears on two different devices. This reads the export of that register and keeps every
+/// registry number next to a person's name identifies that person rather than the device, and the
+/// same device code appears on two different devices. This reads the file as it is and keeps every
 /// one of those facts rather than smoothing them away: nothing is invented to fill a gap, a repeated
 /// code is imported twice and flagged, and a device is keyed by its own code.
+///
+/// The follow-up is not a register: it names the same devices with their months. It updates what it
+/// holds and never creates a device, and it never records a calibration: a done calibration needs a
+/// result and a certificate, and that stays the lab's own act.
 /// </summary>
 public class InventoryImporter
 {
@@ -32,9 +31,557 @@ public class InventoryImporter
         _db = db;
     }
 
-    public async Task<ImportResult> ImportAsync(Stream csv, CancellationToken cancellationToken = default)
+    public async Task<ImportResult> ImportAsync(Stream stream, string? fileName = null, CancellationToken cancellationToken = default)
     {
-        using var reader = new StreamReader(csv, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, cancellationToken);
+        buffer.Position = 0;
+
+        var looksLikeWorkbook = fileName?.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) == true
+            || fileName?.EndsWith(".xlsm", StringComparison.OrdinalIgnoreCase) == true
+            || IsZip(buffer);
+
+        buffer.Position = 0;
+
+        return looksLikeWorkbook
+            ? await ImportWorkbookAsync(buffer, cancellationToken)
+            : await ImportCsvAsync(buffer, cancellationToken);
+    }
+
+    private static bool IsZip(Stream stream)
+    {
+        var head = new byte[4];
+        var read = stream.Read(head, 0, 4);
+        stream.Position = 0;
+        return read == 4 && head[0] == 0x50 && head[1] == 0x4B;
+    }
+
+    // ------------------------------------------------------------------ workbook
+
+    private async Task<ImportResult> ImportWorkbookAsync(Stream stream, CancellationToken cancellationToken)
+    {
+        XLWorkbook workbook;
+
+        try
+        {
+            workbook = new XLWorkbook(stream);
+        }
+        catch (Exception)
+        {
+            throw new ImportFormatException(
+                "الملف ليس ملف Excel يمكن قراءته. احفظه بصيغة xlsx من Excel ثم ارفعه مرة أخرى.");
+        }
+
+        using (workbook)
+        {
+            var sheet = PickSheet(workbook);
+            var header = FindHeader(sheet)
+                ?? throw new ImportFormatException(
+                    "لم أجد صف العناوين في الملف. المتوقع صف فيه Code و P.N و S.N مثل نماذج ن/202/52.");
+
+            var profile = ProfileFor(sheet, header);
+            var rows = ReadRows(sheet, profile, out var skips, out var warnings, out var executedMarks);
+            var year = ReadYear(sheet, profile);
+
+            return profile.Kind == ImportKinds.FollowUp
+                ? await ApplyFollowUpAsync(rows, skips, warnings, executedMarks, year, sheet.Name, cancellationToken)
+                : await ApplyRegisterAsync(rows, skips, warnings, year, sheet.Name, ImportKinds.Register, cancellationToken);
+        }
+    }
+
+    private static IXLWorksheet PickSheet(XLWorkbook workbook)
+    {
+        // The lab's files carry a single sheet. When there are several, take the one that looks like
+        // a register rather than the first one, which is often a cover.
+        foreach (var sheet in workbook.Worksheets)
+        {
+            if (FindHeader(sheet) is not null)
+            {
+                return sheet;
+            }
+        }
+
+        return workbook.Worksheets.First();
+    }
+
+    /// <summary>The header row is the row that names the columns: Code, P.N, S.N.</summary>
+    private static int? FindHeader(IXLWorksheet sheet)
+    {
+        var lastRow = Math.Min(sheet.LastRowUsed()?.RowNumber() ?? 0, 30);
+
+        for (var row = 1; row <= lastRow; row++)
+        {
+            var texts = Cells(sheet, row, 1, 30);
+
+            if (texts.Any(t => Is(texts, t, "code") || Is(texts, t, "كود"))
+                && texts.Any(t => Is(texts, t, "p.n") || Is(texts, t, "الموديل"))
+                && texts.Any(t => Is(texts, t, "s.n") || Is(texts, t, "المسلسل")))
+            {
+                return row;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool Is(IReadOnlyList<string> cells, string value, string expected) =>
+        string.Equals(value.Trim(), expected, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Both of the lab's sheets come from the same government template, so the columns are known;
+    /// the register has no month grid, the follow-up does, and that is what tells them apart.
+    /// </summary>
+    private static SheetProfile ProfileFor(IXLWorksheet sheet, int headerRow)
+    {
+        var header = Cells(sheet, headerRow, 1, 30);
+        var next = Cells(sheet, headerRow + 1, 1, 30);
+
+        var codeColumn = header
+            .Select((text, index) => (text, index))
+            .First(x => string.Equals(x.text.Trim(), "Code", StringComparison.OrdinalIgnoreCase) || string.Equals(x.text.Trim(), "كود", StringComparison.Ordinal))
+            .index + 1;
+
+        var months = header
+            .Select((text, index) => (text, index))
+            .Where(x => int.TryParse(x.text.Trim(), out var month) && month is >= 1 and <= 12)
+            .Select(x => x.index + 1)
+            .ToArray();
+
+        var hasPlanMarker = header.Any(t => t.Trim() is "Date" or "CalCal.Due date" || t.Trim().StartsWith("Date", StringComparison.OrdinalIgnoreCase));
+        var planWord = header.Any(t => t.Trim().StartsWith("Plan", StringComparison.OrdinalIgnoreCase))
+            || next.Any(t => t.Trim().StartsWith("Interval", StringComparison.OrdinalIgnoreCase));
+
+        // A month grid of 12 columns is the follow-up, whether or not the plan row survived.
+        if (months.Length >= 12 && codeColumn >= 4)
+        {
+            return new SheetProfile
+            {
+                Kind = ImportKinds.FollowUp,
+                No = 1,
+                Description = 3,
+                Code = codeColumn,
+                Model = codeColumn + 1,
+                Serial = codeColumn + 2,
+                Range = codeColumn + 3,
+                Responsible = codeColumn + 4,
+                Interval = codeColumn + 5,
+                Date = codeColumn + 6,
+                Acceptance = 24,
+                Resolution = 25,
+                Months = months
+            };
+        }
+
+        _ = hasPlanMarker;
+        _ = planWord;
+
+        return new SheetProfile
+        {
+            Kind = ImportKinds.Register,
+            No = 1,
+            Description = 2,
+            Code = codeColumn,
+            Model = codeColumn + 1,
+            Serial = codeColumn + 2,
+            Range = codeColumn + 3,
+            Responsible = codeColumn + 4,
+            Interval = codeColumn + 5,
+            Date = codeColumn + 6,
+            Centre = codeColumn + 7,
+            Week = codeColumn + 8,
+            Acceptance = codeColumn + 9,
+            Resolution = codeColumn + 11,
+            Months = Array.Empty<int>()
+        };
+    }
+
+    private sealed class SheetProfile
+    {
+        public string Kind { get; init; } = ImportKinds.Register;
+        public int No { get; init; }
+        public int Description { get; init; }
+        public int Code { get; init; }
+        public int Model { get; init; }
+        public int Serial { get; init; }
+        public int Range { get; init; }
+        public int Responsible { get; init; }
+        public int Interval { get; init; }
+        public int Date { get; init; }
+        public int Centre { get; init; }
+        public int Week { get; init; }
+        public int Acceptance { get; init; }
+        public int Resolution { get; init; }
+        public int[] Months { get; init; } = Array.Empty<int>();
+    }
+
+    private static List<RegisterRow> ReadRows(
+        IXLWorksheet sheet,
+        SheetProfile profile,
+        out List<ImportSkip> skips,
+        out List<string> warnings,
+        out int executedMarks)
+    {
+        skips = new List<ImportSkip>();
+        warnings = new List<string>();
+        var rows = new List<RegisterRow>();
+        var lastRow = sheet.LastRowUsed()?.RowNumber() ?? 0;
+        var seen = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var marks = 0;
+        var page = 0;
+        RegisterRow? pending = null;
+
+        for (var row = 1; row <= lastRow; row++)
+        {
+            var number = Text(sheet, row, profile.No);
+            var description = Text(sheet, row, profile.Description);
+            var code = Clean(Text(sheet, row, profile.Code));
+
+            // Page footers name the page; the register repeats them for tracing back.
+            var pageMatch = Regex.Match(description + " " + Text(sheet, row, 1), @"Page\s*\(\s*(\d+)", RegexOptions.IgnoreCase);
+            if (pageMatch.Success && int.TryParse(pageMatch.Groups[1].Value, out var pageNumber))
+            {
+                page = pageNumber;
+            }
+
+            var hasNumber = double.TryParse(number, NumberStyles.Any, CultureInfo.InvariantCulture, out _);
+
+            if (hasNumber && LooksLikeCode(code))
+            {
+                var item = new RegisterRow
+                {
+                    SourceRow = row,
+                    Page = page,
+                    Code = code,
+                    Department = CleanDepartment(description),
+                    Model = Dash(Text(sheet, row, profile.Model)),
+                    Serial = Dash(Text(sheet, row, profile.Serial)),
+                    RangeRaw = Clean(Text(sheet, row, profile.Range)),
+                    Responsible = Clean(Text(sheet, row, profile.Responsible)),
+                    IntervalMonths = ParseInt(Text(sheet, row, profile.Interval)),
+                    DueDate = ParseDate(sheet, row, profile.Date),
+                    Centre = Clean(Text(sheet, row, profile.Centre)),
+                    Week = ParseInt(Text(sheet, row, profile.Week)),
+                    Acceptance = Clean(Text(sheet, row, profile.Acceptance)),
+                    Resolution = Clean(Text(sheet, row, profile.Resolution))
+                };
+
+                if (seen.TryGetValue(code, out var firstRow))
+                {
+                    warnings.Add($"الكود {code} مكرر في الملف: السطر {firstRow} والسطر {row}. كل صف يُستورد كجهاز مستقل ويُعلَّم بأن كوده مكرر.");
+                }
+                else
+                {
+                    seen[code] = row;
+                }
+
+                if (string.IsNullOrWhiteSpace(item.Department))
+                {
+                    skips.Add(new ImportSkip(row, code, "noDepartment", null));
+                    pending = null;
+                    continue;
+                }
+
+                rows.Add(item);
+                pending = item;
+                continue;
+            }
+
+            // The row under a device carries what the template prints on a second line: its type,
+            // its unit, and the registry number of the person responsible for it.
+            if (pending is not null && !hasNumber && !string.IsNullOrWhiteSpace(description))
+            {
+                if (!IsHeading(description))
+                {
+                    pending.DeviceType = CleanType(description);
+                    pending.Unit = Clean(Text(sheet, row, profile.Range));
+                    pending.ResponsibleRegister = ExtractRegister(Text(sheet, row, profile.Responsible));
+                }
+
+                if (profile.Months.Length > 0)
+                {
+                    foreach (var column in profile.Months)
+                    {
+                        var cell = Text(sheet, row, column).Trim();
+
+                        if (cell.Length > 0 && cell is not "/" and not "-")
+                        {
+                            marks++;
+                            pending.PlanMonth ??= Array.IndexOf(profile.Months, column) + 1;
+                        }
+                    }
+                }
+
+                continue;
+            }
+
+            if (hasNumber && string.IsNullOrWhiteSpace(code))
+            {
+                skips.Add(new ImportSkip(row, null, "noCode", Clean(description)));
+            }
+        }
+
+        executedMarks = marks;
+        return rows;
+    }
+
+    private static int ReadYear(IXLWorksheet sheet, SheetProfile profile)
+    {
+        var top = Math.Min(sheet.LastRowUsed()?.RowNumber() ?? 0, 10);
+
+        for (var row = 1; row <= top; row++)
+        {
+            for (var column = 1; column <= 30; column++)
+            {
+                var text = Text(sheet, row, column);
+                var match = Regex.Match(text, @"\b(20\d{2})\b");
+
+                if (match.Success && int.TryParse(match.Groups[1].Value, out var year))
+                {
+                    return year;
+                }
+            }
+        }
+
+        // A register states its year in the due dates; the follow-up in its title.
+        var lastRow = sheet.LastRowUsed()?.RowNumber() ?? 0;
+
+        for (var row = 1; row <= lastRow; row++)
+        {
+            var date = ParseDate(sheet, row, profile.Date);
+
+            if (date is not null)
+            {
+                return date.Value.Year;
+            }
+        }
+
+        return DateTime.UtcNow.Year;
+    }
+
+    // ------------------------------------------------------------------ writing
+
+    private async Task<ImportResult> ApplyRegisterAsync(
+        List<RegisterRow> rows,
+        List<ImportSkip> skips,
+        List<string> warnings,
+        int year,
+        string? sheet,
+        string kind,
+        CancellationToken cancellationToken)
+    {
+        var departments = await _db.Departments.ToListAsync(cancellationToken);
+        var existing = await _db.Equipment.ToListAsync(cancellationToken);
+
+        var byCode = existing
+            .Where(e => !string.IsNullOrWhiteSpace(e.DeviceCode))
+            .GroupBy(e => e.DeviceCode!, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+
+        var usedLabels = new HashSet<string>(existing.Select(e => e.Label), StringComparer.OrdinalIgnoreCase);
+
+        int created = 0, updated = 0;
+
+        foreach (var item in rows)
+        {
+            var department = FindDepartment(departments, item.Department!);
+
+            if (department is null)
+            {
+                department = new Department
+                {
+                    Code = BuildDepartmentCode(item.Department!, departments),
+                    NameAr = item.Department!.Trim(),
+                    NameEn = item.Department!.Trim(),
+                    IsActive = true
+                };
+                _db.Departments.Add(department);
+                departments.Add(department);
+            }
+
+            var device = MatchDevice(byCode, item, warnings);
+
+            if (device is null)
+            {
+                device = new Equipment
+                {
+                    QrToken = Guid.NewGuid().ToString("N"),
+                    Label = UniqueLabel(item.Code, usedLabels),
+                    CalibrationIntervalDays = 365
+                };
+                _db.Equipment.Add(device);
+                created++;
+
+                if (!byCode.TryGetValue(item.Code, out var list))
+                {
+                    byCode[item.Code] = list = new List<Equipment>();
+                }
+
+                list.Add(device);
+            }
+            else
+            {
+                updated++;
+            }
+
+            device.DeviceCode = item.Code;
+            device.Department = department;
+
+            if (department.Id != 0)
+            {
+                device.DepartmentId = department.Id;
+            }
+
+            device.DeviceType = item.DeviceType ?? device.DeviceType;
+            device.PartNumber = item.Model ?? device.PartNumber;
+            device.SerialNumber = item.Serial ?? device.SerialNumber;
+            device.RangeFrom = ParseRange(item.RangeRaw).from ?? device.RangeFrom;
+            device.RangeTo = ParseRange(item.RangeRaw).to ?? device.RangeTo;
+            device.Unit = NormaliseUnit(item.Unit) ?? device.Unit;
+            device.Range = BuildRangeText(device.RangeFrom, device.RangeTo, device.Unit, item.RangeRaw);
+            device.AcceptanceCriteria = item.Acceptance ?? device.AcceptanceCriteria;
+            device.Accuracy = device.AcceptanceCriteria ?? string.Empty;
+            device.Resolution = item.Resolution ?? device.Resolution;
+            device.ResponsibleName = item.Responsible ?? device.ResponsibleName;
+            device.ResponsibleRegisterNumber = item.ResponsibleRegister ?? device.ResponsibleRegisterNumber;
+            device.IntervalMonths = item.IntervalMonths ?? device.IntervalMonths;
+            device.DueMonth = item.DueDate?.Month ?? device.DueMonth;
+            device.DueYear = item.DueDate?.Year ?? device.DueYear;
+            device.PlanYear = year;
+            device.PlanWeek = item.Week ?? device.PlanWeek;
+            device.CentreCode = item.Centre ?? device.CentreCode;
+            device.SourcePage = item.Page > 0 ? item.Page : device.SourcePage;
+            device.SourceRow = item.SourceRow;
+            device.HasDuplicateCode = byCode.TryGetValue(item.Code, out var same) && same.Count > 1;
+
+            // The register states a due month, not a day. The device is due by the end of that
+            // month, so the state changes on the first of the following month, not on the first.
+            if (device.DueYear is > 0 && device.DueMonth is >= 1 and <= 12)
+            {
+                device.NextDueAtUtc = new DateTime(device.DueYear.Value, device.DueMonth.Value, 1, 0, 0, 0, DateTimeKind.Utc)
+                    .AddMonths(1).AddDays(-1);
+            }
+
+            if (device.IntervalMonths is > 0)
+            {
+                device.CalibrationIntervalDays = device.IntervalMonths.Value * 30;
+            }
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return new ImportResult(
+            kind,
+            sheet,
+            rows.Count + skips.Count,
+            created,
+            updated,
+            skips.Count,
+            departments.Count,
+            0,
+            0,
+            year,
+            skips.Take(100).ToList(),
+            warnings.Take(20).ToList());
+    }
+
+    /// <summary>
+    /// The follow-up names the same devices and their months. It never creates a device: a code the
+    /// register does not have is reported with its line, because inventing a device from a plan would
+    /// put something on the register that nobody counted.
+    /// </summary>
+    private async Task<ImportResult> ApplyFollowUpAsync(
+        List<RegisterRow> rows,
+        List<ImportSkip> skips,
+        List<string> warnings,
+        int executedMarks,
+        int year,
+        string? sheet,
+        CancellationToken cancellationToken)
+    {
+        var existing = await _db.Equipment.ToListAsync(cancellationToken);
+        var byCode = existing
+            .Where(e => !string.IsNullOrWhiteSpace(e.DeviceCode))
+            .GroupBy(e => e.DeviceCode!, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+
+        var departments = await _db.Departments.ToListAsync(cancellationToken);
+        int matched = 0, updated = 0;
+
+        foreach (var item in rows)
+        {
+            if (!byCode.TryGetValue(item.Code, out var devices) || devices.Count == 0)
+            {
+                skips.Add(new ImportSkip(item.SourceRow, item.Code, "codeNotInRegister", null));
+                continue;
+            }
+
+            matched++;
+
+            foreach (var device in devices)
+            {
+                var before = (device.DeviceType, device.Unit, device.ResponsibleName, device.IntervalMonths, device.PlanWeek, device.PlanYear);
+
+                device.DeviceType ??= item.DeviceType;
+                device.Unit = NormaliseUnit(item.Unit) ?? device.Unit;
+                device.ResponsibleName ??= item.Responsible;
+                device.ResponsibleRegisterNumber ??= item.ResponsibleRegister;
+                device.IntervalMonths ??= item.IntervalMonths;
+                device.AcceptanceCriteria ??= item.Acceptance;
+                device.Resolution ??= item.Resolution;
+                device.PlanYear = year;
+                device.PlanWeek = item.PlanMonth ?? device.PlanWeek;
+
+                if (item.Department is not null)
+                {
+                    var department = FindDepartment(departments, item.Department);
+
+                    if (department is not null && device.DepartmentId == 0)
+                    {
+                        device.Department = department;
+                    }
+                }
+
+                if (device.RangeFrom is null && device.RangeTo is null && item.RangeRaw is not null)
+                {
+                    device.RangeFrom = ParseRange(item.RangeRaw).from;
+                    device.RangeTo = ParseRange(item.RangeRaw).to;
+                    device.Range = BuildRangeText(device.RangeFrom, device.RangeTo, device.Unit, item.RangeRaw);
+                }
+
+                var after = (device.DeviceType, device.Unit, device.ResponsibleName, device.IntervalMonths, device.PlanWeek, device.PlanYear);
+
+                if (!before.Equals(after))
+                {
+                    updated++;
+                }
+            }
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        if (executedMarks > 0)
+        {
+            warnings.Add($"الملف يحمل {executedMarks} علامة تنفيذ في شبكة الشهور. لم أسجّل معايرة منها: المعايرة تحتاج نتيجة ورقم شهادة، وذلك عملك أنت لا عمل الاستيراد. سُجّل الشهر المخطَّط على الجهاز فقط.");
+        }
+
+        return new ImportResult(
+            ImportKinds.FollowUp,
+            sheet,
+            rows.Count + skips.Count,
+            0,
+            updated,
+            skips.Count,
+            departments.Count,
+            matched,
+            executedMarks,
+            year,
+            skips.Take(100).ToList(),
+            warnings.Take(20).ToList());
+    }
+
+    private async Task<ImportResult> ImportCsvAsync(Stream stream, CancellationToken cancellationToken)
+    {
+        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
 
         var header = await reader.ReadLineAsync(cancellationToken) ?? string.Empty;
         var columns = SplitCsv(header);
@@ -48,121 +595,63 @@ public class InventoryImporter
                 ? cells[position].Trim()
                 : null;
 
-        var warnings = new List<string>();
-        var departments = await _db.Departments.ToListAsync(cancellationToken);
-        var existing = await _db.Equipment.ToListAsync(cancellationToken);
-
-        var byCode = existing
-            .Where(e => !string.IsNullOrWhiteSpace(e.DeviceCode))
-            .GroupBy(e => e.DeviceCode!, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
-
-        var usedLabels = new HashSet<string>(existing.Select(e => e.Label), StringComparer.OrdinalIgnoreCase);
-
-        int rowsRead = 0, created = 0, updated = 0, skipped = 0;
+        var rows = new List<RegisterRow>();
+        var skips = new List<ImportSkip>();
+        var lineNumber = 1;
 
         string? line;
         while ((line = await reader.ReadLineAsync(cancellationToken)) is not null)
         {
+            lineNumber++;
+
             if (string.IsNullOrWhiteSpace(line))
             {
                 continue;
             }
 
-            rowsRead++;
             var cells = SplitCsv(line);
-
             var code = Field(cells, "code");
             var departmentName = Field(cells, "dept");
 
-            if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(departmentName))
+            if (string.IsNullOrWhiteSpace(code))
             {
-                skipped++;
+                skips.Add(new ImportSkip(lineNumber, null, "noCode", departmentName));
                 continue;
             }
 
-            var department = departments.FirstOrDefault(d =>
-                string.Equals(d.NameAr, departmentName, StringComparison.Ordinal));
-
-            if (department is null)
+            if (string.IsNullOrWhiteSpace(departmentName))
             {
-                department = new Department
-                {
-                    Code = BuildDepartmentCode(departmentName, departments),
-                    NameAr = departmentName,
-                    NameEn = departmentName,
-                    IsActive = true
-                };
-                _db.Departments.Add(department);
-                departments.Add(department);
+                skips.Add(new ImportSkip(lineNumber, code, "noDepartment", null));
+                continue;
             }
 
-            var device = MatchDevice(byCode, code, Field(cells, "no"), warnings);
+            var dueMonth = ParseInt(Field(cells, "due_month"));
+            var dueYear = ParseInt(Field(cells, "due_year"));
 
-            if (device is null)
+            rows.Add(new RegisterRow
             {
-                device = new Equipment
-                {
-                    QrToken = Guid.NewGuid().ToString("N"),
-                    Label = UniqueLabel(code, usedLabels),
-                    CalibrationIntervalDays = 365
-                };
-                _db.Equipment.Add(device);
-                created++;
-            }
-            else
-            {
-                updated++;
-            }
-
-            device.DeviceCode = code;
-            device.DepartmentId = department.Id == 0 ? device.DepartmentId : department.Id;
-            device.Department = department;
-            device.RangeFrom = ParseDecimal(Field(cells, "range_from"));
-            device.RangeTo = ParseDecimal(Field(cells, "range_to"));
-            device.Unit = NormaliseUnit(Field(cells, "unit"));
-            device.Range = BuildRangeText(device.RangeFrom, device.RangeTo, device.Unit, Field(cells, "range_raw"));
-            device.AcceptanceCriteria = Field(cells, "acceptance");
-            device.Accuracy = device.AcceptanceCriteria ?? string.Empty;
-            device.Resolution = Field(cells, "resolution_1") ?? Field(cells, "resolution_2");
-            device.ResponsibleName = Field(cells, "responsible");
-            device.ResponsibleRegisterNumber = Field(cells, "resp_register");
-            device.IntervalMonths = ParseInt(Field(cells, "interval_months"));
-            device.DueMonth = ParseInt(Field(cells, "due_month"));
-            device.DueYear = ParseInt(Field(cells, "due_year"));
-            device.CentreCode = Field(cells, "center");
-            device.SourcePage = ParseInt(Field(cells, "page"));
-            device.SourceRow = ParseInt(Field(cells, "source_row"));
-            device.HasDuplicateCode = string.Equals(Field(cells, "duplicate_code_flag"), "DUP", StringComparison.OrdinalIgnoreCase);
-
-            // The register states a due month, not a day. The device is due by the end of that
-            // month, so the state changes on the first of the following month, not on the first.
-            if (device.DueYear is > 0 && device.DueMonth is >= 1 and <= 12)
-            {
-                var endOfMonth = new DateTime(device.DueYear.Value, device.DueMonth.Value, 1, 0, 0, 0, DateTimeKind.Utc)
-                    .AddMonths(1).AddDays(-1);
-                device.NextDueAtUtc = endOfMonth;
-            }
-
-            if (device.IntervalMonths is > 0)
-            {
-                device.CalibrationIntervalDays = device.IntervalMonths.Value * 30;
-            }
-
-            if (device.PartNumber is null)
-            {
-                device.PartNumber = Field(cells, "model");
-            }
+                SourceRow = ParseInt(Field(cells, "source_row")) ?? lineNumber,
+                Page = ParseInt(Field(cells, "page")) ?? 0,
+                Code = code,
+                Department = departmentName,
+                DeviceType = Field(cells, "device_type"),
+                Model = Field(cells, "model"),
+                Serial = Field(cells, "serial"),
+                RangeRaw = Field(cells, "range_raw"),
+                Unit = Field(cells, "unit"),
+                Responsible = Field(cells, "responsible"),
+                ResponsibleRegister = Field(cells, "resp_register"),
+                IntervalMonths = ParseInt(Field(cells, "interval_months")),
+                DueDate = dueYear is > 0 && dueMonth is >= 1 and <= 12
+                    ? new DateTime(dueYear.Value, dueMonth.Value, 1)
+                    : null,
+                Centre = Field(cells, "center"),
+                Acceptance = Field(cells, "acceptance"),
+                Resolution = Field(cells, "resolution_1") ?? Field(cells, "resolution_2")
+            });
         }
 
-        await _db.SaveChangesAsync(cancellationToken);
-
-        if (warnings.Count > 0)
-        {
-            warnings = warnings.Take(20).ToList();
-        }
-
-        return new ImportResult(rowsRead, created, updated, skipped, departments.Count, warnings);
+        return await ApplyRegisterAsync(rows, skips, new List<string>(), 0, null, ImportKinds.Csv, cancellationToken);
     }
 
     /// <summary>
@@ -171,30 +660,60 @@ public class InventoryImporter
     /// </summary>
     private static Equipment? MatchDevice(
         Dictionary<string, List<Equipment>> byCode,
-        string code,
-        string? rowNumber,
+        RegisterRow row,
         List<string> warnings)
     {
-        if (!byCode.TryGetValue(code, out var candidates) || candidates.Count == 0)
+        if (!byCode.TryGetValue(row.Code, out var candidates) || candidates.Count == 0)
         {
             return null;
         }
 
-        // An exact re-import updates the same row. A second row with the same code in the same run
-        // is a different device in the register, so it becomes its own row and is flagged.
-        var match = candidates.FirstOrDefault(c => !string.IsNullOrEmpty(rowNumber) && c.SourceRow == int.Parse(rowNumber));
+        // A re-import of the same file updates the same row: the sheet line is stable for that file.
+        var match = candidates.FirstOrDefault(c => c.SourceRow == row.SourceRow);
+
         if (match is not null)
         {
             return match;
         }
 
-        if (candidates.Count == 1)
+        if (candidates.Count == 1 && candidates[0].SourceRow is null)
         {
             return candidates[0];
         }
 
-        warnings.Add($"Device code {code} appears {candidates.Count} times in the register.");
         return null;
+    }
+
+    private static Department? FindDepartment(List<Department> departments, string name) =>
+        departments.FirstOrDefault(d =>
+            string.Equals(d.NameAr, name, StringComparison.Ordinal)
+            || string.Equals(Normalise(name), Normalise(d.NameAr), StringComparison.Ordinal));
+
+    /// <summary>Arabic spelling drifts between copies of the register (ه/ة, أ/ا), so names are compared without it.</summary>
+    private static string Normalise(string value)
+    {
+        var builder = new StringBuilder(value.Length);
+
+        foreach (var ch in value.Trim())
+        {
+            var mapped = ch switch
+            {
+                'أ' or 'إ' or 'آ' => 'ا',
+                'ة' => 'ه',
+                'ى' => 'ي',
+                'ـ' => '\0',
+                _ => ch
+            };
+
+            if (mapped == '\0' || char.IsWhiteSpace(mapped) && builder.Length > 0 && builder[^1] == ' ')
+            {
+                continue;
+            }
+
+            builder.Append(mapped);
+        }
+
+        return builder.ToString().Trim();
     }
 
     private static string UniqueLabel(string code, HashSet<string> used)
@@ -227,6 +746,145 @@ public class InventoryImporter
         }
 
         return code;
+    }
+
+    // ------------------------------------------------------------------ cells
+
+    private static string Text(IXLWorksheet sheet, int row, int column)
+    {
+        if (row < 1 || column < 1)
+        {
+            return string.Empty;
+        }
+
+        var cell = sheet.Cell(row, column);
+
+        if (cell.IsEmpty())
+        {
+            return string.Empty;
+        }
+
+        return cell.DataType switch
+        {
+            XLDataType.DateTime => cell.GetDateTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            XLDataType.Number => cell.GetDouble().ToString(CultureInfo.InvariantCulture),
+            XLDataType.Boolean => cell.GetBoolean().ToString(),
+            _ => cell.GetString()
+        };
+    }
+
+    private static List<string> Cells(IXLWorksheet sheet, int row, int from, int to)
+    {
+        var cells = new List<string>();
+
+        for (var column = from; column <= to; column++)
+        {
+            cells.Add(Text(sheet, row, column));
+        }
+
+        return cells;
+    }
+
+    private static DateTime? ParseDate(IXLWorksheet sheet, int row, int column)
+    {
+        var cell = sheet.Cell(row, column);
+
+        if (cell.DataType == XLDataType.DateTime)
+        {
+            return cell.GetDateTime();
+        }
+
+        var text = Text(sheet, row, column).Trim();
+
+        if (DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+        {
+            return parsed;
+        }
+
+        // Some copies print the due date as month/year only.
+        var match = Regex.Match(text, @"^(\d{1,2})\s*/\s*(20\d{2})$");
+
+        if (match.Success
+            && int.TryParse(match.Groups[1].Value, out var month)
+            && int.TryParse(match.Groups[2].Value, out var year)
+            && month is >= 1 and <= 12)
+        {
+            return new DateTime(year, month, 1);
+        }
+
+        return null;
+    }
+
+    private static bool LooksLikeCode(string code) =>
+        !string.IsNullOrWhiteSpace(code)
+        && !code.All(ch => ch == 'ـ' || ch == '-' || ch == '_')
+        && !string.Equals(code, "Code", StringComparison.OrdinalIgnoreCase)
+        && !string.Equals(code, "كود", StringComparison.Ordinal);
+
+    private static bool IsHeading(string text) =>
+        text.Contains("الإعداد", StringComparison.Ordinal)
+        || text.Contains("المر اجعه", StringComparison.Ordinal)
+        || text.Contains("الأعتماد", StringComparison.Ordinal)
+        || text.Contains("الأسم", StringComparison.Ordinal)
+        || text.Contains("التوقيع", StringComparison.Ordinal);
+
+    private static string Clean(string? value) => (value ?? string.Empty).Trim().TrimStart('\uFEFF').Trim();
+
+    private static string? Dash(string? value)
+    {
+        var cleaned = Clean(value);
+
+        return cleaned.Length == 0 || cleaned.All(ch => ch == 'ـ' || ch == '-' || ch == '_') ? null : cleaned;
+    }
+
+    /// <summary>"عداد ضغط مركز :" is the device's type; the colon is the template's, not the name's.</summary>
+    private static string? CleanType(string? value)
+    {
+        var cleaned = Clean(value).TrimEnd(':', '：').Trim();
+
+        return cleaned.Length == 0 || cleaned.All(ch => ch == 'ـ' || ch == '-' || ch == '_') ? null : cleaned;
+    }
+
+    private static string? CleanDepartment(string? value)
+    {
+        var cleaned = Clean(value).Replace("\r", " ").Replace("\n", " ").Trim();
+
+        while (cleaned.Contains("  ", StringComparison.Ordinal))
+        {
+            cleaned = cleaned.Replace("  ", " ", StringComparison.Ordinal);
+        }
+
+        return cleaned.Length == 0 ? null : cleaned;
+    }
+
+    /// <summary>"سجل  : 86530" holds the person's registry number, not the device's serial.</summary>
+    private static string? ExtractRegister(string? value)
+    {
+        var cleaned = Clean(value);
+        var match = Regex.Match(cleaned, @"سجل\s*:?\s*(\d+)");
+
+        return match.Success ? match.Groups[1].Value : null;
+    }
+
+    private static (decimal? from, decimal? to) ParseRange(string? raw)
+    {
+        var cleaned = Clean(raw).Replace('–', '-').Replace('—', '-');
+
+        if (cleaned.Length == 0)
+        {
+            return (null, null);
+        }
+
+        var parts = cleaned.Split(':', '-', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+        if (parts.Length >= 2
+            && decimal.TryParse(parts[0].Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out var from)
+            && decimal.TryParse(parts[1].Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out var to))
+        {
+            return (from, to);
+        }
+
+        return (null, null);
     }
 
     public static string? NormaliseUnit(string? unit)
@@ -267,13 +925,10 @@ public class InventoryImporter
     private static string Format(decimal? value) =>
         value?.ToString("0.####", CultureInfo.InvariantCulture) ?? "—";
 
-    private static decimal? ParseDecimal(string? value) =>
-        decimal.TryParse((value ?? string.Empty).Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed)
+    private static int? ParseInt(string? value) =>
+        int.TryParse((value ?? string.Empty).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)
             ? parsed
             : null;
-
-    private static int? ParseInt(string? value) =>
-        int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) ? parsed : null;
 
     /// <summary>A small RFC 4180 reader: the register's names contain commas and quotes.</summary>
     private static List<string> SplitCsv(string line)
