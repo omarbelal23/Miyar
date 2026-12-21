@@ -196,14 +196,11 @@ public class LabFormPdfService : ILabFormPdf
                 Row(table, Cell, device.Acceptance ?? "", 5.2f, center: true);
                 Row(table, Cell, device.Resolution ?? "", 5.2f);
 
-                // One row per device on this form. The workbook carried a second line per device
-                // for its unit and register number, but on a printed sheet it read as a stray row
-                // holding the word "month", so those facts now ride in the cells they belong to.
-                Row(table, Cell, "", 5.2f);
-                Row(table, Cell, "", 5.2f);
-                Row(table, Cell, "", 5.2f);
-                Row(table, Cell, "", 5.2f);
-                Row(table, Cell, "", 5.2f);
+                // One row per device on this form: thirteen cells, one under each of the thirteen
+                // headers. The workbook carried a second line per device for its unit and register
+                // number; on paper it read as a stray row holding the word "month", so those facts
+                // now ride in the cells they belong to. The count matters: a cell too few shifts
+                // every later row sideways, which is exactly what a printed sheet cannot survive.
             }
         });
     }
