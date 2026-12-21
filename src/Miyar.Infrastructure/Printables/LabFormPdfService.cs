@@ -17,7 +17,7 @@ namespace Miyar.Infrastructure.Printables;
 /// </summary>
 public class LabFormPdfService : ILabFormPdf
 {
-    private const int DevicesPerPage = 19;
+    private const int DevicesPerPage = LabFormTemplate.DevicesPerPage;
     private const string Font = "Amiri";
     private const string Rule = "#3a4a56";
     private const string Ink = "#101820";
@@ -100,22 +100,22 @@ public class LabFormPdfService : ILabFormPdf
         {
             column.Item().Row(row =>
             {
-                row.RelativeItem().Text("ACFQP-52-01     إجراء رقم").FontSize(6.5f);
-                row.RelativeItem().AlignCenter().Text(annualPlan ? "Appendix 3-1" : "Appendix 3-3").FontSize(6.5f);
+                row.RelativeItem().Text(LabFormTemplate.ProcedureLine).FontSize(6.5f);
+                row.RelativeItem().AlignCenter().Text(annualPlan ? LabFormTemplate.PlanAppendix : LabFormTemplate.RegisterAppendix).FontSize(6.5f);
             });
 
             column.Item().AlignCenter().PaddingTop(1).Text(annualPlan
-                    ? "خطة المعايرة والصيانه السنوية  نموذج رقم  ( ن /200/52 )"
-                    : "سجل حصر معدات  نموذج رقم  ( ن /202/52 )")
+                    ? LabFormTemplate.PlanTitle
+                    : LabFormTemplate.RegisterTitle)
                 .FontSize(11).Bold();
 
             if (annualPlan)
             {
-                column.Item().AlignCenter().Text($"CALIBRATION & MAINTAINANCE PLAN FOR YEAR (  {context.Year}  )")
+                column.Item().AlignCenter().Text($"{LabFormTemplate.PlanEnglishTitle} (  {context.Year}  )")
                     .FontSize(8).Bold();
                 column.Item().Row(row =>
                 {
-                    row.RelativeItem().Text("Calibration area :  all labs").FontSize(6.5f);
+                    row.RelativeItem().Text(LabFormTemplate.CalAreaLine).FontSize(6.5f);
                     row.RelativeItem().AlignRight().Text($"التاريخ : {PrintedDate.Day(context.IssueDate)}").FontSize(6.5f);
                 });
             }
@@ -136,7 +136,7 @@ public class LabFormPdfService : ILabFormPdf
     private static void RegisterTable(IContainer container, IReadOnlyList<PrintableDevice> devices)
     {
         // Widths follow the workbook's own column widths, so the printed page has the same shape.
-        var widths = new[] { 4.7f, 25.7f, 9.7f, 7.1f, 6.9f, 8.7f, 15.7f, 8.6f, 14.7f, 5.7f, 5.6f, 7.6f, 10.0f };
+        var widths = LabFormTemplate.RegisterWidths;
 
         container.Table(table =>
         {
@@ -150,22 +150,7 @@ public class LabFormPdfService : ILabFormPdf
 
             table.Header(header =>
             {
-                var lines = new (string One, string Two, string Three)[]
-                {
-                    ("NO", "", ""),
-                    ("Item Description", "", "أسم الجهاز"),
-                    ("Code", "كود", "الجهاز"),
-                    ("P.N", "", "الموديل"),
-                    ("S.N", "رقم", "المسلسل"),
-                    ("Range", "", "المدى"),
-                    ("User", "المسئول", "الإدارة"),
-                    ("Cal", "Interval", "مدة المعايرة"),
-                    ("Due date", "تاريخ انتهاء", "المعايرة"),
-                    ("المركز", "الإدارة", ""),
-                    ("الأسبوع", "الشهر", ""),
-                    ("Acceptance", "Criteria", "معايير القبول"),
-                    ("Remarks", "ملاحظات", "resolution")
-                };
+                var lines = LabFormTemplate.RegisterColumns;
 
                 foreach (var (one, two, three) in lines)
                 {
@@ -211,7 +196,7 @@ public class LabFormPdfService : ILabFormPdf
     {
         // One number column, not two: the workbook carried a serial column and a sequence column
         // that always hold the same number, and printing it twice reads as a mistake.
-        var widths = new List<float> { 5.2f, 29.4f, 9.7f, 4.7f, 6.9f, 8.7f, 15.7f, 7.7f, 4.7f };
+        var widths = new List<float>(LabFormTemplate.PlanWidths);
         widths.AddRange(Enumerable.Repeat(2.9f, 12));
 
         container.Table(table =>
@@ -226,7 +211,7 @@ public class LabFormPdfService : ILabFormPdf
 
             table.Header(header =>
             {
-                var fixedHeaders = new[] { "NO", "Item Description", "Code", "P.N", "S.N", "Range", "User", "Cal", "Date" };
+                var fixedHeaders = LabFormTemplate.PlanColumns;
                 foreach (var label in fixedHeaders)
                 {
                     header.Cell().Element(HeadCell).AlignCenter().Text(label).FontSize(5.2f).Bold();
@@ -321,19 +306,7 @@ public class LabFormPdfService : ILabFormPdf
 
     private static void Footer(IContainer container, PrintableFormContext context, int pageNumber, int totalPages, bool annualPlan)
     {
-        var blocks = annualPlan
-            ? new[]
-            {
-                ("الأعتماد : مدير عام المعامل", "الأسم : مهندس / سامح صلاح ثابت"),
-                ("المر اجعه : مدير إدارة المعايره", "الأسم : مهندسة / سماح عبد الرازق يوسف"),
-                ("الإعداد : مهندس", "الأسم : مهندسة / ولاء محمد محمد")
-            }
-            : new[]
-            {
-                ("الإعداد : مهندس", "الأسم : مهندسة / ولاء محمد محمد"),
-                ("المر اجعه : مدير إدارة المعايره", "الأسم : مهندسة / سماح عبد الرازق يوسف"),
-                ("الأعتماد : مدير عام المعامل", "الأسم : مهندس / سامح صلاح ثابت")
-            };
+        var blocks = annualPlan ? LabFormTemplate.PlanFooter : LabFormTemplate.RegisterFooter;
 
         container.PaddingTop(4).Column(column =>
         {
@@ -345,7 +318,7 @@ public class LabFormPdfService : ILabFormPdf
                     {
                         block.Item().AlignCenter().Text(title).FontSize(5.8f);
                         block.Item().AlignCenter().Text(name).FontSize(5.8f);
-                        block.Item().AlignCenter().Text("التوقيع : /").FontSize(5.8f);
+                        block.Item().AlignCenter().Text(LabFormTemplate.SignatureLine).FontSize(5.8f);
                     });
                 }
             });
@@ -354,9 +327,9 @@ public class LabFormPdfService : ILabFormPdf
             {
                 row.RelativeItem().Text($"Page ( {pageNumber} / {totalPages} )").FontSize(6);
                 row.RelativeItem().AlignCenter().Text(context.IssueDate.ToString("dd/MM/yyyy")).FontSize(6);
-                row.RelativeItem().AlignCenter().Text("Rev# (  0  )").FontSize(6);
-                row.RelativeItem().AlignCenter().Text("Issue (  5  )").FontSize(6);
-                row.RelativeItem().AlignRight().Text(annualPlan ? "N/52/200" : "N/52/202").FontSize(6);
+                row.RelativeItem().AlignCenter().Text(LabFormTemplate.Revision).FontSize(6);
+                row.RelativeItem().AlignCenter().Text(LabFormTemplate.Issue).FontSize(6);
+                row.RelativeItem().AlignRight().Text(annualPlan ? LabFormTemplate.PlanCode : LabFormTemplate.RegisterCode).FontSize(6);
             });
         });
     }
