@@ -39,8 +39,8 @@ public class CertificatePdfService : ICertificatePdf
             document.Page(page =>
             {
                 page.Size(PageSizes.A4);
-                page.Margin(24);
-                page.DefaultTextStyle(style => style.FontFamily("Amiri").FontSize(11).FontColor(Ink).LineHeight(1.5f));
+                page.Margin(18);
+                page.DefaultTextStyle(style => style.FontFamily("Amiri").FontSize(10).FontColor(Ink).LineHeight(1.3f));
 
                 page.Header().Element(header => Header(header, certificate));
                 page.Content().Element(content => Body(content, certificate));
@@ -77,25 +77,25 @@ public class CertificatePdfService : ICertificatePdf
     {
         container
             .Background(Deep)
-            .Padding(22)
+            .Padding(16)
             .Column(column =>
             {
                 column.Item().Row(row =>
                 {
                     row.RelativeItem().Column(left =>
                     {
-                        left.Item().Text("شهادة معايرة").FontSize(19).Bold().FontColor("#f4faf7");
+                        left.Item().Text("شهادة معايرة").FontSize(17).Bold().FontColor("#f4faf7");
                         left.Item().Text("Calibration Certificate").FontSize(9).FontColor("#a9c6bd");
                     });
 
                     row.RelativeItem().AlignRight().Column(right =>
                     {
-                        right.Item().AlignRight().Text("معيار").FontSize(24).Bold().FontColor("#f4faf7");
+                        right.Item().AlignRight().Text("معيار").FontSize(21).Bold().FontColor("#f4faf7");
                         right.Item().AlignRight().Text("MIYAR").FontSize(9).LetterSpacing(0.3f).FontColor(Mint);
                     });
                 });
 
-                column.Item().PaddingTop(14).Row(row =>
+                column.Item().PaddingTop(8).Row(row =>
                 {
                     row.RelativeItem().Text(text =>
                     {
@@ -152,12 +152,12 @@ public class CertificatePdfService : ICertificatePdf
             column.Item()
                 .Background(certificate.Passed ? "#e7f6ee" : "#fbeaea")
                 .Border(1).BorderColor(tone)
-                .Padding(14)
+                .Padding(9)
                 .Row(row =>
                 {
                     row.RelativeItem().Text(text =>
                     {
-                        text.Span(resultAr).FontSize(18).Bold().FontColor(tone);
+                        text.Span(resultAr).FontSize(15).Bold().FontColor(tone);
                         text.Span($"   {resultEn}").FontSize(10).FontColor(tone);
                     });
 
@@ -293,8 +293,8 @@ public class CertificatePdfService : ICertificatePdf
             {
                 column.Item().PaddingTop(4).Element(c => Section(c, "ملاحظات", "Notes"));
                 column.Item()
-                    .Border(1).BorderColor(Line).Padding(10)
-                    .Text(certificate.Notes).FontSize(9.5f).LineHeight(1.35f);
+                    .Border(1).BorderColor(Line).Padding(8)
+                    .Text(certificate.Notes).FontSize(9).LineHeight(1.3f);
             }
 
             if (!certificate.Passed)
@@ -303,7 +303,7 @@ public class CertificatePdfService : ICertificatePdf
                     .FontSize(10).FontColor(Danger);
             }
 
-            column.Item().PaddingTop(6).Table(table =>
+            column.Item().PaddingTop(4).ShowEntire().Table(table =>
             {
                 table.ColumnsDefinition(columns =>
                 {
@@ -316,7 +316,7 @@ public class CertificatePdfService : ICertificatePdf
                 table.Cell().Column(signature =>
                 {
                     signature.Item().Text("توقيع الفاحص / Inspector signature").FontSize(9).FontColor(Muted);
-                    signature.Item().PaddingTop(12).LineHorizontal(1).LineColor("#9aaba4");
+                    signature.Item().PaddingTop(7).LineHorizontal(1).LineColor("#9aaba4");
                     signature.Item().PaddingTop(6).Text(certificate.InspectorName).FontSize(10).Bold();
                 });
 
@@ -326,7 +326,7 @@ public class CertificatePdfService : ICertificatePdf
                 {
                     // The approver signs the numbers they approved, on the page the numbers are on.
                     signature.Item().Text("توقيع المعتمد / Approved by").FontSize(9).FontColor(Muted);
-                    signature.Item().PaddingTop(12).LineHorizontal(1).LineColor("#9aaba4");
+                    signature.Item().PaddingTop(7).LineHorizontal(1).LineColor("#9aaba4");
                     signature.Item().PaddingTop(6)
                         .Text(string.IsNullOrWhiteSpace(certificate.ApprovedByName)
                             ? "—  (يُستكمل)"
@@ -335,13 +335,13 @@ public class CertificatePdfService : ICertificatePdf
                 });
 
                 table.Cell()
-                    .Border(1).BorderColor("#cfd7d2").Padding(14)
+                    .Border(1).BorderColor("#cfd7d2").Padding(6)
                     .AlignCenter().AlignMiddle()
                     .Text(text =>
                     {
                         text.AlignCenter();
-                        text.Span("ختم المعمل\n").FontSize(9).FontColor(Muted);
-                        text.Span(certificate.DepartmentNameAr).FontSize(10);
+                        text.Span("ختم المعمل\n").FontSize(8).FontColor(Muted);
+                        text.Span(certificate.DepartmentNameAr).FontSize(9);
                     });
             });
         });
@@ -383,14 +383,14 @@ public class CertificatePdfService : ICertificatePdf
                 {
                     right.Item().Text(text =>
                     {
-                        text.Span(labelAr).FontSize(10).FontColor(Muted);
+                        text.Span(labelAr).FontSize(9).FontColor(Muted);
                         text.Span($"  {labelEn}").FontSize(8).FontColor("#9aaba4");
                     });
                 });
 
                 row.RelativeItem().AlignLeft().Text(text =>
                 {
-                    text.Span(value).FontSize(11.5f).Bold();
+                    text.Span(value).FontSize(10.5f).Bold();
                     if (!string.IsNullOrWhiteSpace(valueSecondary))
                     {
                         text.Span($"   {valueSecondary}").FontSize(9).FontColor(Muted);

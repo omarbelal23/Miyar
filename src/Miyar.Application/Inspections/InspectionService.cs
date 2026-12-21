@@ -348,7 +348,7 @@ public class InspectionService
             UncertaintyValue = request.UncertaintyValue,
             UncertaintyUnit = Trim(request.UncertaintyUnit),
             CoverageFactor = request.CoverageFactor,
-            DecisionRule = Trim(request.DecisionRule),
+            DecisionRule = Trim(request.DecisionRule) ?? BuildDecisionRule(request.Readings, equipment.Unit),
             ApprovedByName = Trim(request.ApprovedByName),
             ApprovedAtUtc = string.IsNullOrWhiteSpace(request.ApprovedByName) ? null : now
         };
@@ -511,4 +511,29 @@ public class InspectionService
     /// <summary>Empty text is stored as nothing, so a certificate never prints a blank field.</summary>
     private static string? Trim(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    /// <summary>
+    /// The rule the verdict was reached by, in words, taken from the limits actually applied at the
+    /// points rather than from a number typed once: an auditor checks the rule against the table.
+    /// </summary>
+    private static string? BuildDecisionRule(IReadOnlyList<CreateReadingRequest>? readings, string? unit)
+    {
+        var limits = (readings ?? Array.Empty<CreateReadingRequest>())
+            .Where(r => r.Tolerance is not null)
+            .Select(r => Math.Abs(r.Tolerance!.Value))
+            .Distinct()
+            .ToList();
+
+        if (limits.Count == 0)
+        {
+            return null;
+        }
+
+        var stated = string.Join(" / ", limits.Select(l => l.ToString("0.###")));
+        var unitText = string.IsNullOrWhiteSpace(unit) ? string.Empty : $" {unit}";
+
+        return limits.Count == 1
+            ? $"قاعدة بسيطة: يُقبل الجهاز إذا كان الخطأ داخل حد القبول ±{stated}{unitText} عند كل نقطة."
+            : $"قاعدة بسيطة: يُقبل الجهاز إذا كان الخطأ داخل حد القبول عند كل نقطة (±{stated}{unitText}).";
+    }
 }
