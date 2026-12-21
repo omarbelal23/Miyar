@@ -21,13 +21,19 @@ public class DbSeeder
         _passwordHasher = passwordHasher;
     }
 
-    public async Task SeedAsync(CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Runs only on an empty database. Returns the accounts it created with the passwords it
+    /// generated, so the caller can put them somewhere local and private; nothing is ever
+    /// hard-coded, printed to a log, or committed, because a seed password in a public
+    /// repository is a working password on every deployment that seeded with it.
+    /// </summary>
+    public async Task<IReadOnlyList<(string Email, string Password)>> SeedAsync(CancellationToken cancellationToken = default)
     {
         // Never create an account, and never set an admin password, on a database that already has
         // users: that is how a redeploy would otherwise overwrite somebody's own password.
         if (await _db.Users.AnyAsync(cancellationToken))
         {
-            return;
+            return Array.Empty<(string, string)>();
         }
 
         if (await _db.Departments.AnyAsync(cancellationToken))
@@ -35,7 +41,7 @@ public class DbSeeder
             // The demo data is already there; only the inspection history may be missing, for
             // example on a database created before inspections existed.
             await SeedInspectionsAsync(cancellationToken);
-            return;
+            return Array.Empty<(string, string)>();
         }
 
         var electrical = new Department { NameAr = "معمل الكهرباء", NameEn = "Electrical Lab", Code = "ELEC" };
@@ -45,19 +51,24 @@ public class DbSeeder
         _db.Departments.AddRange(electrical, pressure, torque);
         await _db.SaveChangesAsync(cancellationToken);
 
+        var adminPassword = NewPassword();
+        var ahmedPassword = NewPassword();
+        var monaPassword = NewPassword();
+        var hassanPassword = NewPassword();
+
         _db.Users.AddRange(
             new User
             {
                 FullName = "System Administrator",
                 Email = "admin@miyar.local",
-                PasswordHash = _passwordHasher.Hash("Admin@12345"),
+                PasswordHash = _passwordHasher.Hash(adminPassword),
                 Role = UserRole.Admin
             },
             new User
             {
                 FullName = "Ahmed Samir",
                 Email = "ahmed.samir@miyar.local",
-                PasswordHash = _passwordHasher.Hash("User@12345"),
+                PasswordHash = _passwordHasher.Hash(ahmedPassword),
                 Role = UserRole.User,
                 DepartmentId = electrical.Id
             },
@@ -65,7 +76,7 @@ public class DbSeeder
             {
                 FullName = "Mona Adel",
                 Email = "mona.adel@miyar.local",
-                PasswordHash = _passwordHasher.Hash("User@12345"),
+                PasswordHash = _passwordHasher.Hash(monaPassword),
                 Role = UserRole.User,
                 DepartmentId = pressure.Id
             },
@@ -73,7 +84,7 @@ public class DbSeeder
             {
                 FullName = "Hassan Fouad",
                 Email = "hassan.fouad@miyar.local",
-                PasswordHash = _passwordHasher.Hash("User@12345"),
+                PasswordHash = _passwordHasher.Hash(hassanPassword),
                 Role = UserRole.User,
                 DepartmentId = torque.Id
             });
@@ -98,6 +109,23 @@ public class DbSeeder
         await _db.SaveChangesAsync(cancellationToken);
 
         await SeedInspectionsAsync(cancellationToken);
+
+        return new List<(string, string)>
+        {
+            ("admin@miyar.local", adminPassword),
+            ("ahmed.samir@miyar.local", ahmedPassword),
+            ("mona.adel@miyar.local", monaPassword),
+            ("hassan.fouad@miyar.local", hassanPassword)
+        };
+    }
+
+    /// <summary>24 characters from a cryptographic source: a seed password is never a constant.</summary>
+    private static string NewPassword()
+    {
+        const string alphabet = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        var bytes = new byte[24];
+        System.Security.Cryptography.RandomNumberGenerator.Fill(bytes);
+        return new string(bytes.Select(b => alphabet[b % alphabet.Length]).ToArray());
     }
 
     private static Equipment NewDevice(

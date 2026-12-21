@@ -330,7 +330,18 @@ using (var scope = app.Services.CreateScope())
 
     if (configuration.GetValue("Database:SeedOnStartup", true))
     {
-        await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
+        var seeded = await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
+
+        if (seeded.Count > 0)
+        {
+            // The seed passwords are generated on the spot, never printed and never committed.
+            // They are written once beside the database, which is gitignored, so a developer on
+            // this machine can sign in while the repository cannot leak a working password.
+            var path = configuration["Database:SeedCredentialsPath"]
+                       ?? Path.Combine(app.Environment.ContentRootPath, "data", "seed-credentials.txt");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            await File.AppendAllLinesAsync(path, seeded.Select(s => $"{s.Email}\t{s.Password}"));
+        }
     }
 }
 

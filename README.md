@@ -82,8 +82,9 @@ cd web && npm install && npm run build
 
 Accounts are created by an administrator; there is no public registration. The development seed
 creates one administrator and three technicians so the app can be opened locally. Their passwords are
-set in `DbSeeder` and are development values only — a production deployment should seed with
-`Database:SeedOnStartup=false` and have its administrator created deliberately.
+generated when the database is first seeded, written once to `src/Miyar.Api/data/seed-credentials.txt`
+(gitignored, beside the database) and never printed or committed — no repository and no log ever
+contains a working password. A production deployment runs with `Database:SeedOnStartup=false`.
 
 ## Main endpoints
 

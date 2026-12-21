@@ -17,6 +17,25 @@ public class MiyarApiFactory : WebApplicationFactory<Program>
     private readonly string _databasePath =
         Path.Combine(Path.GetTempPath(), $"miyar-pipeline-{Guid.NewGuid():N}.db");
 
+    /// <summary>
+    /// Where the seeder writes the passwords it generated. In the application this file sits
+    /// beside the database and is gitignored; a test points it at its own temporary file.
+    /// </summary>
+    public string SeedCredentialsPath { get; } =
+        Path.Combine(Path.GetTempPath(), $"miyar-seed-{Guid.NewGuid():N}.txt");
+
+    /// <summary>The generated password for a seeded account, as the seeder wrote it.</summary>
+    public string SeedPassword(string email)
+    {
+        foreach (var line in File.ReadAllLines(SeedCredentialsPath))
+        {
+            var parts = line.Split('\t');
+            if (parts.Length == 2 && parts[0] == email) return parts[1];
+        }
+
+        throw new InvalidOperationException($"No seeded password for {email}");
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
@@ -27,7 +46,8 @@ public class MiyarApiFactory : WebApplicationFactory<Program>
                 ["Database:Provider"] = "Sqlite",
                 ["ConnectionStrings:Sqlite"] = $"Data Source={_databasePath}",
                 ["Jwt:Key"] = "pipeline-test-signing-key-long-enough-for-hmac",
-                ["Database:SeedOnStartup"] = "true"
+                ["Database:SeedOnStartup"] = "true",
+                ["Database:SeedCredentialsPath"] = SeedCredentialsPath
             });
         });
     }
@@ -112,9 +132,11 @@ public class ApiPipelineTests : IClassFixture<MiyarApiFactory>
         Assert.Equal("application/problem+json", notFound.Content.Headers.ContentType?.MediaType);
     }
 
-    private static async Task<string> LoginAsync(HttpClient client)
+    private async Task<string> LoginAsync(HttpClient client)
     {
-        var response = await client.PostAsJsonAsync("/api/auth/login", new { email = "admin@miyar.local", password = "Admin@12345" });
+        var response = await client.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email = "admin@miyar.local", password = _factory.SeedPassword("admin@miyar.local") });
         response.EnsureSuccessStatusCode();
 
         var body = await response.Content.ReadFromJsonAsync<LoginPayload>();
@@ -220,9 +242,11 @@ public class BilingualApiTests : IClassFixture<MiyarApiFactory>
         Assert.Contains("Unknown device", await english.Content.ReadAsStringAsync());
     }
 
-    private static async Task<string> LoginAsync(HttpClient client)
+    private async Task<string> LoginAsync(HttpClient client)
     {
-        var response = await client.PostAsJsonAsync("/api/auth/login", new { email = "admin@miyar.local", password = "Admin@12345" });
+        var response = await client.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email = "admin@miyar.local", password = _factory.SeedPassword("admin@miyar.local") });
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<LoginPayload>();
         return body!.AccessToken;
