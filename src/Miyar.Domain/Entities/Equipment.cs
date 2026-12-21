@@ -72,6 +72,19 @@ public class Equipment : BaseEntity
     /// </summary>
     public decimal? AcceptancePercentFs { get; set; }
 
+    // ---------- what the certificate prints about the instrument ----------
+    // The register carries none of these as a value: its accuracy column repeats the literal "% FS"
+    // on all 444 rows, so every figure below is entered by the lab, never inherited from the import.
+
+    /// <summary>Manufacture, e.g. the country or maker the form asks for.</summary>
+    public string? Manufacture { get; set; }
+
+    /// <summary>Model / type as the form prints it.</summary>
+    public string? ModelType { get; set; }
+
+    /// <summary>Resolution, with its unit, e.g. "0.1 bar".</summary>
+    public string? ResolutionValue { get; set; }
+
     public string? Resolution { get; set; }
 
     /// <summary>Calibration interval in months (the register works in months, not days).</summary>

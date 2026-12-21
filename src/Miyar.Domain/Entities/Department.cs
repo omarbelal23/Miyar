@@ -39,6 +39,34 @@ public class Department : BaseEntity
     /// <summary>Until when the reference standard's own calibration is valid.</summary>
     public DateTime? ReferenceStandardDueAtUtc { get; set; }
 
+    // ---------- the blocks a certificate prints ----------
+    // The lab block and the customer block carry the same shape; a department is the customer of a
+    // calibration and the lab that performs one, so the fields live here and are filled per
+    // department. Nothing is copied from the sample form.
+
+    public string? Address { get; set; }
+
+    public string? Telephones { get; set; }
+
+    public string? Faxes { get; set; }
+
+    /// <summary>The standard's description as the certificate prints it.</summary>
+    public string? ReferenceStandardDescription { get; set; }
+
+    /// <summary>The standard's type/model, e.g. a comparator and its gauge.</summary>
+    public string? ReferenceStandardType { get; set; }
+
+    /// <summary>The standard's serial number.</summary>
+    public string? ReferenceStandardSerial { get; set; }
+
+    /// <summary>The standard's own uncertainty, as printed, with its unit.</summary>
+    public decimal? ReferenceStandardUncertainty { get; set; }
+
+    public string? ReferenceStandardUncertaintyUnit { get; set; }
+
+    /// <summary>The standard's own resolution.</summary>
+    public string? ReferenceStandardResolution { get; set; }
+
     public ICollection<User> Users { get; set; } = new List<User>();
 
     public ICollection<Equipment> Equipment { get; set; } = new List<Equipment>();

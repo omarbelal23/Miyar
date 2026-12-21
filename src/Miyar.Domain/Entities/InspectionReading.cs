@@ -22,8 +22,26 @@ public class InspectionReading : BaseEntity
     /// <summary>What the reference standard read.</summary>
     public decimal? ReferenceValue { get; set; }
 
-    /// <summary>What the device under calibration read.</summary>
+    /// <summary>What the device under calibration read on the first run (M1).</summary>
     public decimal? MeasuredValue { get; set; }
+
+    /// <summary>
+    /// The second run (M2) on the accredited form. Without it there is no hysteresis and no mean,
+    /// which is why the template decides whether the wizard asks for it.
+    /// </summary>
+    public decimal? MeasuredValue2 { get; set; }
+
+    /// <summary>What the reference standard read at this nominal point.</summary>
+    public decimal? StandardValue { get; set; }
+
+    /// <summary>(M1 + M2) / 2, computed and stored at issue so the paper never recomputes.</summary>
+    public decimal? MeanValue { get; set; }
+
+    /// <summary>M1 - M2 at this point: the difference between increasing and decreasing load.</summary>
+    public decimal? HysteresisValue { get; set; }
+
+    /// <summary>This point's mean minus the same point's mean on the previous certificate.</summary>
+    public decimal? DriftValue { get; set; }
 
     /// <summary>Measured minus reference, stored so the printed error never drifts from the data.</summary>
     public decimal? ErrorValue { get; set; }
@@ -42,4 +60,30 @@ public class InspectionReading : BaseEntity
 
     /// <summary>Whether this point was inside its limit. Null when no limit is known.</summary>
     public bool? Passed { get; set; }
+
+    // ---------- the uncertainty budget, computed at issue time ----------
+    // Stored rather than recomputed: the standard's own uncertainty can be re-entered later, and a
+    // reprint must show the numbers the certificate was issued with.
+
+    public decimal? UncertaintyStd { get; set; }
+
+    public decimal? UncertaintyStdDrift { get; set; }
+
+    public decimal? UncertaintyTemperature { get; set; }
+
+    public decimal? UncertaintyStdError { get; set; }
+
+    public decimal? UncertaintyStdResolution { get; set; }
+
+    public decimal? UncertaintyZeroDeviation { get; set; }
+
+    public decimal? UncertaintyHysteresis { get; set; }
+
+    public decimal? UncertaintyUutResolution { get; set; }
+
+    public decimal? UncertaintyHead { get; set; }
+
+    public decimal? UncertaintyCombined { get; set; }
+
+    public decimal? UncertaintyExpanded { get; set; }
 }

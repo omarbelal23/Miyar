@@ -47,6 +47,12 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
     /// <summary>One row per device type, holding the acceptance percentage that type inherits.</summary>
     public DbSet<DeviceTypeSetting> DeviceTypeSettings => Set<DeviceTypeSetting>();
 
+    /// <summary>The printable certificate forms the lab uses, with the fields each one requires.</summary>
+    public DbSet<CertificateTemplate> CertificateTemplates => Set<CertificateTemplate>();
+
+    /// <summary>The signature blocks on one inspection, in the order the form prints them.</summary>
+    public DbSet<InspectionSignature> InspectionSignatures => Set<InspectionSignature>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // SQL Server: Miyar's tables live in their own schema. The shared database also holds

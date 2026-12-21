@@ -30,5 +30,9 @@ public interface IApplicationDbContext
 
     DbSet<DeviceTypeSetting> DeviceTypeSettings { get; }
 
+    DbSet<CertificateTemplate> CertificateTemplates { get; }
+
+    DbSet<InspectionSignature> InspectionSignatures { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

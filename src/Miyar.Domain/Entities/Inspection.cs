@@ -89,5 +89,43 @@ public class Inspection : BaseEntity
     /// </summary>
     public string? OverrideReason { get; set; }
 
+    // ---------- the form this certificate was issued on ----------
+    // Stored by code as well as by id: a certificate that is reprinted years later must print the
+    // form it was issued on, even if the template row has since been edited or retired.
+
+    public int? CertificateTemplateId { get; set; }
+
+    public CertificateTemplate? CertificateTemplate { get; set; }
+
+    public string? CertificateTemplateCode { get; set; }
+
+    /// <summary>Temperature at the start of the calibration, when the form records a pair.</summary>
+    public decimal? TemperatureStartC { get; set; }
+
+    /// <summary>Temperature at the end.</summary>
+    public decimal? TemperatureEndC { get; set; }
+
+    /// <summary>Zero deviation before the first run.</summary>
+    public decimal? ZeroBeforeM1 { get; set; }
+
+    /// <summary>Zero deviation before the second run.</summary>
+    public decimal? ZeroBeforeM2 { get; set; }
+
+    /// <summary>Zero deviation after the third run, when the form records one.</summary>
+    public decimal? ZeroAfterThirdRun { get; set; }
+
+    /// <summary>Reference zero deviation.</summary>
+    public decimal? ReferenceZeroDeviation { get; set; }
+
+    // ---------- drift against the previous certificate ----------
+    // The previous sheet may be in this system or may be one the lab holds on paper, so both a
+    // link and the printed number are kept.
+
+    public int? PreviousInspectionId { get; set; }
+
+    public string? PreviousCertificateNumber { get; set; }
+
+    public DateTime? PreviousCertificateDateUtc { get; set; }
+
     public ICollection<InspectionReading> Readings { get; set; } = new List<InspectionReading>();
 }
