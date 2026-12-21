@@ -346,11 +346,15 @@ public class InspectionService
                 .Select(s => new FormSignature(s.Slot, s.Role, s.Position, null))
                 .ToList();
 
+        // The device's own resolution is what his Evaluation sheet prints in its "resolution" column,
+        // so it travels with every point instead of being left as a dash beside a finished sheet.
+        var uutResolution = ParseNumber(equipment.ResolutionValue);
+
         var points = inspection.Readings
             .OrderBy(r => r.Position)
             .Select(r => new FormPoint(
                 r.Position, r.ReferenceValue, r.MeasuredValue, r.MeasuredValue2, r.StandardValue,
-                r.MeanValue, r.HysteresisValue, r.DriftValue, r.ErrorValue, null, r.UncertaintyExpanded,
+                r.MeanValue, r.HysteresisValue, r.DriftValue, r.ErrorValue, uutResolution, r.UncertaintyExpanded,
                 r.UncertaintyStd, r.UncertaintyStdDrift, r.UncertaintyTemperature, r.UncertaintyStdError,
                 r.UncertaintyStdResolution, r.UncertaintyZeroDeviation, r.UncertaintyHysteresis,
                 r.UncertaintyUutResolution, r.UncertaintyHead, r.UncertaintyCombined))
@@ -458,6 +462,20 @@ public class InspectionService
     /// rather than zero: an absent component prints "—" and is left out of the root sum square, so
     /// the reported uncertainty never claims a certainty the lab did not establish.
     /// </summary>
+    /// <summary>The first number in a text like "0.1 MPa", or null when the text holds none.</summary>
+    private static decimal? ParseNumber(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var match = System.Text.RegularExpressions.Regex.Match(value, @"-?\d+(?:[.,]\d+)?");
+        return match.Success && decimal.TryParse(match.Value.Replace(',', '.'), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var parsed)
+            ? parsed
+            : null;
+    }
+
     private async Task<(decimal? Std, decimal? StdDrift, decimal? Temperature, decimal? StdError, decimal? StdResolution, decimal? UutResolution, decimal? Head)> BuildBudgetAsync(
         Equipment equipment,
         CreateInspectionRequest request,
