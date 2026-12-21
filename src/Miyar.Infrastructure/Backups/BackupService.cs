@@ -122,9 +122,12 @@ public class BackupService
     /// it. This is called at startup and on requests, so a process that has just woken up catches
     /// up instead of waiting for a night that may never come.
     /// </summary>
-    public async Task<BackupResult?> CreateIfDueAsync(TimeSpan maxAge, CancellationToken cancellationToken = default)
+    public async Task<BackupResult?> CreateIfDueAsync(
+        TimeSpan maxAge,
+        CancellationToken cancellationToken = default,
+        TimeSpan? minInterval = null)
     {
-        if (DateTime.UtcNow - _lastDueCheckUtc < TimeSpan.FromMinutes(5))
+        if (DateTime.UtcNow - _lastDueCheckUtc < (minInterval ?? TimeSpan.FromMinutes(5)))
         {
             return null;
         }
@@ -267,7 +270,7 @@ public class NightlyBackupService : BackgroundService
         {
             using var catchUpScope = _scopes.CreateScope();
             var catchUp = catchUpScope.ServiceProvider.GetRequiredService<BackupService>();
-            await catchUp.CreateIfDueAsync(TimeSpan.FromHours(25), stoppingToken);
+            await catchUp.CreateIfDueAsync(TimeSpan.FromHours(6), stoppingToken);
         }
         catch (Exception ex)
         {

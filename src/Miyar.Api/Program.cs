@@ -197,7 +197,6 @@ var app = builder.Build();
 // site catches up the moment someone opens it instead of waiting for a night that never runs.
 app.Use(async (context, next) =>
 {
-    if (!context.Request.Path.StartsWithSegments("/health"))
     {
         _ = Task.Run(async () =>
         {
@@ -205,7 +204,7 @@ app.Use(async (context, next) =>
             {
                 using var scope = context.RequestServices.CreateScope();
                 var backups = scope.ServiceProvider.GetRequiredService<Miyar.Infrastructure.Backups.BackupService>();
-                await backups.CreateIfDueAsync(TimeSpan.FromHours(25), CancellationToken.None);
+                await backups.CreateIfDueAsync(TimeSpan.FromHours(6), CancellationToken.None);
             }
             catch
             {
