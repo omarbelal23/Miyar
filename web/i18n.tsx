@@ -591,6 +591,7 @@ const messages = {
   'wiz.fail': ['راسبة', 'Failed'],
   'wiz.failHint': ['يخرج الجهاز من الخدمة حتى يُصلح.', 'The device leaves service until it is fixed.'],
   'wiz.date': ['تاريخ المعايرة', 'Date of calibration'],
+  'wiz.time': ['وقت المعايرة', 'Time of calibration'],
   'wiz.validity': ['صلاحية الشهادة (أيام)', 'Certificate valid for (days)'],
   'wiz.validityHint': ['مأخوذة من دورة الجهاز، ويمكن تعديلها.', 'Taken from the device interval; you can change it.'],
   'wiz.notes': ['ملاحظات', 'Notes'],

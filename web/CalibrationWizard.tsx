@@ -94,6 +94,12 @@ export default function CalibrationWizard({
   const [passed, setPassed] = useState(true);
   const [validityDays, setValidityDays] = useState(365);
   const [inspectedAt, setInspectedAt] = useState(() => new Date().toISOString().slice(0, 10));
+  // The calibration happened at a time, not at noon. This used to be hard-coded to 12:00Z, which
+  // stamped every job seven hours away from the moment it was recorded.
+  const [inspectedTime, setInspectedTime] = useState(() => {
+    const now = new Date();
+    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  });
   const [notes, setNotes] = useState('');
   const [readings, setReadings] = useState<Reading[]>([]);
   const [standard, setStandard] = useState('');
@@ -251,7 +257,8 @@ export default function CalibrationWizard({
         passed,
         validityDays,
         notes: notes.trim() ? notes.trim() : null,
-        inspectedAtUtc: inspectedAt ? new Date(`${inspectedAt}T12:00:00Z`).toISOString() : null,
+        // Local wall-clock date and time as the lab reads them, converted once to the instant.
+        inspectedAtUtc: inspectedAt ? new Date(`${inspectedAt}T${inspectedTime || '12:00'}:00`).toISOString() : null,
         referenceStandardName: standard.trim() || null,
         referenceStandardCertificate: standardCert.trim() || null,
         referenceStandardDueAtUtc: standardDue ? new Date(`${standardDue}T12:00:00Z`).toISOString() : null,
@@ -605,6 +612,15 @@ export default function CalibrationWizard({
 
             <div className="wiz-row">
               <DateField label={t('wiz.date')} value={inspectedAt} onChange={setInspectedAt} />
+              <label className="field">
+                <span className="field-label">{t('wiz.time')}</span>
+                <input
+                  className="input"
+                  type="time"
+                  value={inspectedTime}
+                  onChange={(event) => setInspectedTime(event.target.value)}
+                />
+              </label>
               <label className="field">
                 <span className="field-label">{t('wiz.validity')}</span>
                 <input
