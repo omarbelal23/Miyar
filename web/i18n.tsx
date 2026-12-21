@@ -417,7 +417,9 @@ const messages = {
   'equip.dueToday': ['يستحق اليوم', 'Due today'],
   'equip.overdueBy': ['متأخر {n} يوم', '{n} days overdue'],
   'equip.noDue': ['بدون تاريخ استحقاق', 'No due date'],
-  'equip.search': ['ابحث بالاسم أو التسلسلي أو رقم القطعة', 'Search label, serial or part number'],
+  // The register's serial column is empty on every one of its 444 devices, so the search does not
+  // promise a field that would find nothing: it searches the label and the part number.
+  'equip.search': ['ابحث بالاسم أو رقم القطعة', 'Search label or part number'],
   'equip.allStates': ['كل الحالات', 'All states'],
   'equip.allDepartments': ['كل الأقسام', 'All departments'],
   'equip.empty': ['لا توجد أجهزة مطابقة.', 'No devices match.'],
@@ -583,8 +585,8 @@ const messages = {
   'wiz.stepResult': ['النتيجة', 'The result'],
   'wiz.stepConfirm': ['التأكيد', 'Confirm'],
   'wiz.findDevice': ['أي جهاز عايرته؟', 'Which device did you calibrate?'],
-  'wiz.findDeviceHint': ['اكتب اسم الجهاز أو الرقم التسلسلي أو رقم القطعة', 'Type the label, the serial, or the part number'],
-  'wiz.noDevice': ['لا يوجد جهاز بهذا الوصف. جرّب جزءًا من الاسم أو الرقم التسلسلي.', 'No device matches that. Try part of the label or the serial.'],
+  'wiz.findDeviceHint': ['اكتب اسم الجهاز أو رقم القطعة', 'Type the label or the part number'],
+  'wiz.noDevice': ['لا يوجد جهاز بهذا الوصف. جرّب جزءًا من الاسم أو رقم القطعة.', 'No device matches that. Try part of the label or the part number.'],
   'wiz.result': ['ما نتيجة المعايرة؟', 'What was the result?'],
   'wiz.pass': ['ناجحة', 'Passed'],
   'wiz.passHint': ['الجهاز صالح، وتُصدر له شهادة جديدة.', 'The device is good and a new certificate is issued.'],
