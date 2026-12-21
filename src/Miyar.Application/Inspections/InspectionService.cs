@@ -118,7 +118,7 @@ public class InspectionService
                 i.CertificateNumber,
                 i.DeviceWasOutOfService,
                 i.Equipment!.NextDueAtUtc == i.NextDueAtUtc,
-                (int)Math.Floor((i.NextDueAtUtc - now).TotalDays)))
+                DaysBetween(Miyar.Application.Common.LabClock.StartOfTodayUtc(now), i.NextDueAtUtc)))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<InspectionDto>(items, page, pageSize, total);
@@ -950,6 +950,14 @@ public class InspectionService
             DevicesInspectedThisYear: await rows.CountAsync(i => i.InspectedAtUtc.Year == now.Year, cancellationToken));
     }
 
+    /// <summary>
+    /// Whole days between the lab's today and a due date, counted on dates rather than on the clock:
+    /// a 360-day certificate issued at noon was reading 359 the same afternoon.
+    /// </summary>
+    private static int DaysBetween(DateTime fromUtc, DateTime toUtc) =>
+        (int)Math.Floor((Miyar.Application.Common.LabClock.Local(toUtc).Date
+                         - Miyar.Application.Common.LabClock.Local(fromUtc).Date).TotalDays);
+
     private bool CanSee(int departmentId) =>
         _currentUser.IsAdmin || _currentUser.DepartmentId == departmentId;
 
@@ -976,7 +984,7 @@ public class InspectionService
             inspection.CertificateNumber,
             inspection.DeviceWasOutOfService,
             equipment.NextDueAtUtc == inspection.NextDueAtUtc,
-            (int)Math.Floor((inspection.NextDueAtUtc - now).TotalDays));
+            DaysBetween(Miyar.Application.Common.LabClock.StartOfTodayUtc(now), inspection.NextDueAtUtc));
 
     /// <summary>Empty text is stored as nothing, so a certificate never prints a blank field.</summary>
     private static string? Trim(string? value) =>

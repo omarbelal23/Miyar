@@ -112,7 +112,7 @@ public class EquipmentService
 
     public async Task<EquipmentDto> GetAsync(int id, CancellationToken cancellationToken)
     {
-        var now = DateTime.UtcNow;
+        var now = LabClock.StartOfTodayUtc(DateTime.UtcNow);
         var equipment = await _db.Equipment
             .AsNoTracking()
             .Include(e => e.Department)
@@ -129,7 +129,7 @@ public class EquipmentService
     /// <summary>The QR code carries an opaque token, never the database id.</summary>
     public async Task<EquipmentDto> GetByQrTokenAsync(string qrToken, CancellationToken cancellationToken)
     {
-        var now = DateTime.UtcNow;
+        var now = LabClock.StartOfTodayUtc(DateTime.UtcNow);
         var equipment = await _db.Equipment
             .AsNoTracking()
             .Include(e => e.Department)
@@ -489,7 +489,9 @@ public class EquipmentService
         var state = e.StateAt(now);
         int? daysUntilDue = e.NextDueAtUtc is null
             ? null
-            : (int)Math.Ceiling((e.NextDueAtUtc.Value - now).TotalDays);
+            // Whole lab days between today and the due date, so a device due today reads 0 and a
+            // 360-day certificate reads 360, the same numbers the inspection list shows.
+            : (int)Math.Floor((LabClock.Local(e.NextDueAtUtc.Value).Date - LabClock.Local(now).Date).TotalDays);
 
         var labels = Messages.StateLabels(state);
 
