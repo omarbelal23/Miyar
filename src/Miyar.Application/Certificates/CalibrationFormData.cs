@@ -79,7 +79,9 @@ public sealed record FormStandard(
     string? UncertaintyUnit,
     string? Resolution,
     DateTime? DueDateUtc,
-    string? Range = null);
+    string? Range = null,
+    decimal? Accuracy = null,
+    string? AccuracyUnit = null);
 
 /// <summary>One nominal point: the runs, and everything computed from them at issue time.</summary>
 public sealed record FormPoint(

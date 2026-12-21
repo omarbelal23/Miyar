@@ -71,6 +71,8 @@ export interface ReferenceStandard {
   resolution: string | null;
   uncertainty: number | null;
   uncertaintyUnit: string | null;
+  accuracy: number | null;
+  accuracyUnit: string | null;
   certificateNumber: string | null;
   certificateIssuedAtUtc: string | null;
   certificateDueAtUtc: string | null;

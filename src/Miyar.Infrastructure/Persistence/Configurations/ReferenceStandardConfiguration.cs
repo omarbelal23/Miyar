@@ -17,6 +17,8 @@ public class ReferenceStandardConfiguration : IEntityTypeConfiguration<Reference
         builder.Property(s => s.Resolution).HasMaxLength(120);
         builder.Property(s => s.Uncertainty).HasPrecision(18, 6);
         builder.Property(s => s.UncertaintyUnit).HasMaxLength(40);
+        builder.Property(s => s.Accuracy).HasPrecision(18, 6);
+        builder.Property(s => s.AccuracyUnit).HasMaxLength(40);
         builder.Property(s => s.CertificateNumber).HasMaxLength(120);
         builder.Property(s => s.CalibratedBy).HasMaxLength(200);
         builder.Property(s => s.CalibratorAccreditation).HasMaxLength(120);

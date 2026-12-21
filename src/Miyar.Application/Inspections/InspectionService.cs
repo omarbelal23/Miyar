@@ -410,7 +410,11 @@ public class InspectionService
                 standardRecord?.UncertaintyUnit ?? department?.ReferenceStandardUncertaintyUnit,
                 standardRecord?.Resolution ?? department?.ReferenceStandardResolution,
                 standardRecord?.CertificateDueAtUtc ?? standard.DueAtUtc,
-                standardRecord?.Range),
+                standardRecord?.Range,
+                // The standard's accuracy comes from the record and nowhere else: it is never the
+                // uncertainty, and never computed. A record without one prints the dash.
+                standardRecord?.Accuracy,
+                standardRecord?.AccuracyUnit),
             inspection.TemperatureC,
             inspection.HumidityPercent,
             inspection.TemperatureStartC,

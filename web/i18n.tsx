@@ -28,8 +28,12 @@ const messages = {
   'standards.serial': ['الرقم التسلسلي', 'Serial number'],
   'standards.range': ['المدى', 'Range'],
   'standards.resolution': ['الحساسية', 'Resolution'],
-  'standards.uncertainty': ['اللايقين', 'Uncertainty'],
-  'standards.uncertaintyUnit': ['وحدة اللايقين', 'Uncertainty unit'],
+  // The certificate says "عدم اليقين" in its budget block; the screen uses the same word.
+  'standards.uncertainty': ['عدم اليقين', 'Uncertainty'],
+  'standards.uncertaintyUnit': ['وحدة عدم اليقين', 'Uncertainty unit'],
+  // Same word the device screens use for accuracy, so one quantity has one name.
+  'standards.accuracy': ['الدقة', 'Accuracy'],
+  'standards.accuracyUnit': ['وحدة الدقة', 'Accuracy unit'],
   'standards.certificate': ['رقم شهادة المعيار', "The standard's certificate number"],
   'standards.issued': ['تاريخ إصدار الشهادة', 'Certificate issued'],
   'standards.validUntil': ['صالحة حتى', 'Valid until'],

@@ -23,6 +23,8 @@ type Draft = {
   resolution: string;
   uncertainty: string;
   uncertaintyUnit: string;
+  accuracy: string;
+  accuracyUnit: string;
   certificateNumber: string;
   certificateIssuedAt: string;
   certificateDueAt: string;
@@ -40,6 +42,8 @@ const EMPTY: Draft = {
   resolution: '',
   uncertainty: '',
   uncertaintyUnit: '',
+  accuracy: '',
+  accuracyUnit: '',
   certificateNumber: '',
   certificateIssuedAt: '',
   certificateDueAt: '',
@@ -94,6 +98,8 @@ export default function Standards() {
       resolution: row.resolution ?? '',
       uncertainty: row.uncertainty === null ? '' : String(row.uncertainty),
       uncertaintyUnit: row.uncertaintyUnit ?? '',
+      accuracy: row.accuracy === null ? '' : String(row.accuracy),
+      accuracyUnit: row.accuracyUnit ?? '',
       certificateNumber: row.certificateNumber ?? '',
       certificateIssuedAt: day(row.certificateIssuedAtUtc),
       certificateDueAt: day(row.certificateDueAtUtc),
@@ -117,6 +123,8 @@ export default function Standards() {
         resolution: draft.resolution || null,
         uncertainty: draft.uncertainty ? Number(draft.uncertainty) : null,
         uncertaintyUnit: draft.uncertaintyUnit || null,
+        accuracy: draft.accuracy ? Number(draft.accuracy) : null,
+        accuracyUnit: draft.accuracyUnit || null,
         certificateNumber: draft.certificateNumber || null,
         certificateIssuedAtUtc: draft.certificateIssuedAt ? `${draft.certificateIssuedAt}T00:00:00Z` : null,
         certificateDueAtUtc: draft.certificateDueAt ? `${draft.certificateDueAt}T00:00:00Z` : null,
@@ -157,6 +165,8 @@ export default function Standards() {
           {field('resolution', t('standards.resolution'))}
           {field('uncertainty', t('standards.uncertainty'), 'number')}
           {field('uncertaintyUnit', t('standards.uncertaintyUnit'))}
+          {field('accuracy', t('standards.accuracy'), 'number')}
+          {field('accuracyUnit', t('standards.accuracyUnit'))}
           {field('certificateNumber', t('standards.certificate'))}
           {field('certificateIssuedAt', t('standards.issued'), 'date')}
           {field('certificateDueAt', t('standards.validUntil'), 'date')}

@@ -32,13 +32,13 @@ public class ReferenceStandardService
             .OrderBy(s => s.IsArchived)
             .ThenBy(s => s.Name)
             .Select(s => new { s.Id, s.Name, s.Description, s.ModelType, s.SerialNumber, s.Range, s.Resolution,
-                s.Uncertainty, s.UncertaintyUnit, s.CertificateNumber, s.CertificateIssuedAtUtc, s.CertificateDueAtUtc,
+                s.Uncertainty, s.UncertaintyUnit, s.Accuracy, s.AccuracyUnit, s.CertificateNumber, s.CertificateIssuedAtUtc, s.CertificateDueAtUtc,
                 s.CalibratedBy, s.CalibratorAccreditation, s.EquipmentId, s.DepartmentId,
                 DepartmentNameAr = s.Department != null ? s.Department.NameAr : null, s.IsArchived })
             .ToListAsync(cancellationToken);
 
         return rows.Select(r => new ReferenceStandardDto(r.Id, r.Name, r.Description, r.ModelType, r.SerialNumber,
-            r.Range, r.Resolution, r.Uncertainty, r.UncertaintyUnit, r.CertificateNumber, r.CertificateIssuedAtUtc,
+            r.Range, r.Resolution, r.Uncertainty, r.UncertaintyUnit, r.Accuracy, r.AccuracyUnit, r.CertificateNumber, r.CertificateIssuedAtUtc,
             r.CertificateDueAtUtc, r.CalibratedBy, r.CalibratorAccreditation, r.EquipmentId, r.DepartmentId,
             r.DepartmentNameAr, r.IsArchived)).ToList();
     }
@@ -123,6 +123,8 @@ public class ReferenceStandardService
         standard.Resolution = Trim(request.Resolution);
         standard.Uncertainty = request.Uncertainty;
         standard.UncertaintyUnit = Trim(request.UncertaintyUnit);
+        standard.Accuracy = request.Accuracy;
+        standard.AccuracyUnit = Trim(request.AccuracyUnit);
         standard.CertificateNumber = Trim(request.CertificateNumber);
         standard.CertificateIssuedAtUtc = request.CertificateIssuedAtUtc?.ToUniversalTime();
         standard.CertificateDueAtUtc = request.CertificateDueAtUtc?.ToUniversalTime();

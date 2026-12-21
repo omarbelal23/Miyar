@@ -523,9 +523,9 @@ public sealed class CalibrationFormPdfService
                     ("Manufacture", Empty),
                     ("Model Number / Type", OrEmpty(data.Standard.Type)),
                     ("Range", OrEmpty(data.Standard.Range)),
-                    ("Accuracy", data.Standard.Uncertainty is null
+                    ("Accuracy", data.Standard.Accuracy is null
                         ? Empty
-                        : Isolate($"± {N(data.Standard.Uncertainty)} {data.Standard.UncertaintyUnit}".Trim())),
+                        : Isolate($"± {N(data.Standard.Accuracy)} {data.Standard.AccuracyUnit}".Trim())),
                     ("resolution", OrEmpty(data.Standard.Resolution))
                 }, dense, headFont));
             });

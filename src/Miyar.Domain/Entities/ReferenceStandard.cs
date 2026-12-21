@@ -39,6 +39,15 @@ public class ReferenceStandard : BaseEntity
 
     public string? UncertaintyUnit { get; set; }
 
+    /// <summary>
+    /// The standard's accuracy class or stated accuracy, with its unit. It is a different quantity
+    /// from the uncertainty and it prints in its own column: an accredited sheet that puts the
+    /// uncertainty where the accuracy belongs is stating the wrong number in the right place.
+    /// </summary>
+    public decimal? Accuracy { get; set; }
+
+    public string? AccuracyUnit { get; set; }
+
     // ---------- the link in the chain ----------
 
     /// <summary>The number of the certificate this standard was calibrated under.</summary>
