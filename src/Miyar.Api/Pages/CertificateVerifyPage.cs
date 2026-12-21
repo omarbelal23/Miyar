@@ -21,12 +21,35 @@ public static class CertificateVerifyPage
 
         string T(string ar, string en) => isArabic ? ar : en;
 
+        // The state is decided here, once, in this order: replaced beats expired beats valid, and a
+        // device that is out of service says so on top of whichever applies.
         var expired = certificate.Passed && certificate.NextDueAtUtc is not null && certificate.NextDueAtUtc <= nowUtc;
-        var (stateClass, stateText) = !certificate.Passed
-            ? ("out", T("الجهاز خارج الخدمة حتى يُعاير من جديد", "Out of service until recalibrated"))
-            : expired
-                ? ("expired", T("الشهادة منتهية", "This certificate has expired"))
-                : ("ok", T("الشهادة سارية", "This certificate is valid"));
+        var replaced = !string.IsNullOrWhiteSpace(certificate.ReplacedByCertificateNumber);
+
+        var (stateClass, stateText, stateNote) = replaced
+            ? ("expired",
+                T("الشهادة مُستبدلة", "This certificate has been superseded"),
+                T($"استُبدلت بشهادة {certificate.ReplacedByCertificateNumber}؛ لا تصلح هذه الورقة دليلًا على المعايرة الحالية.",
+                  $"Superseded by certificate {certificate.ReplacedByCertificateNumber}; this sheet is not evidence of the current calibration."))
+            : !certificate.Passed
+                ? ("out",
+                    T("الشهادة غير ناجحة", "This certificate records a failure"),
+                    T("الجهاز خارج الخدمة حتى يجتاز معايرة جديدة.", "The device is out of service until it passes a new calibration."))
+                : expired
+                    ? ("expired",
+                        T("الشهادة منتهية", "This certificate has expired"),
+                        T($"انتهت صلاحيتها في {PrintedDate.Day(certificate.NextDueAtUtc!.Value)}.", $"It lapsed on {PrintedDate.Day(certificate.NextDueAtUtc!.Value)}."))
+                    : ("ok",
+                        T("الشهادة سارية", "This certificate is valid"),
+                        certificate.NextDueAtUtc is null
+                            ? T("سارية حتى إشعار آخر.", "Valid until further notice.")
+                            : T($"سارية حتى {PrintedDate.Day(certificate.NextDueAtUtc.Value)}.", $"Valid until {PrintedDate.Day(certificate.NextDueAtUtc.Value)}."));
+
+        if (certificate.DeviceIsOutOfService && certificate.Passed && !replaced)
+        {
+            stateNote = T("الجهاز خارج الخدمة الآن، وهذه الشهادة لم تعد تصفه.", "The device is out of service now; this certificate no longer describes it.");
+            stateClass = "out";
+        }
 
         var rows = new (string Label, string Value)[]
         {
@@ -56,6 +79,61 @@ public static class CertificateVerifyPage
                       <dd dir="auto">{WebUtility.HtmlEncode(r.Value)}</dd>
                     </div>
                 """));
+
+        var readings = certificate.Readings ?? Array.Empty<CertificateReadingDto>();
+        var measurements = new System.Text.StringBuilder();
+
+        if (readings.Count > 0 || certificate.UncertaintyValue is not null)
+        {
+            measurements.Append("    <section class=\"measure\">");
+            measurements.Append($"<h2>{WebUtility.HtmlEncode(T("ما قيس على هذه الشهادة", "What was measured on this certificate"))}</h2>");
+
+            if (readings.Count > 0)
+            {
+                measurements.Append("<table><thead><tr>");
+                foreach (var head in new[]
+                         {
+                             T("النقطة", "Point"), T("المرجع", "Reference"), T("القراءة", "Reading"),
+                             T("الخطأ", "Error"), T("الحد", "Limit"), T("النتيجة", "Result")
+                         })
+                {
+                    measurements.Append($"<th>{WebUtility.HtmlEncode(head)}</th>");
+                }
+                measurements.Append("</tr></thead><tbody>");
+
+                foreach (var reading in readings)
+                {
+                    var verdict = reading.Passed is null ? "—" : reading.Passed.Value ? T("مطابق", "pass") : T("غير مطابق", "fail");
+                    measurements.Append("<tr>");
+                    measurements.Append($"<td>{WebUtility.HtmlEncode(reading.Point)}</td>");
+                    measurements.Append($"<td dir=\"ltr\">{Number(reading.ReferenceValue)}</td>");
+                    measurements.Append($"<td dir=\"ltr\">{Number(reading.MeasuredValue)}</td>");
+                    measurements.Append($"<td dir=\"ltr\">{Number(reading.ErrorValue)}</td>");
+                    measurements.Append($"<td dir=\"ltr\">{Number(reading.Tolerance)}</td>");
+                    measurements.Append($"<td>{WebUtility.HtmlEncode(verdict)}</td>");
+                    measurements.Append("</tr>");
+                }
+
+                measurements.Append("</tbody></table>");
+            }
+
+            if (certificate.UncertaintyValue is not null)
+            {
+                var unit = string.IsNullOrWhiteSpace(certificate.UncertaintyUnit) ? string.Empty : $" {certificate.UncertaintyUnit}";
+                var coverage = certificate.CoverageFactor is null ? string.Empty : $" (k = {certificate.CoverageFactor.Value:0.#})";
+                measurements.Append(
+                    $"<p class=\"note\">{WebUtility.HtmlEncode(T("عدم اليقين الموسع", "Expanded uncertainty"))}: " +
+                    $"<span dir=\"ltr\">± {certificate.UncertaintyValue.Value:0.###}{WebUtility.HtmlEncode(unit)}{WebUtility.HtmlEncode(coverage)}</span></p>");
+            }
+
+            if (!string.IsNullOrWhiteSpace(certificate.ReferenceStandardName))
+            {
+                measurements.Append(
+                    $"<p class=\"note\">{WebUtility.HtmlEncode(T("المعيار المرجعي", "Reference standard"))}: {WebUtility.HtmlEncode(certificate.ReferenceStandardName)}</p>");
+            }
+
+            measurements.Append("    </section>");
+        }
 
         var otherLanguage = isArabic ? "en" : "ar";
         var otherLabel = isArabic ? "English" : "العربية";
@@ -94,6 +172,12 @@ public static class CertificateVerifyPage
   .row:last-child { border-bottom: 0; }
   dt { color: #5b6b7a; font-size: 14px; }
   dd { margin: 0; font-weight: 600; text-align: end; }
+  .note { margin-top: 8px; font-size: 13px; color: #44525f; }
+  .measure { margin: 0; padding: 14px 22px 4px; border-top: 1px solid #e6ebf0; }
+  .measure h2 { font-size: 14px; margin: 0 0 8px; color: #0e7c66; }
+  .measure table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .measure th, .measure td { text-align: start; padding: 5px 6px; border-bottom: 1px solid #eef2f4; }
+  .measure th { color: #5b6b7a; font-weight: 600; }
   footer { padding: 14px 22px 20px; background: #f8fafb; border-top: 1px solid #e6ebf0; font-size: 13px; color: #5b6b7a; }
 </style>
 </head>
@@ -107,16 +191,21 @@ public static class CertificateVerifyPage
       <h1 dir="auto">{{WebUtility.HtmlEncode(certificate.CertificateNumber)}}</h1>
       <div class="sub" dir="auto">{{WebUtility.HtmlEncode(certificate.DeviceLabel)}}</div>
       <div class="state {{stateClass}}">{{stateText}}</div>
+      <div class="note" dir="auto">{{stateNote}}</div>
     </header>
     <dl>
 {{body}}
     </dl>
+{{measurements}}
     <footer>{{T("هذه الصفحة تعرض ما هو مطبوع على الشهادة نفسها. للاستفسار: معمل المعايرة.", "This page shows what is printed on the certificate itself. For questions, contact the calibration lab.")}}</footer>
   </div>
 </body>
 </html>
 """;
     }
+
+    /// <summary>A value as the paper prints it, so the page and the sheet agree digit for digit.</summary>
+    private static string Number(decimal? value) => value is null ? "—" : value.Value.ToString("0.###");
 
     public static string RenderNotFound(string certificateNumber, Language language)
     {

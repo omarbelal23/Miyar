@@ -176,6 +176,7 @@ public class InspectionService
             .AsNoTracking()
             .Include(i => i.Equipment)
             .Include(i => i.Department)
+            .Include(i => i.Readings)
             .FirstOrDefaultAsync(i => i.CertificateNumber == certificateNumber, cancellationToken);
 
         if (inspection is null || !CanSee(inspection.DepartmentId))
@@ -208,6 +209,18 @@ public class InspectionService
 
         var equipment = inspection.Equipment!;
 
+        // A certificate that has been replaced must never verify as current: the paper still exists
+        // in someone's drawer, and a stranger scanning it has to learn it is out of date.
+        var replacedBy = await _db.Inspections
+            .AsNoTracking()
+            .Where(i => i.EquipmentId == inspection.EquipmentId && i.Id != inspection.Id)
+            .Where(i => i.InspectedAtUtc > inspection.InspectedAtUtc
+                        || (i.InspectedAtUtc == inspection.InspectedAtUtc && i.Id > inspection.Id))
+            .OrderByDescending(i => i.InspectedAtUtc)
+            .ThenByDescending(i => i.Id)
+            .Select(i => i.CertificateNumber)
+            .FirstOrDefaultAsync(cancellationToken);
+
         return new PublicCertificateDto(
             inspection.CertificateNumber,
             equipment.Label,
@@ -220,7 +233,18 @@ public class InspectionService
             inspection.Passed,
             inspection.ValidityDays,
             inspection.NextDueAtUtc,
-            inspection.CreatedAtUtc);
+            inspection.CreatedAtUtc,
+            equipment.IsOutOfService,
+            replacedBy,
+            inspection.ReferenceStandardName,
+            inspection.UncertaintyValue,
+            inspection.UncertaintyUnit,
+            inspection.CoverageFactor,
+            inspection.Readings
+                .OrderBy(r => r.Position)
+                .Select(r => new CertificateReadingDto(
+                    r.Position, r.Point, r.ReferenceValue, r.MeasuredValue, r.ErrorValue, r.Tolerance, r.Unit, r.Passed))
+                .ToList());
     }
 
     /// <summary>The data a certificate is printed from, with the public verification link.</summary>

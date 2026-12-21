@@ -83,4 +83,11 @@ public sealed record PublicCertificateDto(
     bool Passed,
     int ValidityDays,
     DateTime? NextDueAtUtc,
-    DateTime IssuedAtUtc);
+    DateTime IssuedAtUtc,
+    bool DeviceIsOutOfService = false,
+    string? ReplacedByCertificateNumber = null,
+    string? ReferenceStandardName = null,
+    decimal? UncertaintyValue = null,
+    string? UncertaintyUnit = null,
+    decimal? CoverageFactor = null,
+    IReadOnlyList<CertificateReadingDto>? Readings = null);
