@@ -79,13 +79,16 @@ export default function Data() {
     }
   };
 
-  const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  // A backup of this register is a few kilobytes, and "0.0 MB" on every row reads as an empty
+  // file. Say what it actually is.
+  const size = (bytes: number) =>
+    bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
   return (
     <div className="page page-data">
       <PageHeader title={t('data.title')} lead={t('data.lead')} />
 
-      {notice ? <Notice tone="ok">{notice}</Notice> : null}
+      {notice ? <Notice tone="success">{notice}</Notice> : null}
 
       <Card title={t('data.importTitle')}>
         <p className="card-lead">{t('data.importLead')}</p>
@@ -180,7 +183,7 @@ export default function Data() {
       </Card>
 
       {restoreTarget ? (
-        <Modal title={t('data.restoreTitle')} onClose={() => setRestoreTarget(null)}>
+        <Modal open title={t('data.restoreTitle')} onClose={() => setRestoreTarget(null)}>
           <p>{t('data.restoreWarn', { name: restoreTarget.name })}</p>
           <p className="card-foot">{t('data.restoreType')}</p>
           <input
