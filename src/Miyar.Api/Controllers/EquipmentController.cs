@@ -34,7 +34,7 @@ public class EquipmentController : ControllerBase
     {
         var devices = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions
             .ToListAsync(Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions
-                .AsNoTracking(_db.Equipment), cancellationToken);
+                .AsNoTracking(_db.Equipment.Where(e => !e.IsArchived)), cancellationToken);
         var departments = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions
             .ToListAsync(Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions
                 .AsNoTracking(_db.Departments), cancellationToken);
@@ -48,10 +48,11 @@ public class EquipmentController : ControllerBase
         [FromQuery] int? departmentId,
         [FromQuery] string? search,
         [FromQuery] string? state,
+        [FromQuery] bool includeArchived,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default) =>
-        Ok(await _service.ListAsync(new EquipmentQuery(departmentId, search, state, page, pageSize), cancellationToken));
+        Ok(await _service.ListAsync(new EquipmentQuery(departmentId, search, state, page, pageSize, includeArchived), cancellationToken));
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<EquipmentDto>> Get(int id, CancellationToken cancellationToken) =>
@@ -72,6 +73,18 @@ public class EquipmentController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<ActionResult<EquipmentDto>> Update(int id, UpdateEquipmentRequest request, CancellationToken cancellationToken) =>
         Ok(await _service.UpdateAsync(id, request, cancellationToken));
+
+    /// <summary>Takes a device out of the register without deleting its history. Reversible.</summary>
+    [HttpPost("{id:int}/archive")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<EquipmentDto>> Archive(int id, CancellationToken cancellationToken) =>
+        Ok(await _service.ArchiveAsync(id, cancellationToken));
+
+    /// <summary>Puts an archived device back into the register.</summary>
+    [HttpPost("{id:int}/restore")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<EquipmentDto>> Restore(int id, CancellationToken cancellationToken) =>
+        Ok(await _service.RestoreAsync(id, cancellationToken));
 
     [HttpDelete("{id:int}")]
     [Authorize(Roles = "Admin")]

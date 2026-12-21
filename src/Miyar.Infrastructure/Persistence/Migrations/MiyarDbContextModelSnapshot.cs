@@ -190,6 +190,9 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                     b.Property<int?>("IntervalMonths")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsOutOfService")
                         .HasColumnType("INTEGER");
 
@@ -292,6 +295,8 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("DeviceCode");
+
+                    b.HasIndex("IsArchived");
 
                     b.HasIndex("Label")
                         .IsUnique();

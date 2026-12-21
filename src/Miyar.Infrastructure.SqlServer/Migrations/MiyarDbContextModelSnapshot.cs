@@ -202,6 +202,9 @@ namespace Miyar.Infrastructure.SqlServer.Migrations
                     b.Property<int?>("IntervalMonths")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsOutOfService")
                         .HasColumnType("bit");
 
@@ -304,6 +307,8 @@ namespace Miyar.Infrastructure.SqlServer.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("DeviceCode");
+
+                    b.HasIndex("IsArchived");
 
                     b.HasIndex("Label")
                         .IsUnique();

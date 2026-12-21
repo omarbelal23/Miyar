@@ -46,6 +46,13 @@ public class EquipmentService
         var now = DateTime.UtcNow;
         var dbQuery = _db.Equipment.AsNoTracking().VisibleTo(_currentUser);
 
+        // Archived devices are out of the working register by default. They are still there,
+        // with their history, and an administrator can ask for them.
+        if (!query.IncludeArchived)
+        {
+            dbQuery = dbQuery.Where(e => !e.IsArchived);
+        }
+
         if (query.DepartmentId is not null && _currentUser.IsAdmin)
         {
             dbQuery = dbQuery.Where(e => e.DepartmentId == query.DepartmentId.Value);
@@ -280,6 +287,46 @@ public class EquipmentService
         return await GetAsync(id, cancellationToken);
     }
 
+    /// <summary>
+    /// Takes a device out of the working register without touching its record. Reversible.
+    /// </summary>
+    public async Task<EquipmentDto> ArchiveAsync(int id, CancellationToken cancellationToken)
+    {
+        if (!_currentUser.IsAdmin)
+        {
+            throw new ForbiddenException(MessageKeys.EquipmentArchiveAdminOnly);
+        }
+
+        var equipment = await _db.Equipment.FirstOrDefaultAsync(e => e.Id == id, cancellationToken)
+                        ?? throw new NotFoundException(MessageKeys.EquipmentNotFound, id);
+
+        equipment.IsArchived = true;
+        equipment.UpdatedAtUtc = DateTime.UtcNow;
+        equipment.Version++;
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return await GetAsync(id, cancellationToken);
+    }
+
+    /// <summary>Puts an archived device back into the working register.</summary>
+    public async Task<EquipmentDto> RestoreAsync(int id, CancellationToken cancellationToken)
+    {
+        if (!_currentUser.IsAdmin)
+        {
+            throw new ForbiddenException(MessageKeys.EquipmentArchiveAdminOnly);
+        }
+
+        var equipment = await _db.Equipment.FirstOrDefaultAsync(e => e.Id == id, cancellationToken)
+                        ?? throw new NotFoundException(MessageKeys.EquipmentNotFound, id);
+
+        equipment.IsArchived = false;
+        equipment.UpdatedAtUtc = DateTime.UtcNow;
+        equipment.Version++;
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return await GetAsync(id, cancellationToken);
+    }
+
     public async Task DeleteAsync(int id, CancellationToken cancellationToken)
     {
         if (!_currentUser.IsAdmin)
@@ -440,6 +487,7 @@ public class EquipmentService
             labels.Ar,
             labels.En,
             daysUntilDue,
-            e.Version);
+            e.Version,
+            e.IsArchived);
     }
 }

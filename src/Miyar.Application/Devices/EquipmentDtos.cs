@@ -20,7 +20,8 @@ public sealed record EquipmentDto(
     string StateAr,
     string StateEn,
     int? DaysUntilDue,
-    int Version);
+    int Version,
+    bool Archived);
 
 public sealed record CreateEquipmentRequest(
     string Label,
@@ -47,7 +48,8 @@ public sealed record EquipmentQuery(
     string? Search,
     string? State,
     int Page = 1,
-    int PageSize = 20);
+    int PageSize = 20,
+    bool IncludeArchived = false);
 
 public sealed record QrPayloadDto(int EquipmentId, string Label, string QrToken, string ScanUrl);
 

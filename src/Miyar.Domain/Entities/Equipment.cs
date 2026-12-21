@@ -12,6 +12,14 @@ public class Equipment : BaseEntity
     public string Label { get; set; } = string.Empty;
 
     /// <summary>
+    /// Archived, not deleted. An archived device keeps its label, its history and its certificate
+    /// numbers, stays readable by id, and disappears from the register, the dashboard and every
+    /// export until somebody restores it. This is how a demo row or a retired device leaves the
+    /// working register without destroying the record of what was calibrated on it.
+    /// </summary>
+    public bool IsArchived { get; set; }
+
+    /// <summary>
     /// Bumped on every edit and checked in the WHERE clause, so two admins editing the same
     /// device cannot silently overwrite each other: the second save is refused instead.
     /// </summary>

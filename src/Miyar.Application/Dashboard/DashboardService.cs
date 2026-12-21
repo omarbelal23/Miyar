@@ -34,7 +34,7 @@ public class DashboardService
 
         // Counted in the database, not by loading every device and counting in memory: the
         // register grows and the overview is the first screen anyone opens.
-        var visibleDevices = _db.Equipment.AsNoTracking().VisibleTo(_currentUser);
+        var visibleDevices = _db.Equipment.AsNoTracking().VisibleTo(_currentUser).Where(e => !e.IsArchived);
 
         var total = await visibleDevices.CountAsync(cancellationToken);
         var outOfService = await visibleDevices.CountAsync(e => e.IsOutOfService, cancellationToken);

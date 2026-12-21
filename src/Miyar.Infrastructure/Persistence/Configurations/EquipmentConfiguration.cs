@@ -55,5 +55,8 @@ public class EquipmentConfiguration : IEntityTypeConfiguration<Equipment>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(e => e.Version).IsConcurrencyToken();
+
+        // Every list, dashboard count and export filters on this, so it is indexed.
+        builder.HasIndex(e => e.IsArchived);
     }
 }

@@ -58,6 +58,7 @@ public class PrintablesService
     {
         var rows = await _db.Equipment
             .AsNoTracking()
+            .Where(e => !e.IsArchived)
             .OrderBy(e => e.DeviceCode == null)
             .ThenBy(e => e.DeviceCode)
             .ThenBy(e => e.Label)
