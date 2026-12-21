@@ -6,6 +6,7 @@ import { useAuth } from './auth';
 import { useLanguage } from './i18n';
 import { fromDateInputValue, toDateInputValue } from './format';
 import { Card, ErrorNote, Field, Loading, PageHeader } from './ui';
+import DateField from './DateField';
 
 interface FormState {
   label: string;
@@ -214,16 +215,11 @@ export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
               />
             </Field>
 
-            <Field label={t('equip.lastCalibrated')} required>
-              <input
-                className="input"
-                type="date"
-                dir="ltr"
-                value={form.lastCalibratedAt}
-                onChange={set('lastCalibratedAt')}
-                required
-              />
-            </Field>
+            <DateField
+              label={t('equip.lastCalibrated')}
+              value={form.lastCalibratedAt}
+              onChange={(iso) => setForm((current) => ({ ...current, lastCalibratedAt: iso }))}
+            />
           </div>
 
           {touched && missing ? (

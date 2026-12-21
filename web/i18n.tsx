@@ -403,7 +403,12 @@ const messages = {
   'common.required': ['مطلوب', 'Required'],
   'common.optional': ['اختياري', 'Optional'],
   'common.of': ['من', 'of'],
-  'common.saving': ['جارٍ الحفظ…', 'Saving…']
+  'common.saving': ['جارٍ الحفظ…', 'Saving…'],
+  'field.date': ['التاريخ', 'Date'],
+  'field.dateInvalid': [
+    'التاريخ بصيغة يوم/شهر/سنة، مثل 21/12/2026.',
+    'Write the date as day/month/year, for example 21/12/2026.'
+  ]
 } as const;
 
 export type MessageKey = keyof typeof messages;

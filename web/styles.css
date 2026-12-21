@@ -2714,3 +2714,15 @@ textarea.input {
     padding: 16px;
   }
 }
+
+/* ---------- typed date field ---------- */
+.field-error {
+  color: var(--danger);
+  font-size: 12.5px;
+  margin-top: 4px;
+}
+
+.input.is-invalid {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(154, 39, 35, 0.1);
+}

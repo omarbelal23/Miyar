@@ -3,6 +3,7 @@ import { api } from './client';
 import type { Equipment, Inspection } from './types';
 import { useLanguage } from './i18n';
 import { downloadBlob } from './format';
+import DateField from './DateField';
 import { ErrorNote, Modal } from './ui';
 
 type Step = 1 | 2 | 3 | 'done';
@@ -15,11 +16,14 @@ type Step = 1 | 2 | 3 | 'done';
 export default function CalibrationWizard({
   open,
   onClose,
-  onRecorded
+  onRecorded,
+  initialEquipment
 }: {
   open: boolean;
   onClose: () => void;
   onRecorded?: () => void;
+  /** Opened from a device page: the device is already known, so the flow starts at the result. */
+  initialEquipment?: Equipment | null;
 }) {
   const { t, lang, pick } = useLanguage();
 
@@ -36,18 +40,18 @@ export default function CalibrationWizard({
   const [created, setCreated] = useState<Inspection | null>(null);
 
   const reset = useCallback(() => {
-    setStep(1);
+    setStep(initialEquipment ? 2 : 1);
     setQuery('');
     setResults(null);
-    setDevice(null);
+    setDevice(initialEquipment ?? null);
     setPassed(true);
-    setValidityDays(365);
+    setValidityDays(initialEquipment?.calibrationIntervalDays || 365);
     setInspectedAt(new Date().toISOString().slice(0, 10));
     setNotes('');
     setError(null);
     setCreated(null);
     setBusy(false);
-  }, []);
+  }, [initialEquipment]);
 
   useEffect(() => {
     if (!open) reset();
@@ -199,15 +203,7 @@ export default function CalibrationWizard({
             </div>
 
             <div className="wiz-row">
-              <label className="field">
-                <span className="field-label">{t('wiz.date')}</span>
-                <input
-                  className="input"
-                  type="date"
-                  value={inspectedAt}
-                  onChange={(event) => setInspectedAt(event.target.value)}
-                />
-              </label>
+              <DateField label={t('wiz.date')} value={inspectedAt} onChange={setInspectedAt} />
               <label className="field">
                 <span className="field-label">{t('wiz.validity')}</span>
                 <input

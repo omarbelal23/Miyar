@@ -8,6 +8,7 @@ import { formatDate, formatNumber } from './format';
 import { Card, ErrorNote, Loading, Modal, Notice, StateChip } from './ui';
 import { DueText } from './Due';
 import InspectionPanel from './InspectionPanel';
+import CalibrationWizard from './CalibrationWizard';
 
 export default function EquipmentDetail() {
   const { id } = useParams<{ id: string }>();
@@ -24,6 +25,7 @@ export default function EquipmentDetail() {
   const [notice, setNotice] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -215,7 +217,14 @@ export default function EquipmentDetail() {
 
           <InspectionPanel
             equipmentId={equipmentId}
-            defaultValidityDays={device.calibrationIntervalDays}
+            notice={notice}
+            onRecord={() => setWizardOpen(true)}
+          />
+
+          <CalibrationWizard
+            open={wizardOpen}
+            onClose={() => setWizardOpen(false)}
+            initialEquipment={device}
             onRecorded={() => void load()}
           />
         </div>
