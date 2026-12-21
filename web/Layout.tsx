@@ -32,6 +32,7 @@ export default function Layout() {
 
   const moreLinks: Array<{ to: string; label: string }> = [
     ...(isAdmin ? [{ to: '/device-types', label: t('nav.deviceTypes') }] : []),
+    ...(isAdmin ? [{ to: '/standards', label: t('nav.standards') }] : []),
     ...(isAdmin ? [{ to: '/departments', label: t('nav.departments') }] : []),
     ...(isAdmin ? [{ to: '/users', label: t('nav.users') }] : []),
     ...(isAdmin ? [{ to: '/audit', label: t('nav.audit') }] : []),

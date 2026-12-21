@@ -60,6 +60,28 @@ export interface CertificateTemplate {
   signatures: CertificateTemplateSlot[];
 }
 
+/** A lab's reference standard as a record of its own, with its own certificate and calibrator. */
+export interface ReferenceStandard {
+  id: number;
+  name: string;
+  description: string | null;
+  modelType: string | null;
+  serialNumber: string | null;
+  range: string | null;
+  resolution: string | null;
+  uncertainty: number | null;
+  uncertaintyUnit: string | null;
+  certificateNumber: string | null;
+  certificateIssuedAtUtc: string | null;
+  certificateDueAtUtc: string | null;
+  calibratedBy: string | null;
+  calibratorAccreditation: string | null;
+  equipmentId: number | null;
+  departmentId: number | null;
+  departmentNameAr: string | null;
+  isArchived: boolean;
+}
+
 export interface DeviceType {
   name: string;
   displayName: string;

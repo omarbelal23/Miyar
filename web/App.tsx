@@ -16,6 +16,7 @@ import Reports from './Reports';
 import Data from './Data';
 import Departments from './Departments';
 import DeviceTypes from './DeviceTypes';
+import Standards from './Standards';
 import Users from './Users';
 import UserProfile from './UserProfile';
 import Account from './Account';
@@ -92,6 +93,14 @@ export default function App() {
           element={
             <AdminOnly>
               <DeviceTypes />
+            </AdminOnly>
+          }
+        />
+        <Route
+          path="standards"
+          element={
+            <AdminOnly>
+              <Standards />
             </AdminOnly>
           }
         />

@@ -9,6 +9,7 @@ import type {
   InspectionStats,
   CreateDepartmentRequest,
   DeviceType,
+  ReferenceStandard,
   CertificateTemplate,
   CreateEquipmentRequest,
   CreateUserRequest,
@@ -351,6 +352,12 @@ export const api = {
 
   getReport: (year?: number) => request<ReportPayload>(`/reports${query({ year })}`),
   getPaperYears: () => request<{ years: number[]; defaultYear: number }>(`/reports/years`),
+  listReferenceStandards: () => request<ReferenceStandard[]>(`/reference-standards`),
+  saveReferenceStandard: (body: Record<string, unknown>, id?: number) =>
+    request<ReferenceStandard>(id ? `/reference-standards/${id}` : `/reference-standards`, {
+      method: id ? 'PUT' : 'POST',
+      body
+    }),
   getPeriod: (from: string, to: string) => request<PeriodPayload>(`/reports/period${query({ from, to })}`),
   exportPeriod: (from: string, to: string, format: 'pdf' | 'xlsx') =>
     fetchBlob(`/reports/period/export${query({ from, to, format })}`),

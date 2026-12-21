@@ -52,6 +52,7 @@ public class ReferenceStandardService
 
         _db.ReferenceStandards.Add(standard);
         await _db.SaveChangesAsync(cancellationToken);
+        await PointDepartmentAsync(standard, cancellationToken);
 
         return (await ListAsync(cancellationToken)).First(s => s.Id == standard.Id);
     }
@@ -65,6 +66,7 @@ public class ReferenceStandardService
 
         Apply(standard, request);
         await _db.SaveChangesAsync(cancellationToken);
+        await PointDepartmentAsync(standard, cancellationToken);
 
         return (await ListAsync(cancellationToken)).First(s => s.Id == id);
     }
@@ -85,6 +87,25 @@ public class ReferenceStandardService
 
         department.ReferenceStandardId = standardId;
         await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The lab named on the record is the lab whose certificates print it. The pointer is set here
+    /// so one form does the whole job; the department's own typed text is left exactly as it is.
+    /// </summary>
+    private async Task PointDepartmentAsync(ReferenceStandard standard, CancellationToken cancellationToken)
+    {
+        if (standard.DepartmentId is not int departmentId)
+        {
+            return;
+        }
+
+        var department = await _db.Departments.FirstOrDefaultAsync(d => d.Id == departmentId, cancellationToken);
+        if (department is not null && department.ReferenceStandardId != standard.Id)
+        {
+            department.ReferenceStandardId = standard.Id;
+            await _db.SaveChangesAsync(cancellationToken);
+        }
     }
 
     private static void Apply(ReferenceStandard standard, SaveReferenceStandardRequest request)
