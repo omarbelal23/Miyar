@@ -422,7 +422,7 @@ public class InventoryImporter
 
             if (unmappedWorkshop is not null)
             {
-                warnings.Add($"الورشة «{unmappedWorkshop}» ليست في جدول المطابقة: الجهاز بقي على معمل الملف، والورشة تُكتب كما هي.");
+                warnings.Add($"الورشة «{unmappedWorkshop}» ليست في جدول المطابقة: الجهاز بقي على قسمه الحالي، والورشة تُكتب كما هي. لم يُخمَّن له معمل.");
             }
 
             if (department is null && FillOnly)
@@ -772,8 +772,10 @@ public class InventoryImporter
 
         if (lab is null)
         {
+            // No guess, no default lab: the device keeps the department it already has and the
+            // name is reported, because defaulting would put a device in a lab nobody chose.
             unmapped = workshop;
-            lab = _map.DefaultLab;
+            return null;
         }
 
         var department = departments.FirstOrDefault(d => string.Equals(d.Code, lab, StringComparison.OrdinalIgnoreCase));
