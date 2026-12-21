@@ -141,7 +141,7 @@ public class PeriodExportService : IPeriodExport
 
             if (period.Rows.Count > 0)
             {
-                column.Item().PaddingTop(8).Text("الأجهزة التي سُجّلت").FontSize(12.5f).Bold();
+                column.Item().PaddingTop(8).Text("الأجهزة التي سُجّلت معايرتها").FontSize(12.5f).Bold();
                 foreach (var device in period.Rows.Take(PrintedDoneRows))
                 {
                     column.Item().Row(row =>

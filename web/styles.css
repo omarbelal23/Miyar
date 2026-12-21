@@ -2910,3 +2910,12 @@ textarea.input {
 /* A device's verdict in the period list: one word, coloured, never a badge that fights the row. */
 .period-verdict { font-size: 12px; font-weight: 600; white-space: nowrap; }
 .period-verdict.is-ok { color: var(--ok, #0e7c66); }
+
+/* What the import did, line by line: a table that reads on a phone without scrolling sideways. */
+.import-kind { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+.import-skips { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.import-skip {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline;
+  padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px;
+}
+.import-skip-reason { flex: 1 1 200px; }

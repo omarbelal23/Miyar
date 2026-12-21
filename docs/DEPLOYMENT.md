@@ -83,3 +83,30 @@ App__PublicBaseUrl               https://<the subdomain>
 ## What cannot be checked from here
 
 Everything up to the deploy step is verified locally: the solution builds in Release, all 30 tests pass, `dotnet publish` for `win-x86` produces a runnable build, and that build starts and answers `/health` and `/api/auth/login`. The deploy step itself needs the repository, the site and the four secrets, so it can only be proven on Omar's account.
+
+## The database provider is pinned in web.config - do not unpin it
+
+The hosting account hands the app a `Database__Provider=SqlServer` environment variable, left over
+from the SQL Server attempt. The app's data lives in SQLite (`miyar.db`), so a process that reads
+that variable cannot start at all: it dies in `MigrateAsync` with
+`PlatformNotSupportedException: Microsoft.Data.SqlClient is not supported on this platform`, and IIS
+answers every request with HTTP 500.30.
+
+This stayed hidden for a day because the running process had started before that variable existed:
+the site looked healthy until the first restart, and then any restart - a deploy, an idle unload, the
+host's own morning recycle - took it down.
+
+The fix is in `/wwwroot/web.config`, which belongs to us and which the publish folder does not carry,
+so a deploy leaves it alone:
+
+```xml
+<aspNetCore processPath="dotnet" arguments=".\Miyar.Api.dll" hostingModel="inprocess">
+  <environmentVariables>
+    <environmentVariable name="Database__Provider" value="Sqlite" />
+    <environmentVariable name="ASPNETCORE_ENVIRONMENT" value="Production" />
+  </environmentVariables>
+</aspNetCore>
+```
+
+If the app ever fails to start again, check this first: enable `stdoutLogEnabled="true"` in the same
+file, request the site once, and read `/wwwroot/logs/stdout_*.log`.

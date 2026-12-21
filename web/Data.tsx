@@ -24,6 +24,20 @@ export default function Data() {
   const [restoreTarget, setRestoreTarget] = useState<BackupFilePayload | null>(null);
   const [restoreConfirm, setRestoreConfirm] = useState('');
 
+  // The server names the reason with a short code; the words are ours, in his language.
+  const skipReason = (reason: string) => {
+    switch (reason) {
+      case 'noCode':
+        return t('data.reason.noCode');
+      case 'noDepartment':
+        return t('data.reason.noDepartment');
+      case 'codeNotInRegister':
+        return t('data.reason.codeNotInRegister');
+      default:
+        return reason;
+    }
+  };
+
   const load = useCallback(async () => {
     try {
       setBackups(await api.listBackups());
@@ -95,7 +109,7 @@ export default function Data() {
         <label className="drop">
           <input
             type="file"
-            accept=".csv,text/csv"
+            accept=".xlsx,.xlsm,.csv"
             onChange={(event) => void upload(event.target.files?.[0] ?? null)}
             disabled={busy !== null}
           />
@@ -107,14 +121,40 @@ export default function Data() {
         {importError ? <ErrorNote error={importError} /> : null}
 
         {imported ? (
-          <div className="import-result">
+          <div className="import-result" id="import-result">
+            <p className="import-kind">
+              {t('data.kindLine', { kind: t(`data.kind.${imported.kind}`), sheet: imported.sheet ?? '—' })}
+            </p>
             <div className="import-counts">
               <span><b className="mono">{imported.rowsRead}</b> {t('data.rowsRead')}</span>
               <span><b className="mono">{imported.created}</b> {t('data.created')}</span>
               <span><b className="mono">{imported.updated}</b> {t('data.updated')}</span>
               <span><b className="mono">{imported.skipped}</b> {t('data.skipped')}</span>
               <span><b className="mono">{imported.departments}</b> {t('data.departments')}</span>
+              {imported.kind === 'followup' ? (
+                <span><b className="mono">{imported.matched}</b> {t('data.matched')}</span>
+              ) : null}
+              {imported.executedMarks > 0 ? (
+                <span><b className="mono">{imported.executedMarks}</b> {t('data.executedMarks')}</span>
+              ) : null}
             </div>
+
+            {imported.skippedRows.length > 0 ? (
+              <>
+                <p className="card-foot">{t('data.skippedNote')}</p>
+                <div className="import-skips">
+                  {imported.skippedRows.map((skip) => (
+                    <div className="import-skip" key={`${skip.row}-${skip.code ?? ''}`}>
+                      <span className="mono">{t('data.line', { n: skip.row })}</span>
+                      <span className="import-skip-reason">{skipReason(skip.reason)}</span>
+                      {skip.code || skip.detail ? (
+                        <span className="mono muted">{skip.code ?? skip.detail}</span>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : null}
             {imported.warnings.length > 0 ? (
               <>
                 <p className="card-foot">{t('data.warningsNote', { n: imported.warnings.length })}</p>

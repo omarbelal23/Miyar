@@ -198,11 +198,17 @@ function query(params: Record<string, string | number | boolean | null | undefin
 }
 
 export interface ImportResultPayload {
+  kind: 'register' | 'followup' | 'csv';
+  sheet: string | null;
   rowsRead: number;
   created: number;
   updated: number;
   skipped: number;
   departments: number;
+  matched: number;
+  executedMarks: number;
+  year: number;
+  skippedRows: Array<{ row: number; code: string | null; reason: string; detail: string | null }>;
   warnings: string[];
 }
 
