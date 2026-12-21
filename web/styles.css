@@ -2755,3 +2755,80 @@ textarea.input {
   color: var(--muted);
   opacity: 0.7;
 }
+
+/* =======================================================================================
+   Reports: the year on one screen, and the paper the lab signs. Phone first: the table
+   becomes a stack of labelled rows, the KPI strip becomes a 2x2 block, and nothing needs
+   a horizontal scroll.
+   ======================================================================================= */
+
+.year-switch { display: inline-flex; gap: 4px; padding: 3px; background: var(--surface-2); border-radius: 999px; }
+.year-btn {
+  border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 13.5px;
+  padding: 6px 14px; border-radius: 999px; cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.year-btn.is-active { background: var(--surface); color: var(--accent-ink); font-weight: 600; box-shadow: var(--shadow); }
+
+.paper-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+.paper-btn {
+  text-align: start; display: flex; flex-direction: column; gap: 2px; cursor: pointer;
+  padding: 14px 16px; border-radius: var(--radius-sm); border: 1px solid var(--line);
+  background: var(--surface-2); color: var(--ink); font: inherit;
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+.paper-btn:hover { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+.paper-btn:disabled { opacity: 0.6; cursor: progress; }
+.paper-title { font-weight: 600; font-size: 15px; }
+.paper-sub { font-size: 12.5px; color: var(--muted); }
+
+.report-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.report-kpi {
+  background: var(--surface); border-radius: var(--radius); padding: 16px 18px;
+  box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 2px;
+}
+.report-kpi-value { font-size: 30px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+.report-kpi-label { font-size: 13.5px; color: var(--ink-2); }
+.report-kpi-note { font-size: 12px; color: var(--muted); }
+
+.trend-tall { height: 180px; }
+.card-foot { margin: 12px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+.card-lead { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+.report-table { display: flex; flex-direction: column; }
+.report-row {
+  display: grid; grid-template-columns: minmax(0, 2fr) 0.7fr 0.7fr 0.7fr minmax(0, 1.4fr);
+  gap: 10px; align-items: center; padding: 10px 2px; border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.report-row:last-child { border-bottom: 0; }
+.report-head { font-size: 12px; color: var(--muted); text-transform: none; letter-spacing: 0; }
+.report-dept { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.report-dept-name { font-weight: 600; }
+.report-dept-code { font-size: 11.5px; color: var(--muted); }
+.report-bar-cell { display: flex; align-items: center; gap: 8px; }
+.report-bar { flex: 1; height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; min-width: 40px; }
+.report-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.is-bad { color: var(--danger); font-weight: 600; }
+.report-stamp { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .report-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 720px) {
+  .report-row { grid-template-columns: 1fr auto; row-gap: 4px; padding: 12px 0; }
+  .report-head { display: none; }
+  .report-dept { grid-column: 1 / -1; }
+  .report-row > span[data-label]::before {
+    content: attr(data-label) ' · ';
+    color: var(--muted); font-size: 12px;
+  }
+  .report-row > span[data-label] { font-size: 13.5px; }
+  .report-bar-cell { grid-column: 1 / -1; }
+  .trend-tall { height: 150px; gap: 4px; }
+  .trend-col { min-width: 0; }
+  .trend-label { font-size: 8px; white-space: nowrap; overflow: hidden; text-overflow: clip; max-width: 100%; }
+  .report-kpi { padding: 14px; }
+  .report-kpi-value { font-size: 26px; }
+  .paper-row { grid-template-columns: 1fr; }
+}

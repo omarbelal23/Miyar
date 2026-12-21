@@ -7,6 +7,7 @@ import { useLanguage, type MessageKey } from './i18n';
 import { formatDate, formatNumber } from './format';
 import { Card, EmptyState, ErrorNote, Loading, PageHeader, Pager, StateChip } from './ui';
 import { DueText } from './Due';
+import { downloadBlob } from './format';
 
 const PAGE_SIZE = 10;
 
@@ -105,9 +106,20 @@ export default function EquipmentList() {
         title={t('equip.title')}
         lead={t('equip.lead', { n: formatNumber(total, lang), scope })}
         actions={
-          <Link className="btn btn-primary" to="/equipment/new">
-            {t('equip.new')}
-          </Link>
+          <>
+            {isAdmin ? (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={async () => downloadBlob(await api.printRegister(), 'miyar-register.pdf')}
+              >
+                {t('equip.printRegister')}
+              </button>
+            ) : null}
+            <Link className="btn btn-primary" to="/equipment/new">
+              {t('equip.new')}
+            </Link>
+          </>
         }
       />
 

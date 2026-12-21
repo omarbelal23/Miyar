@@ -197,6 +197,31 @@ function query(params: Record<string, string | number | boolean | null | undefin
   return serialised ? `?${serialised}` : '';
 }
 
+export interface ReportPayload {
+  year: number;
+  issuedThisYear: number;
+  passedThisYear: number;
+  failedThisYear: number;
+  issuedLastYear: number;
+  passRate: number;
+  devices: number;
+  devicesCalibratedThisYear: number;
+  overdueNow: number;
+  outOfServiceNow: number;
+  complianceRate: number;
+  months: Array<{ month: number; monthAr: string; monthEn: string; issued: number; passed: number; failed: number }>;
+  departments: Array<{
+    departmentId: number; code: string; nameAr: string; nameEn: string; devices: number;
+    issuedThisYear: number; failedThisYear: number; overdueNow: number; outOfServiceNow: number;
+    complianceRate: number;
+  }>;
+  failingDevices: Array<{
+    equipmentId: number; label: string; serialNumber: string; departmentNameAr: string;
+    departmentNameEn: string; failures: number; lastFailedAtUtc: string;
+  }>;
+  generatedAtUtc: string;
+}
+
 export interface EquipmentQuery {
   departmentId?: number | null;
   search?: string;
@@ -245,6 +270,13 @@ export const api = {
   },
   getQr: (id: number) => request<QrPayload>(`/equipment/${id}/qr`),
   getQrImage: (id: number) => fetchBlob(`/equipment/${id}/qr.png`),
+
+  // Paper: the two official forms and the annual plan are documents, not screens, so they come
+  // back as files the browser saves.
+  printRegister: (issueDate?: string) => fetchBlob(`/printables/register${query({ issueDate })}`),
+  printAnnualPlan: (year?: number) => fetchBlob(`/printables/annual-plan${query({ year })}`),
+
+  getReport: (year?: number) => request<ReportPayload>(`/reports${query({ year })}`),
 
   // ---- inspections ----
   listInspections: (params: { equipmentId?: number; departmentId?: number; search?: string; result?: string; mine?: boolean; page?: number; pageSize?: number }) =>

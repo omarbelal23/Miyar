@@ -12,6 +12,7 @@ import EquipmentForm from './EquipmentForm';
 import Inspections from './Inspections';
 import Faults from './Faults';
 import Alerts from './Alerts';
+import Reports from './Reports';
 import Departments from './Departments';
 import Users from './Users';
 import UserProfile from './UserProfile';
@@ -75,6 +76,7 @@ export default function App() {
         <Route path="inspections" element={<Inspections />} />
         <Route path="faults" element={<Faults />} />
         <Route path="alerts" element={<Alerts />} />
+        <Route path="reports" element={<Reports />} />
         <Route
           path="departments"
           element={
