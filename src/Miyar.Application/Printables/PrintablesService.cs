@@ -23,30 +23,97 @@ public class PrintablesService
         _pdf = pdf;
     }
 
-    public async Task<PrintableDocument> RegisterAsync(DateTime? issueDate, CancellationToken cancellationToken)
+    public async Task<PrintableDocument> RegisterAsync(
+        DateTime? issueDate,
+        int? year,
+        int? month,
+        CancellationToken cancellationToken)
     {
         RequireAdmin();
 
-        var devices = await LoadAsync(cancellationToken);
-        var context = new PrintableFormContext(issueDate ?? DateTime.UtcNow, "الإدارة العامة للمعامل / معمل الضغوط", DateTime.UtcNow.Year);
+        var issue = issueDate ?? DateTime.UtcNow;
+        var all = await LoadAsync(cancellationToken);
+        var (devices, label) = Scope(all, year, month);
+        var context = new PrintableFormContext(
+            issue,
+            "الإدارة العامة للمعامل / معمل الضغوط",
+            year ?? issue.Year,
+            PeriodLabel: label);
 
         var bytes = _pdf.Register(devices, context);
-        return new PrintableDocument(bytes, $"miyar-register-{context.IssueDate:yyyyMMdd}.pdf", "application/pdf");
+        var stamp = year is null ? "all" : month is null ? $"{year}" : $"{year}-{month:00}";
+        return new PrintableDocument(bytes, $"miyar-register-{stamp}.pdf", "application/pdf");
     }
 
-    public async Task<PrintableDocument> AnnualPlanAsync(int? year, DateTime? issueDate, CancellationToken cancellationToken)
+    public async Task<PrintableDocument> AnnualPlanAsync(
+        int? year,
+        int? month,
+        DateTime? issueDate,
+        CancellationToken cancellationToken)
     {
         RequireAdmin();
 
         var planYear = year ?? DateTime.UtcNow.Year;
-        var devices = await LoadAsync(cancellationToken);
+        var all = await LoadAsync(cancellationToken);
+        var (devices, label) = Scope(all, planYear, month);
         // The sheet carries every device in the lab, so its header names the administration and no
         // single lab: a header that said "pressure lab" over electrical devices is a contradiction
         // the reader has to resolve.
-        var context = new PrintableFormContext(issueDate ?? DateTime.UtcNow, "الإدارة العامة للمعامل", planYear);
+        var context = new PrintableFormContext(
+            issueDate ?? DateTime.UtcNow,
+            "الإدارة العامة للمعامل",
+            planYear,
+            PeriodLabel: label);
 
         var bytes = _pdf.AnnualPlan(devices, context);
-        return new PrintableDocument(bytes, $"miyar-annual-plan-{planYear}.pdf", "application/pdf");
+        var stamp = month is null ? $"{planYear}" : $"{planYear}-{month:00}";
+        return new PrintableDocument(bytes, $"miyar-annual-plan-{stamp}.pdf", "application/pdf");
+    }
+
+    private static readonly string[] EnglishMonths =
+    {
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+    };
+
+    private static readonly string[] ArabicMonths =
+    {
+        "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+        "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
+    };
+
+    /// <summary>
+    /// Which devices a sheet covers, and the words that say so on the paper. No year means the whole
+    /// register, which is what the form was always printed for; a year, or a month inside it, keeps
+    /// the devices whose next due date falls there.
+    /// </summary>
+    private static (IReadOnlyList<PrintableDevice> Devices, string Label) Scope(
+        IReadOnlyList<PrintableDevice> devices,
+        int? year,
+        int? month)
+    {
+        if (year is null)
+        {
+            return (devices, "كل السجل / whole register");
+        }
+
+        if (month is not null and (< 1 or > 12))
+        {
+            throw new ValidationException(MessageKeys.PeriodMonthRange);
+        }
+
+        var from = new DateTime(year.Value, month ?? 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var to = month is null ? from.AddYears(1) : from.AddMonths(1);
+
+        var scoped = devices
+            .Where(d => d.DueDate is not null && d.DueDate >= from && d.DueDate < to)
+            .ToList();
+
+        var label = month is null
+            ? $"سنة {year} / year {year}"
+            : $"شهر {ArabicMonths[month.Value - 1]} {year} / {EnglishMonths[month.Value - 1]} {year}";
+
+        return (scoped, label);
     }
 
     private void RequireAdmin()

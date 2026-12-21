@@ -23,9 +23,13 @@ public class PrintablesController : ControllerBase
 
     /// <summary>سجل حصر معدات — نموذج ن/202/52.</summary>
     [HttpGet("register")]
-    public async Task<IActionResult> Register([FromQuery] DateTime? issueDate, CancellationToken cancellationToken)
+    public async Task<IActionResult> Register(
+        [FromQuery] DateTime? issueDate,
+        [FromQuery] int? year,
+        [FromQuery] int? month,
+        CancellationToken cancellationToken)
     {
-        var document = await _printables.RegisterAsync(issueDate, cancellationToken);
+        var document = await _printables.RegisterAsync(issueDate, year, month, cancellationToken);
         return File(document.Content, document.ContentType, document.FileName);
     }
 
@@ -33,10 +37,11 @@ public class PrintablesController : ControllerBase
     [HttpGet("annual-plan")]
     public async Task<IActionResult> AnnualPlan(
         [FromQuery] int? year,
+        [FromQuery] int? month,
         [FromQuery] DateTime? issueDate,
         CancellationToken cancellationToken)
     {
-        var document = await _printables.AnnualPlanAsync(year, issueDate, cancellationToken);
+        var document = await _printables.AnnualPlanAsync(year, month, issueDate, cancellationToken);
         return File(document.Content, document.ContentType, document.FileName);
     }
 }

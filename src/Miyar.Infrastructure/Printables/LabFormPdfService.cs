@@ -113,6 +113,14 @@ public class LabFormPdfService : ILabFormPdf
             {
                 column.Item().AlignCenter().Text($"{LabFormTemplate.PlanEnglishTitle} (  {context.Year}  )")
                     .FontSize(8).Bold();
+
+                // The period is on the paper, so two exports of this form cannot be mistaken for
+                // one another: one says "year 2027", another says "March 2027".
+                if (!string.IsNullOrWhiteSpace(context.PeriodLabel))
+                {
+                    column.Item().AlignCenter().Text($"الفترة : {context.PeriodLabel}")
+                        .FontSize(7).Bold();
+                }
                 column.Item().Row(row =>
                 {
                     row.RelativeItem().Text(LabFormTemplate.CalAreaLine).FontSize(6.5f);
@@ -125,7 +133,9 @@ public class LabFormPdfService : ILabFormPdf
                 {
                     row.RelativeItem().Text($"التاريخ : {PrintedDate.Day(context.IssueDate)}").FontSize(6.5f);
                     row.RelativeItem().AlignCenter().Text(context.LabName).FontSize(6.5f);
-                    row.RelativeItem().AlignRight().Text(" ").FontSize(6.5f);
+                    row.RelativeItem().AlignRight()
+                        .Text(string.IsNullOrWhiteSpace(context.PeriodLabel) ? " " : $"الفترة : {context.PeriodLabel}")
+                        .FontSize(6.5f);
                 });
             }
         });

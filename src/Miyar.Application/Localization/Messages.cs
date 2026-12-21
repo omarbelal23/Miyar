@@ -68,6 +68,7 @@ public static class Messages
         [MessageKeys.EquipmentImageSize] = ("الصورة لازم تكون أكبر من صفر وأقل من ٥ ميجا.", "The image must be larger than 0 and no more than 5 MB."),
         [MessageKeys.EquipmentImageType] = ("الصور المسموحة JPEG أو PNG أو WebP.", "Only JPEG, PNG or WebP images are accepted."),
         [MessageKeys.EquipmentDeleteAdminOnly] = ("حذف الأجهزة للمسؤول فقط.", "Only an administrator can delete equipment."),
+        [MessageKeys.PeriodMonthRange] = ("الشهر لازم يكون من 1 إلى 12.", "The month must be between 1 and 12."),
         [MessageKeys.DeviceTypeNameRequired] = ("نوع الجهاز مطلوب.", "A device type is required."),
         [MessageKeys.AcceptancePercentRange] = ("نسبة القبول لازم تكون أكبر من صفر وحتى 100.", "The acceptance percentage must be greater than 0 and at most 100."),
         [MessageKeys.EquipmentArchiveAdminOnly] = ("أرشفة الأجهزة واستعادتها للمسؤول فقط.", "Only an administrator can archive or restore equipment."),

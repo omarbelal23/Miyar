@@ -343,8 +343,10 @@ export const api = {
 
   // Paper: the two official forms and the annual plan are documents, not screens, so they come
   // back as files the browser saves.
-  printRegister: (issueDate?: string) => fetchBlob(`/printables/register${query({ issueDate })}`),
-  printAnnualPlan: (year?: number) => fetchBlob(`/printables/annual-plan${query({ year })}`),
+  printRegister: (issueDate?: string, year?: number | null, month?: number | null) =>
+    fetchBlob(`/printables/register${query({ issueDate, year: year ?? undefined, month: month ?? undefined })}`),
+  printAnnualPlan: (year?: number, month?: number | null) =>
+    fetchBlob(`/printables/annual-plan${query({ year, month: month ?? undefined })}`),
 
   getReport: (year?: number) => request<ReportPayload>(`/reports${query({ year })}`),
   getPeriod: (from: string, to: string) => request<PeriodPayload>(`/reports/period${query({ from, to })}`),

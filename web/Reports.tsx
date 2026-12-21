@@ -24,6 +24,14 @@ const screenRows = 8;
 export default function Reports() {
   const { t, pick, lang } = useLanguage();
   const [year, setYear] = useState<number>(new Date().getFullYear());
+  // The period the two forms are printed for. Empty month means the whole year; empty year means
+  // the whole register, which is what the form was always printed for.
+  const [paperMonth, setPaperMonth] = useState<number | null>(null);
+
+  const MONTH_KEYS = [
+    'month.1', 'month.2', 'month.3', 'month.4', 'month.5', 'month.6',
+    'month.7', 'month.8', 'month.9', 'month.10', 'month.11', 'month.12'
+  ] as const;
   const [data, setData] = useState<ReportPayload | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -259,12 +267,36 @@ export default function Reports() {
 
       <Card title={t('reports.paper')}>
         <p className="card-lead">{t('reports.paperLead')}</p>
+        <div className="paper-period">
+          <label className="field">
+            <span className="field-label">{t('reports.paperPeriod')}</span>
+            <select
+              className="input"
+              value={paperMonth ?? ''}
+              onChange={(event) => setPaperMonth(event.target.value === '' ? null : Number(event.target.value))}
+            >
+              <option value="">{t('reports.paperWholeYear', { year })}</option>
+              {Array.from({ length: 12 }, (_, index) => index + 1).map((month) => (
+                <option key={month} value={month}>
+                  {MONTH_KEYS[month - 1] ? t(MONTH_KEYS[month - 1]) : String(month)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="tiny muted">{t('reports.paperPeriodHint')}</p>
+        </div>
         <div className="paper-row">
           <button
             type="button"
             className="paper-btn"
             disabled={busy !== null}
-            onClick={() => void download('register', api.printRegister(), `miyar-register-${year}.pdf`)}
+            onClick={() =>
+              void download(
+                'register',
+                api.printRegister(undefined, paperMonth === null ? year : year, paperMonth),
+                `miyar-register-${paperMonth === null ? year : `${year}-${String(paperMonth).padStart(2, '0')}`}.pdf`
+              )
+            }
           >
             <span className="paper-title">{t('reports.formRegister')}</span>
             <span className="paper-sub">{t('reports.formRegisterSub')}</span>
@@ -273,7 +305,13 @@ export default function Reports() {
             type="button"
             className="paper-btn"
             disabled={busy !== null}
-            onClick={() => void download('plan', api.printAnnualPlan(year), `miyar-plan-${year}.pdf`)}
+            onClick={() =>
+              void download(
+                'plan',
+                api.printAnnualPlan(year, paperMonth),
+                `miyar-plan-${paperMonth === null ? year : `${year}-${String(paperMonth).padStart(2, '0')}`}.pdf`
+              )
+            }
           >
             <span className="paper-title">{t('reports.formPlan')}</span>
             <span className="paper-sub">{t('reports.formPlanSub')}</span>
