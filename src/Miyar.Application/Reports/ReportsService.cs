@@ -32,6 +32,39 @@ public class ReportsService
         _currentUser = currentUser;
     }
 
+    /// <summary>
+    /// The years the paper can be printed for, and the year it should open on.
+    ///
+    /// The years come from the register's own due dates (plus any year that already holds a
+    /// certificate, plus this year), because a screen offering "now and the two before it" offered
+    /// three years that hold nothing - every device in this register is due in 2027, so the sheet
+    /// came out blank for a month that has devices. The default is the newest year the register is
+    /// actually due in, so the first sheet printed is one with something on it.
+    /// </summary>
+    public async Task<PaperYearsDto> PaperYearsAsync(CancellationToken cancellationToken)
+    {
+        var dueYears = await _db.Equipment
+            .AsNoTracking()
+            .Where(e => !e.IsArchived)
+            .Select(e => e.DueYear ?? (e.NextDueAtUtc != null ? e.NextDueAtUtc.Value.Year : (int?)null))
+            .Where(y => y != null)
+            .Select(y => y!.Value)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        var issuedYears = await _db.Inspections
+            .AsNoTracking()
+            .Select(i => i.InspectedAtUtc.Year)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        var thisYear = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, LabZone).Year;
+        var years = dueYears.Concat(issuedYears).Append(thisYear).Distinct().OrderByDescending(y => y).ToList();
+        var defaultYear = dueYears.Count > 0 ? dueYears.Max() : thisYear;
+
+        return new PaperYearsDto(years, defaultYear);
+    }
+
     public async Task<ReportDto> GetAsync(int? year, CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;

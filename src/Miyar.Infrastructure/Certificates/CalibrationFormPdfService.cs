@@ -262,18 +262,12 @@ public sealed class CalibrationFormPdfService
                     .FontSize(7.5f);
             }
 
-            column.Item().PaddingTop(2).Element(c => PointsTable(c, data));
-
-            if (data.ToleranceBasis == "accuracy_class_fs")
+            // His accredited and unaccredited faces carry no readings table and no tolerance line:
+            // they end at the method and the signatures. The internal form is one page in his
+            // workbook, so the measurements stay on it.
+            if (data.TemplateCode == "N/523/4-A")
             {
-                column.Item().PaddingTop(2).Text(text =>
-                {
-                    text.Span("Tolerance = Accuracy Class % x FS  →  ").FontSize(8).Bold();
-                    text.Span(data.Tolerance is null
-                        ? "— (يُستكمل): لا تُحسب قبل تسجيل فئة الدقة على الجهاز"
-                        : $"{N(data.Tolerance)} {data.Unit}").FontSize(8).Bold()
-                        .FontColor(data.Tolerance is null ? Danger : Accent);
-                });
+                column.Item().PaddingTop(2).Element(c => PointsTable(c, data));
             }
 
             if (data.TraceabilityIncomplete || !data.DecisionPossible)
@@ -643,12 +637,10 @@ public sealed class CalibrationFormPdfService
 
             column.Item().PaddingTop(2).Text(text =>
             {
-                text.Span("Tolerance = Accuracy Class % x FS  →  ").FontSize(8).Bold();
-                text.Span(data.Tolerance is null
-                    ? "— (يُستكمل)"
-                    : data.AccuracyClassPercent is null
-                        ? $"{N(data.Tolerance)} {OrEmpty(data.Unit)}"
-                        : $"{N(data.Tolerance)} {OrEmpty(data.Unit)}  ({N(data.AccuracyClassPercent)} % FS)").FontSize(8).Bold();
+                // His sheet states this as a class, not as a pressure: "Tolerance = 2 % FS".
+                text.Span("Tolerance = Accuracy Class % * FS  →  ").FontSize(8).Bold();
+                text.Span(data.AccuracyClassPercent is null ? "— (يُستكمل)" : $"{N(data.AccuracyClassPercent)} % FS")
+                    .FontSize(8).Bold().FontColor(data.AccuracyClassPercent is null ? Danger : Accent);
             });
         });
         page.Footer().Element(footer => Footer(footer, data));

@@ -350,6 +350,7 @@ export const api = {
     fetchBlob(`/printables/annual-plan${query({ year, month: month ?? undefined })}`),
 
   getReport: (year?: number) => request<ReportPayload>(`/reports${query({ year })}`),
+  getPaperYears: () => request<{ years: number[]; defaultYear: number }>(`/reports/years`),
   getPeriod: (from: string, to: string) => request<PeriodPayload>(`/reports/period${query({ from, to })}`),
   exportPeriod: (from: string, to: string, format: 'pdf' | 'xlsx') =>
     fetchBlob(`/reports/period/export${query({ from, to, format })}`),

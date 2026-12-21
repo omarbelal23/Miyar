@@ -27,6 +27,25 @@ export default function Reports() {
   // The period the two forms are printed for. Empty month means the whole year; empty year means
   // the whole register, which is what the form was always printed for.
   const [paperMonth, setPaperMonth] = useState<number | null>(null);
+  const [paperYears, setPaperYears] = useState<number[]>([]);
+
+  useEffect(() => {
+    let live = true;
+    api
+      .getPaperYears()
+      .then((payload) => {
+        if (!live) return;
+        setPaperYears(payload.years);
+        // Open on the year the register is actually due in, so the first sheet printed is not a
+        // blank one.
+        if (payload.defaultYear) setYear(payload.defaultYear);
+      })
+      .catch(() => setPaperYears([]));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const MONTH_KEYS = [
     'month.1', 'month.2', 'month.3', 'month.4', 'month.5', 'month.6',
@@ -81,8 +100,10 @@ export default function Reports() {
     }
   };
 
-  const thisYear = new Date().getFullYear();
-  const years = [thisYear, thisYear - 1, thisYear - 2];
+  // The years the paper can be printed for come from the register itself, not from the clock: every
+  // device in this register is due in 2027, and a list of "now and the two before it" offered three
+  // years that hold nothing, which is why the sheet came out blank for a month that has devices.
+  const years = paperYears.length > 0 ? paperYears : [year];
 
   return (
     <div className="page page-reports">

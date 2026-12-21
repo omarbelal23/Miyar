@@ -35,6 +35,9 @@ public sealed record ReportFailingDeviceDto(
 /// the same rows the overview counts from, so the two screens cannot disagree: if the overview
 /// says fourteen certificates this month, this says fourteen.
 /// </summary>
+/// <summary>The years the two printable forms can be printed for, and the year they open on.</summary>
+public sealed record PaperYearsDto(IReadOnlyList<int> Years, int DefaultYear);
+
 public sealed record ReportDto(
     int Year,
     int IssuedThisYear,

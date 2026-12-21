@@ -27,6 +27,11 @@ public class ReportsController : ControllerBase
     public async Task<ActionResult<ReportDto>> Get([FromQuery] int? year, CancellationToken cancellationToken) =>
         Ok(await _service.GetAsync(year, cancellationToken));
 
+    /// <summary>The years the paper can be printed for: the register's own due years, newest first.</summary>
+    [HttpGet("years")]
+    public async Task<ActionResult<PaperYearsDto>> Years(CancellationToken cancellationToken) =>
+        Ok(await _service.PaperYearsAsync(cancellationToken));
+
     /// <summary>One period, both ways: what was done in it and what was due in it.</summary>
     [HttpGet("period")]
     public async Task<ActionResult<PeriodReportDto>> Period(
