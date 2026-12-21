@@ -27,4 +27,9 @@ public class AuditController : ControllerBase
         [FromQuery] int pageSize = 30,
         CancellationToken cancellationToken = default) =>
         Ok(await _service.ListAsync(new AuditQuery(search, entity, action, page, pageSize), cancellationToken));
+
+    /// <summary>The rows behind one collapsed batch entry.</summary>
+    [HttpGet("batch/{batchId}")]
+    public async Task<ActionResult<IReadOnlyList<AuditDto>>> Batch(string batchId, CancellationToken cancellationToken) =>
+        Ok(await _service.BatchAsync(batchId, cancellationToken));
 }

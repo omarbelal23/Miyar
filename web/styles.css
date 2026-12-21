@@ -2970,3 +2970,58 @@ textarea.input {
   .nav { gap: 0; }
   .brand-en { display: none; }
 }
+
+/* A migration reads as one line in the trail; its rows are behind a toggle. */
+.audit-batch td {
+  background: color-mix(in oklab, var(--brand, #0f6b52) 6%, transparent);
+}
+.audit-batch-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.audit-batch-head strong {
+  flex: 1 1 320px;
+  font-weight: 600;
+}
+.audit-batch-list {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  max-height: 340px;
+  overflow: auto;
+}
+.audit-batch-list li {
+  font-size: 13px;
+  line-height: 1.7;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #e5e9e7);
+}
+.audit-batch-when {
+  display: inline-block;
+  min-width: 132px;
+  font-size: 12px;
+  color: var(--muted, #6b7b75);
+}
+@media (max-width: 720px) {
+  .audit-batch td {
+    display: block;
+    width: 100%;
+  }
+  .audit-batch-list li {
+    width: 100%;
+  }
+  .audit-batch-when {
+    display: block;
+    min-width: 0;
+    margin-bottom: 2px;
+  }
+  .audit-batch-head strong {
+    flex: 1 1 100%;
+  }
+}

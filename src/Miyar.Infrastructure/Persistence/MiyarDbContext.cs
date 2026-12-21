@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Miyar.Application.Abstractions;
+using Miyar.Application.Audit;
 using Miyar.Domain.Common;
 using Miyar.Domain.Entities;
 
@@ -201,7 +202,7 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
     /// <summary>Reads the name an entity is known by, so an audit line is readable on its own.</summary>
     private static string DescribeEntity(BaseEntity entity) => entity switch
     {
-        Equipment e => $"{e.Label} · {e.SerialNumber}",
+        Equipment e => string.IsNullOrWhiteSpace(e.SerialNumber) ? e.Label : $"{e.Label} · {e.SerialNumber}",
         Inspection i => $"{i.CertificateNumber} · جهاز {i.EquipmentId}",
         User u => u.Username,
         Department d => d.Code,
@@ -215,6 +216,18 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
 
     private static string DescribeChanges(EntityEntry entry)
     {
+        // Archiving a department is one decision, so it is one sentence: the field-by-field diff
+        // would print a timestamp, a flag and an "updated" stamp and read as machinery.
+        if (entry.Entity is Department department && entry.State == EntityState.Modified)
+        {
+            var archived = entry.Property(nameof(Department.IsArchived));
+
+            if (archived.IsModified && archived.CurrentValue is true)
+            {
+                return AuditText.Archived(department.NameAr, department.ArchivedAtUtc);
+            }
+        }
+
         var changes = new List<string>();
 
         foreach (var property in entry.Properties)

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { api } from './client';
 import type { AuditEntry } from './types';
 import { useLanguage, type MessageKey } from './i18n';
-import { formatDateTime } from './format';
+import { formatDateTime, formatDateTime24 } from './format';
 import { Card, EmptyState, ErrorNote, Loading, PageHeader, Pager } from './ui';
 
 const PAGE_SIZE = 30;
@@ -23,6 +23,34 @@ export default function Audit() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
   const [exporting, setExporting] = useState(false);
+  const [openBatch, setOpenBatch] = useState<string | null>(null);
+  const [batchRows, setBatchRows] = useState<Record<string, AuditEntry[]>>({});
+  const [batchBusy, setBatchBusy] = useState(false);
+
+  /**
+   * A migration is one act. The trail shows it as one line, and opening it fetches the rows behind
+   * it - the detail is kept, it is just not what he should read first.
+   */
+  const toggleBatch = async (batchId: string) => {
+    if (openBatch === batchId) {
+      setOpenBatch(null);
+      return;
+    }
+
+    setOpenBatch(batchId);
+
+    if (!batchRows[batchId]) {
+      setBatchBusy(true);
+      try {
+        const rowsForBatch = await api.auditBatch(batchId);
+        setBatchRows((current) => ({ ...current, [batchId]: rowsForBatch }));
+      } catch (caught) {
+        setError(caught);
+      } finally {
+        setBatchBusy(false);
+      }
+    }
+  };
   const [exported, setExported] = useState<'done' | 'empty' | null>(null);
 
   const load = useCallback(async () => {
@@ -83,7 +111,7 @@ export default function Audit() {
         [t('audit.when'), t('audit.who'), t('audit.record'), t('audit.action'), t('audit.change')].map(cell).join(','),
         ...collected.map((row) =>
           [
-            cell(formatDateTime(row.atUtc, lang)),
+            cell(formatDateTime24(row.atUtc, lang)),
             cell(row.userEmail ?? t('audit.system')),
             cell(entityLabel(row.entity, t)),
             cell(actionLabel(row.action)),
@@ -194,10 +222,44 @@ export default function Audit() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
+                {rows.map((row) =>
+                  row.isBatch ? (
+                    <tr key={row.batchId ?? 'batch'} className="audit-batch">
+                      <td colSpan={5}>
+                        <div className="audit-batch-head">
+                          <span className="nowrap" dir="ltr">
+                            {formatDateTime24(row.atUtc, lang)}
+                          </span>
+                          <span className="chip chip-modified">{t('audit.batchAction')}</span>
+                          <strong>{row.summary}</strong>
+                          <span className="tiny muted">{t('audit.batchItems', { n: row.itemCount ?? 0 })}</span>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            onClick={() => void toggleBatch(row.batchId ?? '')}
+                            disabled={batchBusy && openBatch === row.batchId}
+                          >
+                            {openBatch === row.batchId ? t('audit.batchHide') : t('audit.batchShow')}
+                          </button>
+                        </div>
+                        {openBatch === row.batchId ? (
+                          <ul className="audit-batch-list">
+                            {(batchRows[row.batchId ?? ''] ?? []).map((detail) => (
+                              <li key={detail.id}>
+                                <span className="audit-batch-when" dir="ltr">
+                                  {formatDateTime24(detail.atUtc, lang)}
+                                </span>
+                                <span className="block">{detail.summary}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ) : (
                   <tr key={row.id}>
                     <td className="nowrap" dir="ltr" data-label={t('audit.when')}>
-                      {formatDateTime(row.atUtc, lang)}
+                      {formatDateTime24(row.atUtc, lang)}
                     </td>
                     <td className="mono small" dir="ltr" data-label={t('audit.who')}>
                       {row.userEmail ?? t('audit.system')}
@@ -215,7 +277,8 @@ export default function Audit() {
                       {row.summary}
                     </td>
                   </tr>
-                ))}
+                  )
+                )}
               </tbody>
             </table>
           </div>
@@ -243,6 +306,8 @@ function entityLabel(entity: string, t: (key: MessageKey) => string): string {
       return t('audit.kind.department');
     case 'SmtpSettings':
       return t('audit.kind.settings');
+    case 'Batch':
+      return t('audit.kind.batch');
     default:
       return entity;
   }

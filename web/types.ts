@@ -303,4 +303,7 @@ export interface AuditEntry {
   entityId: string | null;
   action: 'Added' | 'Modified' | 'Deleted' | string;
   summary: string;
+  isBatch?: boolean;
+  batchId?: string | null;
+  itemCount?: number;
 }

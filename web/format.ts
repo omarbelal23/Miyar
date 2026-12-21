@@ -26,6 +26,29 @@ export function formatDate(iso: string | null | undefined, lang: Lang): string {
   }
 }
 
+/**
+ * The audit screen reads in lab time on a 24-hour clock: "19:02" next to a sentence that says
+ * 19:02, never "07:02 م" beside it. A trail where the column and the sentence disagree is a trail
+ * a person stops believing.
+ */
+export function formatDateTime24(iso: string | null | undefined, lang: Lang): string {
+  if (!iso) return '—';
+  const date = parseUtc(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  try {
+    return new Intl.DateTimeFormat(locale(lang), {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    }).format(date);
+  } catch {
+    return date.toISOString().slice(0, 16).replace('T', ' ');
+  }
+}
+
 export function formatDateTime(iso: string | null | undefined, lang: Lang): string {
   if (!iso) return '—';
   const date = parseUtc(iso);

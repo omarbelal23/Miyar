@@ -373,6 +373,7 @@ export const api = {
   // ---- dashboard ----
   listAudit: (params: { search?: string; entity?: string; action?: string; page?: number; pageSize?: number }) =>
     request<Paged<AuditEntry>>(`/audit${query({ ...params })}`),
+  auditBatch: (batchId: string) => request<AuditEntry[]>(`/audit/batch/${encodeURIComponent(batchId)}`),
 
   dashboard: () => request<Dashboard>('/dashboard'),
 

@@ -27,6 +27,15 @@ public class AuditEntry
     /// <summary>Readable summary of the changed fields, e.g. "State: InService -> OutOfService".</summary>
     public string Summary { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Set when many rows are one act - a migration, a bulk import. The trail then shows the act
+    /// once, under BatchTitle, with the rows behind it, instead of four hundred lines of machinery.
+    /// </summary>
+    public string? BatchId { get; set; }
+
+    /// <summary>What the batch did, in one sentence, as a person would say it.</summary>
+    public string? BatchTitle { get; set; }
+
     /// <summary>The request's correlation id, so an audit row can be tied to the log line.</summary>
     public string? CorrelationId { get; set; }
 }
