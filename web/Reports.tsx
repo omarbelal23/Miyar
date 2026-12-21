@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, type ReportPayload } from './client';
+import { api, type PeriodPayload, type ReportPayload } from './client';
 import { useLanguage } from './i18n';
-import { downloadBlob } from './format';
+import { downloadBlob, formatDate } from './format';
 import { Card, EmptyState, ErrorNote, Loading, PageHeader } from './ui';
+import DateField from './DateField';
 
 /**
  * The year report, and the paper.
@@ -22,6 +23,10 @@ export default function Reports() {
   const [data, setData] = useState<ReportPayload | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [period, setPeriod] = useState<PeriodPayload | null>(null);
+  const [periodError, setPeriodError] = useState<unknown>(null);
+  const [from, setFrom] = useState(() => isoOf(startOfMonth(new Date(), 0)));
+  const [to, setTo] = useState(() => isoOf(endOfMonth(new Date(), 0)));
 
   const load = useCallback(async () => {
     setError(null);
@@ -35,6 +40,25 @@ export default function Reports() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const loadPeriod = useCallback(async () => {
+    setPeriodError(null);
+    try {
+      setPeriod(await api.getPeriod(from, to));
+    } catch (caught) {
+      setPeriodError(caught);
+    }
+  }, [from, to]);
+
+  useEffect(() => {
+    void loadPeriod();
+  }, [loadPeriod]);
+
+  const pickMonth = (offset: number, span = 1) => {
+    const base = new Date();
+    setFrom(isoOf(startOfMonth(base, offset)));
+    setTo(isoOf(endOfMonth(base, offset + span - 1)));
+  };
 
   const download = async (key: string, file: Promise<Blob>, name: string) => {
     setBusy(key);
@@ -68,6 +92,96 @@ export default function Reports() {
           </div>
         }
       />
+
+      <Card title={t('period.title')}>
+        <p className="card-lead">{t('period.lead')}</p>
+
+        <div className="period-chips">
+          <button type="button" className="chip" onClick={() => pickMonth(0)}>{t('period.thisMonth')}</button>
+          <button type="button" className="chip" onClick={() => pickMonth(-1)}>{t('period.lastMonth')}</button>
+          <button type="button" className="chip" onClick={() => pickMonth(1)}>{t('period.nextMonth')}</button>
+          <button type="button" className="chip" onClick={() => pickMonth(1, 2)}>{t('period.nextTwo')}</button>
+        </div>
+
+        <div className="period-range">
+          <div className="period-field">
+            <DateField label={t('period.from')} value={from} onChange={setFrom} />
+          </div>
+          <div className="period-field">
+            <DateField label={t('period.to')} value={to} onChange={setTo} />
+          </div>
+        </div>
+
+        {periodError ? <ErrorNote error={periodError} onRetry={() => void loadPeriod()} /> : null}
+
+        {period ? (
+          <div className="period-split">
+            <div className="period-half">
+              <h3 className="period-half-title">{t('period.done')}</h3>
+              <div className="period-figure">
+                <span className="period-number mono">{period.done}</span>
+                <span className="period-caption">{t('period.doneCount')}</span>
+              </div>
+              <p className="period-line">{t('period.passedFailed', { p: period.passed, f: period.failed })}</p>
+              <p className="period-line">{t('period.devices')}: <b className="mono">{period.devicesCalibrated}</b></p>
+
+              <h4 className="period-sub">{t('period.who')}</h4>
+              {period.inspectors.length === 0 ? (
+                <p className="period-line muted">{t('period.nobody')}</p>
+              ) : (
+                <div className="period-people">
+                  {period.inspectors.map((person) => (
+                    <div className="period-person" key={person.name}>
+                      <span>{person.name}</span>
+                      <span className="mono">{person.done}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="period-half">
+              <h3 className="period-half-title">{t('period.due')}</h3>
+              <div className="period-figure">
+                <span className="period-number mono">{period.dueInPeriod}</span>
+                <span className="period-caption">{t('period.dueCount')}</span>
+              </div>
+              <p className="period-line">
+                {t('period.dueDone')}: <b className="mono">{period.dueDone}</b> · {t('period.dueMissed')}:{' '}
+                <b className={`mono ${period.dueMissed > 0 ? 'is-bad' : ''}`}>{period.dueMissed}</b>
+              </p>
+              {period.carriedOver > 0 ? (
+                <p className="period-line">
+                  {t('period.carried')}: <b className="mono">{period.carriedOver}</b>
+                </p>
+              ) : null}
+
+              <h4 className="period-sub">{t('period.missedList')}</h4>
+              {period.missed.length === 0 ? (
+                <p className="period-line muted">{t('period.noMissed')}</p>
+              ) : (
+                <div className="period-people">
+                  {period.missed.map((device) => (
+                    <Link className="period-person is-link" key={device.equipmentId} to={`/equipment/${device.equipmentId}`}>
+                      <span>
+                        <span className="mono">{device.label}</span>
+                        <span className="period-person-sub">
+                          {pick(device.departmentNameAr, device.departmentNameEn)}
+                        </span>
+                      </span>
+                      <span className="mono">{formatDate(device.dueAtUtc, lang)}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        ) : null}
+
+        <p className="card-foot">{t('period.rule')}</p>
+        <p className="card-foot">{t('period.missedRule')}</p>
+        <p className="card-foot">{t('period.reconcile')}</p>
+      </Card>
 
       <Card title={t('reports.paper')}>
         <p className="card-lead">{t('reports.paperLead')}</p>
@@ -255,4 +369,18 @@ export default function Reports() {
       ) : null}
     </div>
   );
+}
+
+function startOfMonth(base: Date, offset: number): Date {
+  return new Date(base.getFullYear(), base.getMonth() + offset, 1);
+}
+
+function endOfMonth(base: Date, offset: number): Date {
+  return new Date(base.getFullYear(), base.getMonth() + offset + 1, 0);
+}
+
+function isoOf(date: Date): string {
+  const month = `${date.getMonth() + 1}`.padStart(2, '0');
+  const day = `${date.getDate()}`.padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
 }

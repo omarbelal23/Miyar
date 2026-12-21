@@ -51,3 +51,44 @@ public sealed record ReportDto(
     IReadOnlyList<ReportDepartmentDto> Departments,
     IReadOnlyList<ReportFailingDeviceDto> FailingDevices,
     DateTime GeneratedAtUtc);
+
+/// <summary>One inspector's share of the work done inside the period.</summary>
+public sealed record PeriodInspectorDto(string Name, int Done, int Passed, int Failed);
+
+/// <summary>A device that fell due inside the period and still has nothing recorded against it.</summary>
+public sealed record PeriodDueDeviceDto(
+    int EquipmentId,
+    string Label,
+    string SerialNumber,
+    string DepartmentNameAr,
+    string DepartmentNameEn,
+    DateTime DueAtUtc);
+
+/// <summary>
+/// One period, asked both ways: what happened in it, and what was supposed to happen in it.
+///
+/// "Supposed to happen" has one definition, printed under the figure: a device's due date falls
+/// inside the period. A due date is taken from the device's own current due date, and, for a
+/// period that has already passed, from the due date that was current then (walked back from
+/// today by the device's own interval), because a calibration since then has overwritten it.
+/// A device that was already overdue when the period began is not counted as due inside the
+/// period; it is counted separately as carried over, so it is neither hidden nor counted twice.
+///
+/// "Nothing recorded against it" means: due inside the period, and no inspection of that device
+/// inside the period.
+/// </summary>
+public sealed record PeriodReportDto(
+    DateTime From,
+    DateTime To,
+    int Done,
+    int Passed,
+    int Failed,
+    int DevicesCalibrated,
+    IReadOnlyList<PeriodInspectorDto> Inspectors,
+    int DueInPeriod,
+    int DueDone,
+    int DueMissed,
+    int CarriedOver,
+    IReadOnlyList<PeriodDueDeviceDto> Missed,
+    IReadOnlyList<PeriodDueDeviceDto> Carried,
+    DateTime GeneratedAtUtc);

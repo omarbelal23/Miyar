@@ -23,4 +23,12 @@ public class ReportsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<ReportDto>> Get([FromQuery] int? year, CancellationToken cancellationToken) =>
         Ok(await _service.GetAsync(year, cancellationToken));
+
+    /// <summary>One period, both ways: what was done in it and what was due in it.</summary>
+    [HttpGet("period")]
+    public async Task<ActionResult<PeriodReportDto>> Period(
+        [FromQuery] DateOnly from,
+        [FromQuery] DateOnly to,
+        CancellationToken cancellationToken) =>
+        Ok(await _service.GetPeriodAsync(from, to, cancellationToken));
 }

@@ -212,6 +212,29 @@ export interface BackupFilePayload {
   modifiedUtc: string;
 }
 
+export interface PeriodPayload {
+  from: string;
+  to: string;
+  done: number;
+  passed: number;
+  failed: number;
+  devicesCalibrated: number;
+  inspectors: Array<{ name: string; done: number; passed: number; failed: number }>;
+  dueInPeriod: number;
+  dueDone: number;
+  dueMissed: number;
+  carriedOver: number;
+  missed: Array<{
+    equipmentId: number; label: string; serialNumber: string; departmentNameAr: string;
+    departmentNameEn: string; dueAtUtc: string;
+  }>;
+  carried: Array<{
+    equipmentId: number; label: string; serialNumber: string; departmentNameAr: string;
+    departmentNameEn: string; dueAtUtc: string;
+  }>;
+  generatedAtUtc: string;
+}
+
 export interface ReportPayload {
   year: number;
   issuedThisYear: number;
@@ -307,6 +330,7 @@ export const api = {
   printAnnualPlan: (year?: number) => fetchBlob(`/printables/annual-plan${query({ year })}`),
 
   getReport: (year?: number) => request<ReportPayload>(`/reports${query({ year })}`),
+  getPeriod: (from: string, to: string) => request<PeriodPayload>(`/reports/period${query({ from, to })}`),
 
   // ---- inspections ----
   listInspections: (params: { equipmentId?: number; departmentId?: number; search?: string; result?: string; mine?: boolean; page?: number; pageSize?: number }) =>

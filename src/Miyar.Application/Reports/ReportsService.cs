@@ -180,6 +180,166 @@ public class ReportsService
             now);
     }
 
+
+    /// <summary>
+    /// One period, asked both ways: what was done, and what was due. Used for "this month",
+    /// "next month", a quarter, or any range the lab head picks.
+    /// </summary>
+    public async Task<PeriodReportDto> GetPeriodAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        if (to < from)
+        {
+            (from, to) = (to, from);
+        }
+
+        // The range is in the lab's calendar: the first day from 00:00 to the day after the last.
+        var startLocal = from.ToDateTime(TimeOnly.MinValue);
+        var endLocal = to.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        var startUtc = TimeZoneInfo.ConvertTimeToUtc(startLocal, LabZone);
+        var endUtc = TimeZoneInfo.ConvertTimeToUtc(endLocal, LabZone);
+        var now = DateTime.UtcNow;
+
+        var visible = _db.Equipment.AsNoTracking().VisibleTo(_currentUser).Where(e => !e.IsArchived);
+        var visibleIds = visible.Select(e => e.Id);
+
+        var devices = await visible
+            .Select(e => new
+            {
+                e.Id,
+                e.Label,
+                e.SerialNumber,
+                e.NextDueAtUtc,
+                e.IntervalMonths,
+                e.CalibrationIntervalDays,
+                e.IsOutOfService,
+                DepartmentNameAr = e.Department!.NameAr,
+                DepartmentNameEn = e.Department!.NameEn
+            })
+            .ToListAsync(cancellationToken);
+
+        var done = await _db.Inspections
+            .AsNoTracking()
+            .Where(i => visibleIds.Contains(i.EquipmentId))
+            .Where(i => i.InspectedAtUtc >= startUtc && i.InspectedAtUtc < endUtc)
+            .Select(i => new { i.EquipmentId, i.Passed, i.InspectorName })
+            .ToListAsync(cancellationToken);
+
+        var doneIds = done.Select(d => d.EquipmentId).ToHashSet();
+
+        var inspectors = done
+            .GroupBy(d => string.IsNullOrWhiteSpace(d.InspectorName) ? "—" : d.InspectorName)
+            .Select(g => new PeriodInspectorDto(g.Key, g.Count(), g.Count(d => d.Passed), g.Count(d => !d.Passed)))
+            .OrderByDescending(g => g.Done)
+            .ToList();
+
+        var missed = new List<PeriodDueDeviceDto>();
+        var carried = new List<PeriodDueDeviceDto>();
+        var dueCount = 0;
+        var dueDone = 0;
+
+        foreach (var device in devices)
+        {
+            if (device.IsOutOfService)
+            {
+                // An out-of-service device cannot be calibrated until it is repaired; listing it as
+                // missed work every month would be noise, and the overview already carries it.
+                continue;
+            }
+
+            var dueDates = DueDatesIn(device.NextDueAtUtc, IntervalMonths(device.IntervalMonths, device.CalibrationIntervalDays), startUtc, endUtc, now);
+
+            if (dueDates.Count > 0)
+            {
+                dueCount += dueDates.Count;
+
+                if (doneIds.Contains(device.Id))
+                {
+                    dueDone += dueDates.Count;
+                }
+                else
+                {
+                    missed.Add(new PeriodDueDeviceDto(
+                        device.Id,
+                        device.Label,
+                        device.SerialNumber,
+                        device.DepartmentNameAr,
+                        device.DepartmentNameEn,
+                        dueDates[0]));
+                }
+
+                continue;
+            }
+
+            // Not due inside the period, but already late when it began: carried over, stated
+            // separately so it is neither hidden nor counted twice.
+            if (device.NextDueAtUtc is { } next && next < startUtc && !doneIds.Contains(device.Id))
+            {
+                carried.Add(new PeriodDueDeviceDto(
+                    device.Id,
+                    device.Label,
+                    device.SerialNumber,
+                    device.DepartmentNameAr,
+                    device.DepartmentNameEn,
+                    next));
+            }
+        }
+
+        return new PeriodReportDto(
+            startLocal,
+            endLocal.AddDays(-1),
+            done.Count,
+            done.Count(d => d.Passed),
+            done.Count(d => !d.Passed),
+            doneIds.Count,
+            inspectors,
+            dueCount,
+            dueDone,
+            missed.Count,
+            carried.Count,
+            missed.OrderBy(m => m.DueAtUtc).Take(20).ToList(),
+            carried.OrderBy(m => m.DueAtUtc).Take(20).ToList(),
+            now);
+    }
+
+    private static int IntervalMonths(int? intervalMonths, int calibrationIntervalDays) =>
+        intervalMonths ?? Math.Max(1, (int)Math.Round(calibrationIntervalDays / 30d));
+
+    /// <summary>
+    /// The due dates a device had inside the period. Its current due date counts when it falls in
+    /// the period; when the period is already behind us and a later calibration has moved the due
+    /// date on, the due date that was current then is recovered by walking back by the device's
+    /// own interval. No invented dates: only dates the device's own cycle produces.
+    /// </summary>
+    private static List<DateTime> DueDatesIn(DateTime? nextDue, int intervalMonths, DateTime startUtc, DateTime endUtc, DateTime now)
+    {
+        var dates = new List<DateTime>();
+
+        if (nextDue is not { } due)
+        {
+            return dates;
+        }
+
+        var cursor = due;
+        var guard = 0;
+
+        while (cursor >= endUtc && guard++ < 400)
+        {
+            cursor = cursor.AddMonths(-Math.Clamp(intervalMonths, 1, 120));
+        }
+
+        while (cursor >= startUtc && guard++ < 400)
+        {
+            if (cursor < endUtc)
+            {
+                dates.Add(cursor);
+            }
+
+            cursor = cursor.AddMonths(-Math.Clamp(intervalMonths, 1, 120));
+        }
+
+        return dates;
+    }
+
     private static string ArabicMonth(int month) => month switch
     {
         1 => "يناير",
