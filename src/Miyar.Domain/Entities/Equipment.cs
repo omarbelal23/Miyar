@@ -194,7 +194,9 @@ public class Equipment : BaseEntity
             return CalibrationState.InService;
         }
 
-        if (NextDueAtUtc.Value <= utcNow)
+        // Due today is due, not late. Overdue starts the day after the due date; the caller passes
+        // the start of the lab's day so this is the same line everywhere it is asked.
+        if (NextDueAtUtc.Value < utcNow)
         {
             return CalibrationState.Overdue;
         }

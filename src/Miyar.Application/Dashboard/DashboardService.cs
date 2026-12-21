@@ -43,7 +43,9 @@ public class DashboardService
         var total = await visibleDevices.CountAsync(cancellationToken);
         var outOfService = await visibleDevices.CountAsync(e => e.IsOutOfService, cancellationToken);
         var overdue = await visibleDevices.CountAsync(
-            e => !e.IsOutOfService && e.NextDueAtUtc != null && e.NextDueAtUtc <= now, cancellationToken);
+            // Due today is due, not late: overdue starts the day after the due date, on the lab's
+            // calendar, which is the same line the report draws.
+            e => !e.IsOutOfService && e.NextDueAtUtc != null && e.NextDueAtUtc < now, cancellationToken);
         var dueSoon = await visibleDevices.CountAsync(
             e => !e.IsOutOfService && e.NextDueAtUtc != null && e.NextDueAtUtc > now && e.NextDueAtUtc <= dueSoonLimit,
             cancellationToken);
@@ -64,7 +66,7 @@ public class DashboardService
                 g.Key.NameEn,
                 Total = g.Count(),
                 Out = g.Count(d => d.IsOutOfService),
-                Overdue = g.Count(d => !d.IsOutOfService && d.NextDueAtUtc != null && d.NextDueAtUtc <= now),
+                Overdue = g.Count(d => !d.IsOutOfService && d.NextDueAtUtc != null && d.NextDueAtUtc < now),
                 DueSoon = g.Count(d => !d.IsOutOfService && d.NextDueAtUtc != null && d.NextDueAtUtc > now && d.NextDueAtUtc <= dueSoonLimit)
             })
             .OrderBy(g => g.Code)
@@ -222,7 +224,7 @@ public class DashboardService
             ? CalibrationState.OutOfService
             : nextDue is null
                 ? CalibrationState.InService
-                : nextDue <= now
+                : nextDue < now
                     ? CalibrationState.Overdue
                     : nextDue <= now.AddDays(Equipment.DueSoonWindowDays)
                         ? CalibrationState.DueSoon

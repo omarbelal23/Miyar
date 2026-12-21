@@ -146,6 +146,29 @@ export default function CalibrationWizard({
     setError(null);
     setCreated(null);
     setBusy(false);
+    // Nothing from the last job survives into the next one: reopening the wizard used to show the
+    // previous job's readings and limit on top of the device that had just been calibrated.
+    setReadings([]);
+    setTemplateCode('');
+    setLimitSource(null);
+    setTypedLimit(false);
+    setStandard('');
+    setStandardCert('');
+    setStandardDue('');
+    setProcedure('');
+    setTemperature('');
+    setHumidity('');
+    setTemperatureStart('');
+    setTemperatureEnd('');
+    setZeroM1('');
+    setZeroM2('');
+    setZeroThird('');
+    setReferenceZero('');
+    setPreviousCert('');
+    setPreviousDate('');
+    setSignatureNames({});
+    setOverrideReason('');
+    setApprover('');
   }, [initialEquipment]);
 
   useEffect(() => {

@@ -43,7 +43,8 @@ public class EquipmentService
 
     public async Task<PagedResult<EquipmentDto>> ListAsync(EquipmentQuery query, CancellationToken cancellationToken)
     {
-        var now = DateTime.UtcNow;
+        // The lab's day, so a device due today is due here exactly as it is on the dashboard.
+        var now = LabClock.StartOfTodayUtc(DateTime.UtcNow);
         var dbQuery = _db.Equipment.AsNoTracking().VisibleTo(_currentUser);
 
         // Archived devices are out of the working register by default. They are still there,
@@ -78,7 +79,7 @@ public class EquipmentService
             dbQuery = state switch
             {
                 CalibrationState.OutOfService => dbQuery.Where(e => e.IsOutOfService),
-                CalibrationState.Overdue => dbQuery.Where(e => !e.IsOutOfService && e.NextDueAtUtc != null && e.NextDueAtUtc <= now),
+                CalibrationState.Overdue => dbQuery.Where(e => !e.IsOutOfService && e.NextDueAtUtc != null && e.NextDueAtUtc < now),
                 CalibrationState.DueSoon => dbQuery.Where(e => !e.IsOutOfService && e.NextDueAtUtc != null && e.NextDueAtUtc > now && e.NextDueAtUtc <= dueSoonLimit),
                 _ => dbQuery.Where(e => !e.IsOutOfService && (e.NextDueAtUtc == null || e.NextDueAtUtc > dueSoonLimit))
             };
