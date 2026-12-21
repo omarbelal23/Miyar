@@ -40,7 +40,18 @@ public sealed record CreateInspectionRequest(
     string? DecisionRule = null,
     string? ApprovedByName = null,
     IReadOnlyList<CreateReadingRequest>? Readings = null,
-    string? OverrideReason = null);
+    string? OverrideReason = null,
+    string? CertificateTemplateCode = null,
+    decimal? TemperatureStartC = null,
+    decimal? TemperatureEndC = null,
+    decimal? ZeroBeforeM1 = null,
+    decimal? ZeroBeforeM2 = null,
+    decimal? ZeroAfterThirdRun = null,
+    decimal? ReferenceZeroDeviation = null,
+    string? PreviousCertificateNumber = null,
+    DateTime? PreviousCertificateDateUtc = null,
+    int? PreviousInspectionId = null,
+    IReadOnlyList<CreateSignatureRequest>? Signatures = null);
 
 /// <summary>One measurement point as the technician types it: the point, what was read, the limit.</summary>
 public sealed record CreateReadingRequest(
@@ -50,7 +61,12 @@ public sealed record CreateReadingRequest(
     decimal? Tolerance,
     string? Unit,
     bool? Passed = null,
-    decimal? AcceptancePercent = null);
+    decimal? AcceptancePercent = null,
+    decimal? MeasuredValue2 = null,
+    decimal? StandardValue = null);
+
+/// <summary>One signature block as the technician records it for this job.</summary>
+public sealed record CreateSignatureRequest(int Slot, string? Role, string? Position, string? Name);
 
 public sealed record InspectionQuery(
     int? EquipmentId,

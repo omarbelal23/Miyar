@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from './client';
-import type { Department, DeviceType, Equipment, Inspection } from './types';
+import type { CertificateTemplate, Department, DeviceType, Equipment, Inspection } from './types';
 import { useLanguage } from './i18n';
 import { downloadBlob, formatPlainDate } from './format';
 import DateField from './DateField';
@@ -13,7 +13,15 @@ type Step = 1 | 2 | 3 | 'done';
  * `percent` records that the limit came from the device's acceptance percentage, so the
  * certificate can print "1% FS = 0.01 MPa" instead of a bare number nobody chose.
  */
-type Reading = { point: string; reference: string; measured: string; tolerance: string; percent: number | null };
+type Reading = {
+  point: string;
+  reference: string;
+  measured: string;
+  measured2: string;
+  standardReading: string;
+  tolerance: string;
+  percent: number | null;
+};
 
 /** Full scale of a device range written "0 : 40 MPa". */
 function fullScale(range: string): number | null {
@@ -52,6 +60,8 @@ function defaultPoints(range: string, unit: string, tolerance = '', percent: num
       point: `${Math.round(fraction * 100)}% من المدى (${rounded}${shown ? ' ' + shown : ''})`,
       reference: '',
       measured: '',
+      measured2: '',
+      standardReading: '',
       tolerance,
       percent
     };
@@ -99,6 +109,17 @@ export default function CalibrationWizard({
   const [overrideReason, setOverrideReason] = useState('');
   const [labStandard, setLabStandard] = useState<Department | null>(null);
   const [deviceTypes, setDeviceTypes] = useState<DeviceType[]>([]);
+  const [templates, setTemplates] = useState<CertificateTemplate[]>([]);
+  const [templateCode, setTemplateCode] = useState<string>('');
+  const [temperatureStart, setTemperatureStart] = useState('');
+  const [temperatureEnd, setTemperatureEnd] = useState('');
+  const [zeroM1, setZeroM1] = useState('');
+  const [zeroM2, setZeroM2] = useState('');
+  const [zeroThird, setZeroThird] = useState('');
+  const [referenceZero, setReferenceZero] = useState('');
+  const [previousCert, setPreviousCert] = useState('');
+  const [previousDate, setPreviousDate] = useState('');
+  const [signatureNames, setSignatureNames] = useState<Record<number, string>>({});
   const [typedLimit, setTypedLimit] = useState(false);
   const [limitSource, setLimitSource] = useState<
     { kind: 'device' | 'type'; percent: number; label?: string } | null
@@ -131,6 +152,10 @@ export default function CalibrationWizard({
       .listDeviceTypes()
       .then(setDeviceTypes)
       .catch(() => setDeviceTypes([]));
+    api
+      .listCertificateTemplates()
+      .then(setTemplates)
+      .catch(() => setTemplates([]));
   }, [open]);
 
   useEffect(() => {
@@ -216,18 +241,42 @@ export default function CalibrationWizard({
         coverageFactor: uncertainty.trim() ? Number(coverage || '2') : null,
         approvedByName: approver.trim() || null,
         overrideReason: overrideReason.trim() || null,
+        certificateTemplateCode: templateCode || null,
+        temperatureStartC: temperatureStart.trim() ? Number(temperatureStart) : null,
+        temperatureEndC: temperatureEnd.trim() ? Number(temperatureEnd) : null,
+        zeroBeforeM1: zeroM1.trim() ? Number(zeroM1) : null,
+        zeroBeforeM2: zeroM2.trim() ? Number(zeroM2) : null,
+        zeroAfterThirdRun: zeroThird.trim() ? Number(zeroThird) : null,
+        referenceZeroDeviation: referenceZero.trim() ? Number(referenceZero) : null,
+        previousCertificateNumber: previousCert.trim() || null,
+        previousCertificateDateUtc: previousDate ? new Date(`${previousDate}T12:00:00Z`).toISOString() : null,
+        signatures: (templates.find((t) => t.code === templateCode)?.signatures ?? []).map((slot: { slot: number; role: string; position?: string | null }) => ({
+          slot: slot.slot,
+          role: slot.role,
+          position: slot.position ?? null,
+          name: (signatureNames[slot.slot] ?? '').trim() || null
+        })),
         readings: readings
           .filter((row) => row.measured.trim() !== '' || row.reference.trim() !== '')
           .map((row) => ({
             point: row.point,
             referenceValue: row.reference.trim() === '' ? null : Number(row.reference),
             measuredValue: row.measured.trim() === '' ? null : Number(row.measured),
+            measuredValue2: row.measured2.trim() === '' ? null : Number(row.measured2),
+            standardValue: row.standardReading.trim() === '' ? null : Number(row.standardReading),
             tolerance: row.tolerance.trim() === '' ? null : Number(row.tolerance),
             acceptancePercent: row.percent,
             unit: null
           }))
       });
       setCreated(row);
+      // One button, and the certificate comes down: no preview screen to confirm, and the dates
+      // are the moment's own.
+      try {
+        downloadBlob(await api.inspectionFormPdf(row.id), `${row.certificateNumber}.pdf`);
+      } catch {
+        // The certificate is issued either way; it downloads again from its row in السجلات.
+      }
       setStep('done');
       onRecorded?.();
     } catch (caught) {
@@ -260,6 +309,12 @@ export default function CalibrationWizard({
   // A result the readings do not support never looks chosen: the pass card is refused, the failure
   // card carries the screen, and the reason field is visibly the thing that unlocks the pass.
   const effectivePass = passed && canPass;
+
+  const template = templates.find((item) => item.code === templateCode) ?? null;
+  const twoRuns = template?.requiresTwoRuns ?? false;
+  const needsDrift = template?.requiresDrift ?? false;
+  const needsBudget = template?.requiresUncertaintyBudget ?? false;
+  const needsPair = (template?.environmentMode ?? 0) === 2;
 
   const steps = useMemo(
     () => [
@@ -339,6 +394,19 @@ export default function CalibrationWizard({
               </span>
             </div>
 
+            <label className="field">
+              <span className="field-label">{t('wiz.form')}</span>
+              <select className="input" value={templateCode} onChange={(event) => setTemplateCode(event.target.value)}>
+                <option value="">{t('wiz.formPick')}</option>
+                {templates.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.code} — {item.name}
+                  </option>
+                ))}
+              </select>
+              <span className="field-hint">{t('wiz.formHint')}</span>
+            </label>
+
             <div className="field">
               <span className="field-label">{t('wiz.result')}</span>
               <div className="wiz-choices">
@@ -367,15 +435,17 @@ export default function CalibrationWizard({
               <span className="field-label">{t('wiz.points')}</span>
               <span className="field-hint">{t('wiz.pointsHint')}</span>
               <div className="readings">
-                <div className="readings-head">
+                <div className={`readings-head ${twoRuns ? 'is-two-runs' : ''}`}>
                   <span>{t('wiz.point')}</span>
                   <span>{t('wiz.reference')}</span>
                   <span>{t('wiz.measured')}</span>
+                  {twoRuns ? <span>{t('wiz.measured2')}</span> : null}
+                  {twoRuns ? <span>{t('wiz.standardReading')}</span> : null}
                   <span>{t('wiz.limit')}</span>
                   <span>{t('wiz.verdict')}</span>
                 </div>
                 {readings.map((row, index) => (
-                  <div className="readings-row" key={index}>
+                  <div className={`readings-row ${twoRuns ? 'is-two-runs' : ''}`} key={index}>
                     <input
                       className="input"
                       value={row.point}
@@ -407,6 +477,34 @@ export default function CalibrationWizard({
                         )
                       }
                     />
+                    {twoRuns ? (
+                      <input
+                        className="input mono"
+                        dir="ltr"
+                        inputMode="decimal"
+                        value={row.measured2}
+                        onChange={(event) =>
+                          setReadings((current) =>
+                            current.map((item, i) => (i === index ? { ...item, measured2: event.target.value } : item))
+                          )
+                        }
+                      />
+                    ) : null}
+                    {twoRuns ? (
+                      <input
+                        className="input mono"
+                        dir="ltr"
+                        inputMode="decimal"
+                        value={row.standardReading}
+                        onChange={(event) =>
+                          setReadings((current) =>
+                            current.map((item, i) =>
+                              i === index ? { ...item, standardReading: event.target.value } : item
+                            )
+                          )
+                        }
+                      />
+                    ) : null}
                     <input
                       className="input mono"
                       dir="ltr"
@@ -465,7 +563,7 @@ export default function CalibrationWizard({
                   onClick={() =>
                     setReadings((current) => [
                       ...current,
-                      { point: '', reference: '', measured: '', tolerance: '', percent: null }
+                      { point: '', reference: '', measured: '', measured2: '', standardReading: '', tolerance: '', percent: null }
                     ])
                   }
                 >
@@ -587,6 +685,64 @@ export default function CalibrationWizard({
                   <span className="field-label">{t('wiz.coverage')}</span>
                   <input className="input mono" dir="ltr" inputMode="decimal" value={coverage} onChange={(e) => setCoverage(e.target.value)} />
                 </label>
+                {needsPair ? (
+                  <>
+                    <label className="field">
+                      <span className="field-label">{t('wiz.tempStart')}</span>
+                      <input className="input mono" dir="ltr" inputMode="decimal" value={temperatureStart} onChange={(e) => setTemperatureStart(e.target.value)} />
+                    </label>
+                    <label className="field">
+                      <span className="field-label">{t('wiz.tempEnd')}</span>
+                      <input className="input mono" dir="ltr" inputMode="decimal" value={temperatureEnd} onChange={(e) => setTemperatureEnd(e.target.value)} />
+                    </label>
+                  </>
+                ) : null}
+
+                {needsBudget ? (
+                  <>
+                    <label className="field">
+                      <span className="field-label">{t('wiz.zeroM1')}</span>
+                      <input className="input mono" dir="ltr" inputMode="decimal" value={zeroM1} onChange={(e) => setZeroM1(e.target.value)} />
+                    </label>
+                    <label className="field">
+                      <span className="field-label">{t('wiz.zeroM2')}</span>
+                      <input className="input mono" dir="ltr" inputMode="decimal" value={zeroM2} onChange={(e) => setZeroM2(e.target.value)} />
+                    </label>
+                    <label className="field">
+                      <span className="field-label">{t('wiz.zeroThird')}</span>
+                      <input className="input mono" dir="ltr" inputMode="decimal" value={zeroThird} onChange={(e) => setZeroThird(e.target.value)} />
+                    </label>
+                    <label className="field">
+                      <span className="field-label">{t('wiz.referenceZero')}</span>
+                      <input className="input mono" dir="ltr" inputMode="decimal" value={referenceZero} onChange={(e) => setReferenceZero(e.target.value)} />
+                    </label>
+                  </>
+                ) : null}
+
+                {needsDrift ? (
+                  <>
+                    <label className="field">
+                      <span className="field-label">{t('wiz.previousCert')}</span>
+                      <input className="input mono" dir="ltr" value={previousCert} onChange={(e) => setPreviousCert(e.target.value)} />
+                    </label>
+                    <DateField label={t('wiz.previousDate')} value={previousDate} onChange={setPreviousDate} />
+                  </>
+                ) : null}
+
+                {(template?.signatures ?? []).map((slot) => (
+                  <label className="field" key={slot.slot}>
+                    <span className="field-label">
+                      {slot.role}
+                      {slot.position ? ` · ${slot.position}` : ''}
+                    </span>
+                    <input
+                      className="input"
+                      value={signatureNames[slot.slot] ?? ''}
+                      onChange={(e) => setSignatureNames((current) => ({ ...current, [slot.slot]: e.target.value }))}
+                    />
+                  </label>
+                ))}
+
                 <label className="field">
                   <span className="field-label">{t('wiz.approver')}</span>
                   <input className="input" value={approver} onChange={(e) => setApprover(e.target.value)} />
@@ -628,7 +784,7 @@ export default function CalibrationWizard({
                 type="button"
                 className="btn btn-ghost"
                 onClick={async () => {
-                  const blob = await api.getCertificatePdf(created.id);
+                  const blob = await api.inspectionFormPdf(created.id);
                   downloadBlob(blob, `${created.certificateNumber}.pdf`);
                 }}
               >

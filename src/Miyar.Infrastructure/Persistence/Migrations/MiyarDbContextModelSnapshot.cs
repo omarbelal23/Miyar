@@ -101,22 +101,30 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("AccreditationBody")
+                        .HasMaxLength(60)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("AccreditationNumber")
+                        .HasMaxLength(60)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Code")
                         .IsRequired()
+                        .HasMaxLength(40)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("DefaultProcedure")
+                        .HasMaxLength(60)
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("EnvironmentMode")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("FooterText")
+                        .HasMaxLength(1200)
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("IsActive")
@@ -124,12 +132,10 @@ namespace Miyar.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(160)
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("RequiresDrift")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<bool>("RequiresEnvironmentPair")
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("RequiresTwoRuns")
@@ -143,6 +149,7 @@ namespace Miyar.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("ToleranceBasis")
                         .IsRequired()
+                        .HasMaxLength(60)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -150,7 +157,160 @@ namespace Miyar.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Code")
+                        .IsUnique();
+
                     b.ToTable("CertificateTemplates");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            AccreditationBody = "EGAC",
+                            AccreditationNumber = "040513/1",
+                            Code = "F/AD.P/11/03",
+                            CreatedAtUtc = new DateTime(2026, 12, 21, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DefaultProcedure = "Tech.P/17",
+                            EnvironmentMode = 2,
+                            FooterText = "This certificate is issued in accordance with the requirements of the Egyptian Accreditation Council (EGAC). It provides traceability of measurement to recognised national standards and to units of measurement realised at the national laboratories. This certificate may not be reproduced other than in full, except with the prior written approval of the issuing laboratory.",
+                            IsActive = true,
+                            Name = "شهادة معايرة معتمدة (EGAC)",
+                            RequiresDrift = true,
+                            RequiresTwoRuns = true,
+                            RequiresUncertaintyBudget = true,
+                            SignatureSlots = 3,
+                            ToleranceBasis = "accuracy_class_fs"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            AccreditationBody = "ISO 17025",
+                            Code = "F/AD.P/11/01",
+                            CreatedAtUtc = new DateTime(2026, 12, 21, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DefaultProcedure = "Tech.P/20",
+                            EnvironmentMode = 1,
+                            FooterText = "This certificate is issued in accordance with the requirements of ISO 17025. It provides traceability of measurement to recognised national standards and to units of measurement realised at the national laboratories. This certificate may not be reproduced other than in full, except with the prior written approval of the issuing laboratory.",
+                            IsActive = true,
+                            Name = "شهادة معايرة غير معتمدة (ISO 17025)",
+                            RequiresDrift = false,
+                            RequiresTwoRuns = false,
+                            RequiresUncertaintyBudget = false,
+                            SignatureSlots = 2,
+                            ToleranceBasis = "accuracy_class_fs"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Code = "N/523/4-A",
+                            CreatedAtUtc = new DateTime(2026, 12, 21, 0, 0, 0, 0, DateTimeKind.Utc),
+                            EnvironmentMode = 1,
+                            IsActive = true,
+                            Name = "شهادة معايرة داخلية",
+                            RequiresDrift = false,
+                            RequiresTwoRuns = false,
+                            RequiresUncertaintyBudget = false,
+                            SignatureSlots = 1,
+                            ToleranceBasis = "none"
+                        });
+                });
+
+            modelBuilder.Entity("Miyar.Domain.Entities.CertificateTemplateSignature", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CertificateTemplateId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Position")
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Slot")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CertificateTemplateId");
+
+                    b.ToTable("CertificateTemplateSignature");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CertificateTemplateId = 1,
+                            CreatedAtUtc = new DateTime(2026, 12, 21, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsRequired = true,
+                            Position = "Lab Technician",
+                            Role = "Calibrated by",
+                            Slot = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CertificateTemplateId = 1,
+                            CreatedAtUtc = new DateTime(2026, 12, 21, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsRequired = true,
+                            Position = "Lab Section Head",
+                            Role = "Reviewed by",
+                            Slot = 2
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CertificateTemplateId = 1,
+                            CreatedAtUtc = new DateTime(2026, 12, 21, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsRequired = true,
+                            Position = "Lab Technical Manager",
+                            Role = "Approved by",
+                            Slot = 3
+                        },
+                        new
+                        {
+                            Id = 4,
+                            CertificateTemplateId = 2,
+                            CreatedAtUtc = new DateTime(2026, 12, 21, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsRequired = true,
+                            Position = "Lab Technician",
+                            Role = "Calibrated by",
+                            Slot = 1
+                        },
+                        new
+                        {
+                            Id = 5,
+                            CertificateTemplateId = 2,
+                            CreatedAtUtc = new DateTime(2026, 12, 21, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsRequired = true,
+                            Position = "Lab Section Head",
+                            Role = "Approved by",
+                            Slot = 2
+                        },
+                        new
+                        {
+                            Id = 6,
+                            CertificateTemplateId = 3,
+                            CreatedAtUtc = new DateTime(2026, 12, 21, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsRequired = true,
+                            Position = "Lab Technician",
+                            Role = "Calibrated by",
+                            Slot = 1
+                        });
                 });
 
             modelBuilder.Entity("Miyar.Domain.Entities.Department", b =>
@@ -939,6 +1099,17 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                     b.ToTable("Users", (string)null);
                 });
 
+            modelBuilder.Entity("Miyar.Domain.Entities.CertificateTemplateSignature", b =>
+                {
+                    b.HasOne("Miyar.Domain.Entities.CertificateTemplate", "CertificateTemplate")
+                        .WithMany("Signatures")
+                        .HasForeignKey("CertificateTemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CertificateTemplate");
+                });
+
             modelBuilder.Entity("Miyar.Domain.Entities.EmployeeComplaint", b =>
                 {
                     b.HasOne("Miyar.Domain.Entities.User", "ReportedBy")
@@ -1065,6 +1236,11 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Department");
+                });
+
+            modelBuilder.Entity("Miyar.Domain.Entities.CertificateTemplate", b =>
+                {
+                    b.Navigation("Signatures");
                 });
 
             modelBuilder.Entity("Miyar.Domain.Entities.Department", b =>

@@ -79,7 +79,7 @@ export default function InspectionPanel({
                   type="button"
                   className="btn btn-ghost btn-sm"
                   onClick={async () => {
-                    const blob = await api.getCertificatePdf(row.id);
+                    const blob = await api.inspectionFormPdf(row.id);
                     downloadBlob(blob, `${row.certificateNumber}.pdf`);
                   }}
                 >

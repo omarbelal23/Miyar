@@ -19,7 +19,7 @@ export default function Inspections() {
 
   const downloadCertificate = async (row: Inspection) => {
     try {
-      const blob = await api.getCertificatePdf(row.id);
+      const blob = await api.inspectionFormPdf(row.id);
       downloadBlob(blob, `${row.certificateNumber}.pdf`);
     } catch {
       /* the row's own error surface is enough: a failed download leaves the screen as it was */

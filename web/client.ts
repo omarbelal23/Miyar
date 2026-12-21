@@ -9,6 +9,7 @@ import type {
   InspectionStats,
   CreateDepartmentRequest,
   DeviceType,
+  CertificateTemplate,
   CreateEquipmentRequest,
   CreateUserRequest,
   Department,
@@ -361,6 +362,8 @@ export const api = {
     request<Inspection>(`/inspections/certificate/${encodeURIComponent(certificateNumber)}`),
   inspectionStats: () => request<InspectionStats>('/inspections/stats'),
   getCertificatePdf: (id: number) => fetchBlob(`/inspections/${id}/certificate.pdf`),
+  /** The lab's own form for this job, printed from the template it was issued under. */
+  inspectionFormPdf: (id: number) => fetchBlob(`/inspections/${id}/form.pdf`),
   exportInspections: (params: { equipmentId?: number; departmentId?: number; search?: string; result?: string; format: 'xlsx' | 'pdf' }) =>
     fetchBlob(`/inspections/export${query({ ...params })}`),
   createInspection: (payload: CreateInspectionRequest) =>
@@ -382,6 +385,7 @@ export const api = {
 
   // ---- departments ----
   listDeviceTypes: () => request<DeviceType[]>('/device-types'),
+  listCertificateTemplates: () => request<CertificateTemplate[]>('/certificate-templates'),
   setDeviceType: (payload: { name: string; acceptancePercentFs: number | null }) =>
     request<DeviceType>('/device-types', { method: 'PUT', body: payload }),
 

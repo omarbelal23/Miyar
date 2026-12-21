@@ -79,6 +79,7 @@ builder.Services.AddScoped<IAppLinkBuilder, Miyar.Api.Services.PublicAddressLink
 builder.Services.AddSingleton<IInspectionExport, Miyar.Infrastructure.Exports.InspectionExportService>();
 builder.Services.AddScoped<Miyar.Application.Printables.PrintablesService>();
 builder.Services.AddSingleton<Miyar.Application.Abstractions.ILabFormPdf, Miyar.Infrastructure.Printables.LabFormPdfService>();
+builder.Services.AddSingleton<Miyar.Infrastructure.Certificates.CalibrationFormPdfService>();
 builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();
 builder.Services.AddScoped<DbSeeder>();
 

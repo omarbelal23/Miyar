@@ -40,6 +40,26 @@ export interface Equipment {
   acceptancePercentFs?: number | null;
 }
 
+export interface CertificateTemplateSlot {
+  slot: number;
+  role: string;
+  position?: string | null;
+}
+
+export interface CertificateTemplate {
+  code: string;
+  name: string;
+  accreditationBody?: string | null;
+  accreditationNumber?: string | null;
+  requiresTwoRuns: boolean;
+  requiresDrift: boolean;
+  requiresUncertaintyBudget: boolean;
+  environmentMode: number;
+  toleranceBasis: string;
+  defaultProcedure?: string | null;
+  signatures: CertificateTemplateSlot[];
+}
+
 export interface DeviceType {
   name: string;
   displayName: string;
@@ -227,6 +247,17 @@ export interface CreateReadingRequest {
   unit?: string | null;
   /** The device's acceptance percentage when that is where the limit came from. */
   acceptancePercent?: number | null;
+  /** The second run (M2), on the forms that take two runs per point. */
+  measuredValue2?: number | null;
+  /** What the reference standard read at this nominal point. */
+  standardValue?: number | null;
+}
+
+export interface CreateSignatureRequest {
+  slot: number;
+  role?: string | null;
+  position?: string | null;
+  name?: string | null;
 }
 
 export interface CreateInspectionRequest {
@@ -248,6 +279,16 @@ export interface CreateInspectionRequest {
   approvedByName?: string | null;
   overrideReason?: string | null;
   readings?: CreateReadingRequest[] | null;
+  certificateTemplateCode?: string | null;
+  temperatureStartC?: number | null;
+  temperatureEndC?: number | null;
+  zeroBeforeM1?: number | null;
+  zeroBeforeM2?: number | null;
+  zeroAfterThirdRun?: number | null;
+  referenceZeroDeviation?: number | null;
+  previousCertificateNumber?: string | null;
+  previousCertificateDateUtc?: string | null;
+  signatures?: CreateSignatureRequest[] | null;
 }
 
 export interface InspectionStats {

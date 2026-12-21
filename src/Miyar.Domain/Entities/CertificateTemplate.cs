@@ -42,15 +42,23 @@ public class CertificateTemplate : BaseEntity
     /// <summary>The ten-component uncertainty budget with its divisors and K.</summary>
     public bool RequiresUncertaintyBudget { get; set; }
 
-    /// <summary>Temperature at the start and at the end, with the average and the delta.</summary>
-    public bool RequiresEnvironmentPair { get; set; }
+    /// <summary>
+    /// How the form prints the environment: 0 nothing measured, 1 measured values in the device
+    /// block (the internal form prints temperature and humidity there), 2 a start/end pair with the
+    /// average and the delta (the accredited record sheet). All three forms also print the lab's
+    /// allowed limits in the conditions line, which is not this switch.
+    /// </summary>
+    public int EnvironmentMode { get; set; }
 
     /// <summary>
-    /// How the tolerance line is worded: "Accuracy Class % x FS" on both forms we have, so the
-    /// tolerance is the accuracy class times full scale, and the paper prints both the class and
-    /// the figure it produced.
+    /// How the tolerance line is worded, or whether there is one at all: "accuracy_class_fs" prints
+    /// "Accuracy Class 1% x FS = 1.6 bar" (both external forms), "none" prints no tolerance line
+    /// (the internal form has none), and the device block still prints the accuracy class itself.
     /// </summary>
     public string ToleranceBasis { get; set; } = "accuracy_class_fs";
 
     public bool IsActive { get; set; } = true;
+
+    /// <summary>The signature blocks this form prints, in order.</summary>
+    public ICollection<CertificateTemplateSignature> Signatures { get; set; } = new List<CertificateTemplateSignature>();
 }

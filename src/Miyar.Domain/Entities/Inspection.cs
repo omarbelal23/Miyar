@@ -128,4 +128,7 @@ public class Inspection : BaseEntity
     public DateTime? PreviousCertificateDateUtc { get; set; }
 
     public ICollection<InspectionReading> Readings { get; set; } = new List<InspectionReading>();
+
+    /// <summary>The signature blocks this job carries, in the order the form prints them.</summary>
+    public ICollection<InspectionSignature> Signatures { get; set; } = new List<InspectionSignature>();
 }

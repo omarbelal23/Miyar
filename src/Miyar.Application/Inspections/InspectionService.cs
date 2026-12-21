@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Miyar.Application.Abstractions;
+using Miyar.Application.Certificates;
 using Miyar.Application.Common;
 using Miyar.Application.Localization;
 using Miyar.Domain.Common;
@@ -294,6 +295,174 @@ public class InspectionService
             inspection.Readings.Any(r => r.Tolerance is not null));
     }
 
+    /// <summary>
+    /// Everything the printed form needs, gathered once. The template stored on the inspection
+    /// decides which blocks appear, so a certificate reprinted later prints the form it was issued
+    /// on - not today's default.
+    /// </summary>
+    public async Task<CalibrationFormData> GetFormDataAsync(int id, CancellationToken cancellationToken)
+    {
+        var inspection = await _db.Inspections
+            .AsNoTracking()
+            .Include(i => i.Equipment)
+            .Include(i => i.Department)
+            .Include(i => i.Readings)
+            .Include(i => i.Signatures)
+            .FirstOrDefaultAsync(i => i.Id == id, cancellationToken);
+
+        if (inspection is null || !CanSee(inspection.DepartmentId))
+        {
+            throw new NotFoundException(MessageKeys.InspectionNotFound, id);
+        }
+
+        var equipment = inspection.Equipment!;
+        var department = inspection.Department;
+
+        var template = await _db.CertificateTemplates
+            .AsNoTracking()
+            .Include(t => t.Signatures)
+            .FirstOrDefaultAsync(t => t.Code == (inspection.CertificateTemplateCode ?? "F/AD.P/11/03"), cancellationToken)
+            ?? await _db.CertificateTemplates.AsNoTracking().Include(t => t.Signatures)
+                .FirstAsync(t => t.Code == "F/AD.P/11/03", cancellationToken);
+
+        var accuracyClass = equipment.AcceptancePercentFs
+                            ?? await TypePercentAsync(equipment.DeviceType, cancellationToken);
+
+        var fullScale = equipment.RangeFrom is not null && equipment.RangeTo is not null
+            ? equipment.RangeTo - equipment.RangeFrom
+            : null;
+
+        decimal? tolerance = accuracyClass is > 0 && fullScale is > 0
+            ? Math.Round(accuracyClass.Value / 100m * fullScale.Value, 6)
+            : null;
+
+        var standard = ResolveStandard(inspection, equipment);
+
+        var signatures = inspection.Signatures.Count > 0
+            ? inspection.Signatures.OrderBy(s => s.Slot)
+                .Select(s => new FormSignature(s.Slot, s.Role, s.Position, s.Name))
+                .ToList()
+            : template.Signatures.OrderBy(s => s.Slot)
+                .Select(s => new FormSignature(s.Slot, s.Role, s.Position, null))
+                .ToList();
+
+        var points = inspection.Readings
+            .OrderBy(r => r.Position)
+            .Select(r => new FormPoint(
+                r.Position, r.ReferenceValue, r.MeasuredValue, r.MeasuredValue2, r.StandardValue,
+                r.MeanValue, r.HysteresisValue, r.DriftValue, r.ErrorValue, null, r.UncertaintyExpanded,
+                r.UncertaintyStd, r.UncertaintyStdDrift, r.UncertaintyTemperature, r.UncertaintyStdError,
+                r.UncertaintyStdResolution, r.UncertaintyZeroDeviation, r.UncertaintyHysteresis,
+                r.UncertaintyUutResolution, r.UncertaintyHead, r.UncertaintyCombined))
+            .ToList();
+
+        var party = new FormParty(department?.NameEn ?? department?.NameAr, department?.Address, department?.Telephones, department?.Faxes);
+
+        return new CalibrationFormData(
+            template.Code,
+            template.Name,
+            template.AccreditationBody,
+            template.AccreditationNumber,
+            template.FooterText,
+            template.RequiresTwoRuns,
+            template.RequiresDrift,
+            template.RequiresUncertaintyBudget,
+            template.EnvironmentMode,
+            template.ToleranceBasis,
+            inspection.CertificateNumber,
+            inspection.CreatedAtUtc,
+            inspection.InspectedAtUtc,
+            inspection.Passed ? inspection.NextDueAtUtc : null,
+            null,
+            inspection.ProcedureRef ?? template.DefaultProcedure,
+            department?.NameAr,
+            "23 ± 5 °C",
+            "50 ± 30 %",
+            party,
+            party,
+            new FormDevice(
+                equipment.DeviceType,
+                equipment.Label,
+                equipment.SerialNumber,
+                equipment.Range,
+                equipment.Manufacture,
+                equipment.ModelType,
+                equipment.ResolutionValue,
+                accuracyClass,
+                "% FS"),
+            new FormStandard(
+                department?.ReferenceStandardDescription ?? standard.Name,
+                department?.ReferenceStandardType,
+                department?.ReferenceStandardSerial,
+                department?.ReferenceStandardUncertainty,
+                department?.ReferenceStandardUncertaintyUnit,
+                department?.ReferenceStandardResolution,
+                standard.DueAtUtc),
+            inspection.TemperatureC,
+            inspection.HumidityPercent,
+            inspection.TemperatureStartC,
+            inspection.TemperatureEndC,
+            inspection.ZeroBeforeM1,
+            inspection.ZeroBeforeM2,
+            inspection.ZeroAfterThirdRun,
+            inspection.ReferenceZeroDeviation,
+            points,
+            signatures,
+            tolerance,
+            accuracyClass,
+            equipment.Unit,
+            inspection.PreviousCertificateNumber,
+            inspection.PreviousCertificateDateUtc,
+            null,
+            null,
+            string.IsNullOrWhiteSpace(standard.Name)
+            && string.IsNullOrWhiteSpace(department?.ReferenceStandardName)
+            && string.IsNullOrWhiteSpace(department?.ReferenceStandardDescription),
+            inspection.Readings.Any(r => r.Tolerance is not null));
+    }
+
+    /// <summary>One component over its divisor, or null when the component was never recorded.</summary>
+    private static decimal? Divide(decimal? value, decimal divisor) =>
+        value is null || divisor == 0 ? null : value.Value / divisor;
+
+    /// <summary>
+    /// The uncertainty components the lab's own records supply. Everything not recorded stays null
+    /// rather than zero: an absent component prints "—" and is left out of the root sum square, so
+    /// the reported uncertainty never claims a certainty the lab did not establish.
+    /// </summary>
+    private async Task<(decimal? Std, decimal? StdDrift, decimal? Temperature, decimal? StdError, decimal? StdResolution, decimal? UutResolution, decimal? Head)> BuildBudgetAsync(
+        Equipment equipment,
+        CreateInspectionRequest request,
+        Inspection inspection,
+        CancellationToken cancellationToken)
+    {
+        var department = await _db.Departments
+            .AsNoTracking()
+            .FirstOrDefaultAsync(d => d.Id == equipment.DepartmentId, cancellationToken);
+
+        static decimal? Parse(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return null;
+            }
+
+            var match = System.Text.RegularExpressions.Regex.Match(value, @"-?\d+(?:[.,]\d+)?");
+            return match.Success && decimal.TryParse(match.Value.Replace(',', '.'), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var parsed)
+                ? parsed
+                : null;
+        }
+
+        return (
+            department?.ReferenceStandardUncertainty,
+            null,
+            null,
+            null,
+            Parse(department?.ReferenceStandardResolution),
+            Parse(equipment.ResolutionValue),
+            null);
+    }
+
     /// <summary>The percentage a device's type carries, or null when nobody has decided it.</summary>
     private async Task<decimal?> TypePercentAsync(string? deviceType, CancellationToken cancellationToken)
     {
@@ -486,7 +655,17 @@ public class InspectionService
             DecisionRule = Trim(request.DecisionRule) ?? BuildDecisionRule(request.Readings, equipment.Unit),
             ApprovedByName = Trim(request.ApprovedByName),
             ApprovedAtUtc = string.IsNullOrWhiteSpace(request.ApprovedByName) ? null : now,
-            OverrideReason = Trim(request.OverrideReason)
+            OverrideReason = Trim(request.OverrideReason),
+            CertificateTemplateCode = Trim(request.CertificateTemplateCode),
+            TemperatureStartC = request.TemperatureStartC,
+            TemperatureEndC = request.TemperatureEndC,
+            ZeroBeforeM1 = request.ZeroBeforeM1,
+            ZeroBeforeM2 = request.ZeroBeforeM2,
+            ZeroAfterThirdRun = request.ZeroAfterThirdRun,
+            ReferenceZeroDeviation = request.ReferenceZeroDeviation,
+            PreviousCertificateNumber = Trim(request.PreviousCertificateNumber),
+            PreviousCertificateDateUtc = request.PreviousCertificateDateUtc?.ToUniversalTime(),
+            PreviousInspectionId = request.PreviousInspectionId
         };
 
         // The points are the measurement, so they are written with the inspection, in order, with
@@ -500,8 +679,21 @@ public class InspectionService
             }
 
             position++;
-            decimal? error = reading.MeasuredValue is not null && reading.ReferenceValue is not null
-                ? reading.MeasuredValue - reading.ReferenceValue
+
+            // Two runs make a mean and a hysteresis; one run makes a mean of one. The mean is what
+            // the error is measured from, which is why the accredited sheet computes it first.
+            decimal? mean = reading.MeasuredValue is null
+                ? null
+                : reading.MeasuredValue2 is null
+                    ? reading.MeasuredValue
+                    : Math.Round((reading.MeasuredValue.Value + reading.MeasuredValue2.Value) / 2m, 6);
+
+            decimal? error = mean is not null && reading.ReferenceValue is not null
+                ? mean - reading.ReferenceValue
+                : null;
+
+            decimal? hysteresis = reading.MeasuredValue is not null && reading.MeasuredValue2 is not null
+                ? Math.Abs(reading.MeasuredValue.Value - reading.MeasuredValue2.Value)
                 : null;
 
             // A limit nobody typed is computed from the acceptance percentage and the device's full
@@ -529,6 +721,10 @@ public class InspectionService
                 ErrorValue = error,
                 Tolerance = tolerance,
                 AcceptancePercent = tolerance is null ? null : acceptancePercent,
+                MeasuredValue2 = reading.MeasuredValue2,
+                StandardValue = reading.StandardValue,
+                MeanValue = mean,
+                HysteresisValue = hysteresis,
                 Unit = Trim(reading.Unit) ?? equipment.Unit,
                 Passed = passed
             });
@@ -555,6 +751,73 @@ public class InspectionService
             // the certificate records what was found, and the device waits for a pass.
             equipment.IsOutOfService = true;
             equipment.UpdatedAtUtc = now;
+        }
+
+        // Drift is this year's mean against last year's at the same point. The previous sheet may be
+        // one of ours (linked) or one the lab holds on paper, in which case there is no drift to
+        // compute and the column prints "—" rather than a made-up zero.
+        if (request.PreviousInspectionId is not null)
+        {
+            var previous = await _db.InspectionReadings
+                .AsNoTracking()
+                .Where(r => r.InspectionId == request.PreviousInspectionId.Value)
+                .ToListAsync(cancellationToken);
+
+            foreach (var point in inspection.Readings)
+            {
+                var before = previous.FirstOrDefault(p => p.Position == point.Position);
+                if (before?.MeanValue is not null && point.MeanValue is not null)
+                {
+                    point.DriftValue = point.MeanValue - before.MeanValue;
+                }
+            }
+        }
+
+        // The budget: each component is divided by its divisor (normal 2, rectangular √3) and the
+        // combined uncertainty is their root sum square; the expanded one is K times that. Only the
+        // components the lab has data for are stored - the rest stay null and print "—", because a
+        // zero would claim there is no uncertainty there.
+        var budget = await BuildBudgetAsync(equipment, request, inspection, cancellationToken);
+        foreach (var point in inspection.Readings)
+        {
+            point.UncertaintyStd = budget.Std;
+            point.UncertaintyStdDrift = budget.StdDrift;
+            point.UncertaintyTemperature = budget.Temperature;
+            point.UncertaintyStdError = budget.StdError;
+            point.UncertaintyStdResolution = budget.StdResolution;
+            point.UncertaintyZeroDeviation = inspection.ZeroBeforeM1;
+            point.UncertaintyHysteresis = point.HysteresisValue;
+            point.UncertaintyUutResolution = budget.UutResolution;
+            point.UncertaintyHead = budget.Head;
+
+            var parts = new[]
+            {
+                Divide(budget.Std, 2m), Divide(budget.StdDrift, (decimal)Math.Sqrt(3)),
+                Divide(budget.Temperature, (decimal)Math.Sqrt(3)), Divide(budget.StdError, 2m),
+                Divide(budget.StdResolution, (decimal)Math.Sqrt(3)), Divide(inspection.ZeroBeforeM1, (decimal)Math.Sqrt(3)),
+                Divide(point.HysteresisValue, (decimal)Math.Sqrt(3)), Divide(budget.UutResolution, (decimal)Math.Sqrt(3)),
+                Divide(budget.Head, (decimal)Math.Sqrt(3))
+            };
+
+            var squares = parts.Where(v => v is not null).Select(v => v!.Value * v.Value).ToList();
+            if (squares.Count > 0)
+            {
+                var combined = (decimal)Math.Sqrt((double)squares.Sum());
+                point.UncertaintyCombined = Math.Round(combined, 6);
+                point.UncertaintyExpanded = Math.Round(combined * (request.CoverageFactor ?? 2m), 6);
+            }
+        }
+
+        // Signatures are recorded per job: the form says which slots exist, the job says who signed.
+        foreach (var signature in request.Signatures ?? Array.Empty<CreateSignatureRequest>())
+        {
+            inspection.Signatures.Add(new InspectionSignature
+            {
+                Slot = signature.Slot,
+                Role = Trim(signature.Role) ?? string.Empty,
+                Position = Trim(signature.Position),
+                Name = Trim(signature.Name)
+            });
         }
 
         _db.Inspections.Add(inspection);

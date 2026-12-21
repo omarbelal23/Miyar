@@ -17,6 +17,7 @@ public class InspectionsController : ControllerBase
 {
     private readonly InspectionService _service;
     private readonly ICertificatePdf _certificatePdf;
+    private readonly Miyar.Infrastructure.Certificates.CalibrationFormPdfService _calibrationFormPdf;
     private readonly IAppLinkBuilder _linkBuilder;
     private readonly IInspectionExport _export;
 
@@ -24,12 +25,14 @@ public class InspectionsController : ControllerBase
         InspectionService service,
         ICertificatePdf certificatePdf,
         IAppLinkBuilder linkBuilder,
-        IInspectionExport export)
+        IInspectionExport export,
+        Miyar.Infrastructure.Certificates.CalibrationFormPdfService calibrationFormPdf)
     {
         _service = service;
         _certificatePdf = certificatePdf;
         _linkBuilder = linkBuilder;
         _export = export;
+        _calibrationFormPdf = calibrationFormPdf;
     }
 
     [HttpGet]
@@ -104,6 +107,18 @@ public class InspectionsController : ControllerBase
         var certificate = await _service.GetCertificateAsync(id, cancellationToken);
         var pdf = _certificatePdf.Render(certificate);
         return File(pdf, "application/pdf", $"{certificate.CertificateNumber}.pdf");
+    }
+
+    /// <summary>
+    /// The lab's own form for this inspection, printed from the template the job was issued under.
+    /// One button in the app, one download here; the same call reprints an old certificate.
+    /// </summary>
+    [HttpGet("{id:int}/form.pdf")]
+    public async Task<IActionResult> Form(int id, CancellationToken cancellationToken)
+    {
+        var data = await _service.GetFormDataAsync(id, cancellationToken);
+        var pdf = _calibrationFormPdf.Render(data);
+        return File(pdf, "application/pdf", $"{data.CertificateNumber}.pdf");
     }
 
     [HttpPost]

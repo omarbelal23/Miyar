@@ -460,6 +460,22 @@ const messages = {
   'wiz.overrideReason': ['سبب التجاوز', 'Reason for the override'],
   'wiz.overrideHint': ['مثال: القراءة داخل حد التكرار، والخطأ لا يؤثر على الاستخدام', 'e.g. the reading is within repeatability and the error does not affect use'],
   'wiz.verdict': ['النتيجة', 'Result'],
+  'wiz.form': ['نموذج الشهادة', 'Certificate form'],
+  'wiz.formPick': ['اختر النموذج', 'Choose the form'],
+  'wiz.formHint': [
+    'النموذج هو اللي يحدد اللي الويزارد يطلبه: قراءتين للنقطة، وانحراف عن شهادة سابقة، وميزانية عدم يقين، وتوقيعات.',
+    'The form decides what this wizard asks for: two runs per point, drift against a previous certificate, an uncertainty budget, and the signatures.'
+  ],
+  'wiz.measured2': ['القراءة الثانية M2', 'Second run M2'],
+  'wiz.standardReading': ['قراءة المعيار', 'Standard reading'],
+  'wiz.tempStart': ['الحرارة في البداية (°C)', 'Temperature at start (°C)'],
+  'wiz.tempEnd': ['الحرارة في النهاية (°C)', 'Temperature at end (°C)'],
+  'wiz.zeroM1': ['انحراف الصفر قبل M1', 'Zero deviation before M1'],
+  'wiz.zeroM2': ['انحراف الصفر قبل M2', 'Zero deviation before M2'],
+  'wiz.zeroThird': ['انحراف الصفر بعد التشغيل الثالث', 'Zero deviation after the 3rd run'],
+  'wiz.referenceZero': ['انحراف صفر المرجع', 'Reference zero deviation'],
+  'wiz.previousCert': ['رقم الشهادة السابقة', 'Previous certificate number'],
+  'wiz.previousDate': ['تاريخ الشهادة السابقة', 'Previous certificate date'],
   'wiz.limitFromType': [
     'الحد من نوع الجهاز: {name} — {p}% من المدى.',
     'Limit from the device type: {name} - {p}% of full scale.'
