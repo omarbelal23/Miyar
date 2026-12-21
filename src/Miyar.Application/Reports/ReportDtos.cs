@@ -77,6 +77,17 @@ public sealed record PeriodDueDeviceDto(
 /// "Nothing recorded against it" means: due inside the period, and no inspection of that device
 /// inside the period.
 /// </summary>
+/// <summary>One certificate recorded inside the period, for the exported workbook.</summary>
+public sealed record PeriodDoneRowDto(
+    string CertificateNumber,
+    string Label,
+    string SerialNumber,
+    string DepartmentNameAr,
+    string DepartmentNameEn,
+    bool Passed,
+    string InspectorName,
+    DateTime InspectedAtUtc);
+
 public sealed record PeriodReportDto(
     DateTime From,
     DateTime To,
@@ -91,4 +102,6 @@ public sealed record PeriodReportDto(
     int CarriedOver,
     IReadOnlyList<PeriodDueDeviceDto> Missed,
     IReadOnlyList<PeriodDueDeviceDto> Carried,
+    IReadOnlyList<PeriodDoneRowDto> Rows,
+    int PdfPages,
     DateTime GeneratedAtUtc);

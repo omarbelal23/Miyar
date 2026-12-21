@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Miyar.Application.Abstractions;
 using Miyar.Application.Reports;
 
 namespace Miyar.Api.Controllers;
@@ -14,10 +15,12 @@ namespace Miyar.Api.Controllers;
 public class ReportsController : ControllerBase
 {
     private readonly ReportsService _service;
+    private readonly IPeriodExport _export;
 
-    public ReportsController(ReportsService service)
+    public ReportsController(ReportsService service, IPeriodExport export)
     {
         _service = service;
+        _export = export;
     }
 
     [HttpGet]
@@ -31,4 +34,32 @@ public class ReportsController : ControllerBase
         [FromQuery] DateOnly to,
         CancellationToken cancellationToken) =>
         Ok(await _service.GetPeriodAsync(from, to, cancellationToken));
+
+    /// <summary>
+    /// The same period as a file. Built from the same object the screen draws, in the same request
+    /// path, so the paper cannot disagree with what he just looked at.
+    /// </summary>
+    [HttpGet("period/export")]
+    public async Task<IActionResult> Export(
+        [FromQuery] DateOnly from,
+        [FromQuery] DateOnly to,
+        [FromQuery] string format,
+        CancellationToken cancellationToken)
+    {
+        var period = await _service.GetPeriodAsync(from, to, cancellationToken);
+        const string lab = "الإدارة العامة للمعامل";
+
+        if (string.Equals(format, "xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            return File(
+                _export.Excel(period, lab),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                $"miyar-period-{from:yyyyMMdd}-{to:yyyyMMdd}.xlsx");
+        }
+
+        return File(
+            _export.Pdf(period, lab),
+            "application/pdf",
+            $"miyar-period-{from:yyyyMMdd}-{to:yyyyMMdd}.pdf");
+    }
 }

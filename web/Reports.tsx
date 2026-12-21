@@ -178,6 +178,29 @@ export default function Reports() {
           </div>
         ) : null}
 
+        <div className="period-export">
+          <button
+            type="button"
+            className="paper-btn"
+            disabled={busy !== null}
+            onClick={() => void download('pdf', api.exportPeriod(from, to, 'pdf'), `miyar-period-${from}-${to}.pdf`)}
+          >
+            <span className="paper-title">{t('period.exportPdf')}</span>
+            <span className="paper-sub">
+              {period ? t('period.pdfPages', { n: period.pdfPages }) : t('period.exportPdfSub')}
+            </span>
+          </button>
+          <button
+            type="button"
+            className="paper-btn"
+            disabled={busy !== null}
+            onClick={() => void download('xlsx', api.exportPeriod(from, to, 'xlsx'), `miyar-period-${from}-${to}.xlsx`)}
+          >
+            <span className="paper-title">{t('period.exportExcel')}</span>
+            <span className="paper-sub">{t('period.exportExcelSub')}</span>
+          </button>
+        </div>
+
         <p className="card-foot">{t('period.rule')}</p>
         <p className="card-foot">{t('period.missedRule')}</p>
         <p className="card-foot">{t('period.reconcile')}</p>

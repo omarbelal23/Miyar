@@ -224,6 +224,11 @@ export interface PeriodPayload {
   dueDone: number;
   dueMissed: number;
   carriedOver: number;
+  rows: Array<{
+    certificateNumber: string; label: string; serialNumber: string; departmentNameAr: string;
+    departmentNameEn: string; passed: boolean; inspectorName: string; inspectedAtUtc: string;
+  }>;
+  pdfPages: number;
   missed: Array<{
     equipmentId: number; label: string; serialNumber: string; departmentNameAr: string;
     departmentNameEn: string; dueAtUtc: string;
@@ -331,6 +336,8 @@ export const api = {
 
   getReport: (year?: number) => request<ReportPayload>(`/reports${query({ year })}`),
   getPeriod: (from: string, to: string) => request<PeriodPayload>(`/reports/period${query({ from, to })}`),
+  exportPeriod: (from: string, to: string, format: 'pdf' | 'xlsx') =>
+    fetchBlob(`/reports/period/export${query({ from, to, format })}`),
 
   // ---- inspections ----
   listInspections: (params: { equipmentId?: number; departmentId?: number; search?: string; result?: string; mine?: boolean; page?: number; pageSize?: number }) =>

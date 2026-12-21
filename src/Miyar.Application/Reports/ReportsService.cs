@@ -221,7 +221,18 @@ public class ReportsService
             .AsNoTracking()
             .Where(i => visibleIds.Contains(i.EquipmentId))
             .Where(i => i.InspectedAtUtc >= startUtc && i.InspectedAtUtc < endUtc)
-            .Select(i => new { i.EquipmentId, i.Passed, i.InspectorName })
+            .Select(i => new
+            {
+                i.EquipmentId,
+                i.Passed,
+                i.InspectorName,
+                i.CertificateNumber,
+                i.InspectedAtUtc,
+                Label = i.Equipment!.Label,
+                Serial = i.Equipment.SerialNumber,
+                DepartmentNameAr = i.Department!.NameAr,
+                DepartmentNameEn = i.Department.NameEn
+            })
             .ToListAsync(cancellationToken);
 
         var doneIds = done.Select(d => d.EquipmentId).ToHashSet();
@@ -284,6 +295,29 @@ public class ReportsService
             }
         }
 
+        var doneRows = done
+            .OrderByDescending(d => d.InspectedAtUtc)
+            .Take(2000)
+            .Select(d => new PeriodDoneRowDto(
+                d.CertificateNumber,
+                d.Label,
+                d.Serial,
+                d.DepartmentNameAr,
+                d.DepartmentNameEn,
+                d.Passed,
+                string.IsNullOrWhiteSpace(d.InspectorName) ? "—" : d.InspectorName,
+                d.InspectedAtUtc))
+            .ToList();
+
+        // How many pages the printed sheet will be, said before he prints rather than at the
+        // printer. The summary page carries up to thirty rows of either list; anything beyond
+        // that needs another page. Counted from the rows the file will actually contain, so the
+        // figure is not a guess in the ordinary case (a month with a handful of certificates).
+        const int rowsPerPage = 30;
+        var extraDone = Math.Max(0, (int)Math.Ceiling((doneRows.Count - rowsPerPage) / (double)rowsPerPage));
+        var extraMissed = Math.Max(0, (int)Math.Ceiling((missed.Count - rowsPerPage) / (double)rowsPerPage));
+        var pdfPages = 1 + extraDone + extraMissed;
+
         return new PeriodReportDto(
             startLocal,
             endLocal.AddDays(-1),
@@ -298,6 +332,8 @@ public class ReportsService
             carried.Count,
             missed.OrderBy(m => m.DueAtUtc).Take(20).ToList(),
             carried.OrderBy(m => m.DueAtUtc).Take(20).ToList(),
+            doneRows,
+            pdfPages,
             now);
     }
 

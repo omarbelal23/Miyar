@@ -2904,3 +2904,5 @@ textarea.input {
   .period-range { grid-template-columns: 1fr 1fr; gap: 10px; max-width: none; }
   .period-number { font-size: 30px; }
 }
+
+.period-export { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }

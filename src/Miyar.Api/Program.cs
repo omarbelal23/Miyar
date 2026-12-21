@@ -45,6 +45,7 @@ builder.Services.AddScoped<EquipmentService>();
 builder.Services.AddScoped<InspectionService>();
 builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<Miyar.Application.Reports.ReportsService>();
+builder.Services.AddSingleton<IPeriodExport, Miyar.Infrastructure.Reports.PeriodExportService>();
 builder.Services.AddScoped<FaultService>();
 builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<InventoryImporter>();
