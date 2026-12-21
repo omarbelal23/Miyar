@@ -306,4 +306,5 @@ export interface AuditEntry {
   isBatch?: boolean;
   batchId?: string | null;
   itemCount?: number;
+  subject?: string | null;
 }

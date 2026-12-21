@@ -3007,6 +3007,10 @@ textarea.input {
   min-width: 132px;
   font-size: 12px;
   color: var(--muted, #6b7b75);
+  /* The date and the hour stay one run, in the order the sentence beside them uses: a narrow
+     container must not let the bidi algorithm throw the day number to the far end. */
+  white-space: nowrap;
+  unicode-bidi: isolate;
 }
 @media (max-width: 720px) {
   .audit-batch td {

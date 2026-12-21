@@ -17,7 +17,8 @@ public sealed record AuditDto(
     string Summary,
     bool IsBatch = false,
     string? BatchId = null,
-    int ItemCount = 0);
+    int ItemCount = 0,
+    string? Subject = null);
 
 public sealed record AuditQuery(string? Search, string? Entity, string? Action, int Page = 1, int PageSize = 30);
 
@@ -146,8 +147,54 @@ public class AuditService
             .Select(a => new AuditDto(a.Id, a.AtUtc, a.UserEmail, a.Entity, a.EntityId, a.Action, a.Summary))
             .ToListAsync(cancellationToken);
 
-        return rows
-            .Select(row => row with { Summary = AuditText.Translate(row.Summary) })
-            .ToList();
+        // A line in a batch has to say which record it is about, by name: "قسم «معمل الكهرباء»".
+        // The rows carry the record id, so the names are read once for the page, not per row.
+        var departmentIds = Ids(rows, "Department");
+        var equipmentIds = Ids(rows, "Equipment");
+        var userIds = Ids(rows, "User");
+
+        var departments = await _db.Departments.AsNoTracking()
+            .Where(d => departmentIds.Contains(d.Id))
+            .Select(d => new { d.Id, d.NameAr })
+            .ToDictionaryAsync(d => d.Id, d => d.NameAr, cancellationToken);
+
+        var equipment = await _db.Equipment.AsNoTracking()
+            .Where(e => equipmentIds.Contains(e.Id))
+            .Select(e => new { e.Id, e.Label })
+            .ToDictionaryAsync(e => e.Id, e => e.Label, cancellationToken);
+
+        var users = await _db.Users.AsNoTracking()
+            .Where(u => userIds.Contains(u.Id))
+            .Select(u => new { u.Id, u.Username })
+            .ToDictionaryAsync(u => u.Id, u => u.Username, cancellationToken);
+
+        return rows.Select(row =>
+        {
+            var summary = AuditText.Translate(row.Summary);
+            var id = int.TryParse(row.EntityId, out var parsed) ? parsed : 0;
+
+            string? subject = row.Entity switch
+            {
+                "Department" when departments.TryGetValue(id, out var name) => $"قسم «{name}»",
+                "Equipment" when equipment.TryGetValue(id, out var label) => $"جهاز «{label}»",
+                "User" when users.TryGetValue(id, out var username) => $"حساب «{username}»",
+                _ => null
+            };
+
+            // Archiving a department is one fact, and the stored diff is three columns of machinery.
+            if (row.Entity == "Department" && summary.Contains("مؤرشف") && summary.Contains("نعم"))
+            {
+                summary = $"أُرشف في {AuditText.Moment(row.AtUtc)}؛ بقي محفوظًا واختفى من القوائم";
+            }
+
+            return row with { Summary = summary, Subject = subject };
+        }).ToList();
     }
+
+    private static List<int> Ids(IEnumerable<AuditDto> rows, string entity) =>
+        rows.Where(r => r.Entity == entity)
+            .Select(r => int.TryParse(r.EntityId, out var id) ? id : 0)
+            .Where(id => id > 0)
+            .Distinct()
+            .ToList();
 }

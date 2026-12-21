@@ -246,10 +246,11 @@ export default function Audit() {
                           <ul className="audit-batch-list">
                             {(batchRows[row.batchId ?? ''] ?? []).map((detail) => (
                               <li key={detail.id}>
-                                <span className="audit-batch-when" dir="ltr">
-                                  {formatDateTime24(detail.atUtc, lang)}
+                                <span className="audit-batch-when">{formatDateTime24(detail.atUtc, lang)}</span>
+                                <span className="block">
+                                  {detail.subject ? <strong>{detail.subject}: </strong> : null}
+                                  {detail.summary}
                                 </span>
-                                <span className="block">{detail.summary}</span>
                               </li>
                             ))}
                           </ul>
