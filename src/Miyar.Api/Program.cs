@@ -20,7 +20,6 @@ using Miyar.Application.Departments;
 using Miyar.Application.Devices;
 using Miyar.Application.Imports;
 using Miyar.Application.Planning;
-using Miyar.Application.Inspections;
 using Miyar.Application.Dashboard;
 using Miyar.Application.Audit;
 using Miyar.Application.Faults;

@@ -90,10 +90,10 @@ public class PrintablesService
 
         return rows.Select((e, index) => new PrintableDevice(
                 index + 1,
-                // Two columns, two different jobs: the description says what the device is, the
-                // code column says which device it is. Printing the same value in both, or leaving
-                // the code column dead, makes one of them useless.
-                string.IsNullOrWhiteSpace(e.DeviceType) ? "ــــــ" : e.DeviceType,
+                // The description says what the device is, and it never prints a bare dash: a column
+                // of dashes reads as a broken form to whoever signs it. In order: the type the
+                // register recorded, then the model, then the code.
+                Describe(e.DeviceType, e.PartNumber, e.DeviceCode, e.Label),
                 e.DeviceCode ?? e.Label,
                 Dash(e.PartNumber),
                 Dash(e.SerialNumber),
@@ -114,4 +114,21 @@ public class PrintablesService
     }
 
     private static string Dash(string? value) => string.IsNullOrWhiteSpace(value) ? "ــــــ" : value;
+
+    /// <summary>
+    /// What a device is called on a printed form: its type, else its model, else its code. The same
+    /// order is used wherever a description is printed, so one rule covers every sheet.
+    /// </summary>
+    private static string Describe(params string?[] candidates)
+    {
+        foreach (var candidate in candidates)
+        {
+            if (!string.IsNullOrWhiteSpace(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return "ــــــ";
+    }
 }
