@@ -9,6 +9,13 @@ public class DepartmentConfiguration : IEntityTypeConfiguration<Department>
     public void Configure(EntityTypeBuilder<Department> builder)
     {
         builder.ToTable("Departments");
+
+        // The standard as a record of its own. The typed columns above stay untouched: this is an
+        // additional pointer, and it goes null if the record is removed rather than deleting a lab.
+        builder.HasOne(d => d.ReferenceStandard)
+            .WithMany()
+            .HasForeignKey(d => d.ReferenceStandardId)
+            .OnDelete(DeleteBehavior.SetNull);
         builder.HasKey(d => d.Id);
 
         builder.Property(d => d.NameAr).IsRequired().HasMaxLength(120);

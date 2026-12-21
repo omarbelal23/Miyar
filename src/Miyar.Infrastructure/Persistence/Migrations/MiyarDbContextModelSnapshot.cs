@@ -361,6 +361,9 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ReferenceStandardDueAtUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("ReferenceStandardId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("ReferenceStandardName")
                         .HasColumnType("TEXT");
 
@@ -389,6 +392,8 @@ namespace Miyar.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Code")
                         .IsUnique();
+
+                    b.HasIndex("ReferenceStandardId");
 
                     b.ToTable("Departments", (string)null);
                 });
@@ -1029,6 +1034,87 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                     b.ToTable("InspectionSignatures");
                 });
 
+            modelBuilder.Entity("Miyar.Domain.Entities.ReferenceStandard", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CalibratedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CalibratorAccreditation")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("CertificateDueAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("CertificateIssuedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CertificateNumber")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("DepartmentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("EquipmentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ModelType")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Range")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Resolution")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SerialNumber")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("Uncertainty")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UncertaintyUnit")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("EquipmentId");
+
+                    b.ToTable("ReferenceStandards", (string)null);
+                });
+
             modelBuilder.Entity("Miyar.Domain.Entities.User", b =>
                 {
                     b.Property<int>("Id")
@@ -1108,6 +1194,16 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("CertificateTemplate");
+                });
+
+            modelBuilder.Entity("Miyar.Domain.Entities.Department", b =>
+                {
+                    b.HasOne("Miyar.Domain.Entities.ReferenceStandard", "ReferenceStandard")
+                        .WithMany()
+                        .HasForeignKey("ReferenceStandardId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("ReferenceStandard");
                 });
 
             modelBuilder.Entity("Miyar.Domain.Entities.EmployeeComplaint", b =>
@@ -1220,12 +1316,29 @@ namespace Miyar.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Miyar.Domain.Entities.InspectionSignature", b =>
                 {
                     b.HasOne("Miyar.Domain.Entities.Inspection", "Inspection")
-                        .WithMany()
+                        .WithMany("Signatures")
                         .HasForeignKey("InspectionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Inspection");
+                });
+
+            modelBuilder.Entity("Miyar.Domain.Entities.ReferenceStandard", b =>
+                {
+                    b.HasOne("Miyar.Domain.Entities.Department", "Department")
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Miyar.Domain.Entities.Equipment", "Equipment")
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Department");
+
+                    b.Navigation("Equipment");
                 });
 
             modelBuilder.Entity("Miyar.Domain.Entities.User", b =>
@@ -1258,6 +1371,8 @@ namespace Miyar.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Miyar.Domain.Entities.Inspection", b =>
                 {
                     b.Navigation("Readings");
+
+                    b.Navigation("Signatures");
                 });
 
             modelBuilder.Entity("Miyar.Domain.Entities.User", b =>

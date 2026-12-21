@@ -50,7 +50,13 @@ public sealed record CalibrationFormData(
     bool TraceabilityIncomplete,
     bool DecisionPossible,
     bool BudgetIncomplete = false,
-    IReadOnlyList<string>? UnevaluatedComponents = null);
+    IReadOnlyList<string>? UnevaluatedComponents = null,
+    // The link in the chain: who calibrated the standard itself, and when that certificate was
+    // issued. Present only when the lab recorded a standard as a record; otherwise null and the
+    // traceability line falls back to the generic sentence.
+    string? StandardCalibratedBy = null,
+    DateTime? StandardCertificateIssuedAtUtc = null,
+    string? StandardCertificateNumber = null);
 
 public sealed record FormParty(string? Name, string? Address, string? Telephones, string? Faxes);
 
@@ -72,7 +78,8 @@ public sealed record FormStandard(
     decimal? Uncertainty,
     string? UncertaintyUnit,
     string? Resolution,
-    DateTime? DueDateUtc);
+    DateTime? DueDateUtc,
+    string? Range = null);
 
 /// <summary>One nominal point: the runs, and everything computed from them at issue time.</summary>
 public sealed record FormPoint(

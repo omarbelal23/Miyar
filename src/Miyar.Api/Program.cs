@@ -41,6 +41,7 @@ var configuration = builder.Configuration;
 // ---------- Layers ----------
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<DepartmentService>();
+builder.Services.AddScoped<Miyar.Application.Standards.ReferenceStandardService>();
 builder.Services.AddScoped<DeviceTypeService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<EquipmentService>();

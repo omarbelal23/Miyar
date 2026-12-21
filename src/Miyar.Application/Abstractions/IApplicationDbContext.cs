@@ -11,6 +11,8 @@ public interface IApplicationDbContext
 {
     DbSet<Department> Departments { get; }
 
+    DbSet<ReferenceStandard> ReferenceStandards { get; }
+
     DbSet<User> Users { get; }
 
     DbSet<Equipment> Equipment { get; }

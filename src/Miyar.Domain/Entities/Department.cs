@@ -67,6 +67,15 @@ public class Department : BaseEntity
     /// <summary>The standard's own resolution.</summary>
     public string? ReferenceStandardResolution { get; set; }
 
+    /// <summary>
+    /// The standard as a record of its own. When this points at one, the record's fields are what
+    /// the certificate prints; the text above stays exactly as it was typed and is never converted
+    /// into a record behind anyone's back.
+    /// </summary>
+    public int? ReferenceStandardId { get; set; }
+
+    public ReferenceStandard? ReferenceStandard { get; set; }
+
     public ICollection<User> Users { get; set; } = new List<User>();
 
     public ICollection<Equipment> Equipment { get; set; } = new List<Equipment>();

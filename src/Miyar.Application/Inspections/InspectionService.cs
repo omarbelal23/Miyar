@@ -318,6 +318,12 @@ public class InspectionService
         var equipment = inspection.Equipment!;
         var department = inspection.Department;
 
+        // The standard as a record of its own, when the lab has linked one. It is read here, not
+        // copied onto the department: the record is the one place its fields live.
+        var standardRecord = department?.ReferenceStandardId is int standardId
+            ? await _db.ReferenceStandards.AsNoTracking().FirstOrDefaultAsync(s => s.Id == standardId, cancellationToken)
+            : null;
+
         var template = await _db.CertificateTemplates
             .AsNoTracking()
             .Include(t => t.Signatures)
@@ -394,14 +400,17 @@ public class InspectionService
                 equipment.ResolutionValue,
                 accuracyClass,
                 "% FS"),
+            // The record's fields win when there is a record; the typed columns are the fallback, so
+            // nothing that was already entered stops printing.
             new FormStandard(
-                department?.ReferenceStandardDescription ?? standard.Name,
-                department?.ReferenceStandardType,
-                department?.ReferenceStandardSerial,
-                department?.ReferenceStandardUncertainty,
-                department?.ReferenceStandardUncertaintyUnit,
-                department?.ReferenceStandardResolution,
-                standard.DueAtUtc),
+                standardRecord is not null ? standardRecord.Description ?? standardRecord.Name : department?.ReferenceStandardDescription ?? standard.Name,
+                standardRecord?.ModelType ?? department?.ReferenceStandardType,
+                standardRecord?.SerialNumber ?? department?.ReferenceStandardSerial,
+                standardRecord?.Uncertainty ?? department?.ReferenceStandardUncertainty,
+                standardRecord?.UncertaintyUnit ?? department?.ReferenceStandardUncertaintyUnit,
+                standardRecord?.Resolution ?? department?.ReferenceStandardResolution,
+                standardRecord?.CertificateDueAtUtc ?? standard.DueAtUtc,
+                standardRecord?.Range),
             inspection.TemperatureC,
             inspection.HumidityPercent,
             inspection.TemperatureStartC,
@@ -424,7 +433,10 @@ public class InspectionService
             && string.IsNullOrWhiteSpace(department?.ReferenceStandardDescription),
             inspection.Readings.Any(r => r.Tolerance is not null),
             template.RequiresUncertaintyBudget && inspection.Readings.Any(r => r.UncertaintyCombined is null),
-            template.RequiresUncertaintyBudget ? Unevaluated(inspection.Readings) : null);
+            template.RequiresUncertaintyBudget ? Unevaluated(inspection.Readings) : null,
+            standardRecord?.CalibratedBy,
+            standardRecord?.CertificateIssuedAtUtc,
+            standardRecord?.CertificateNumber);
     }
 
     /// <summary>

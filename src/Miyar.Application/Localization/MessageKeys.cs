@@ -6,6 +6,8 @@ namespace Miyar.Application.Localization;
 /// </summary>
 public static class MessageKeys
 {
+    public const string StandardNameRequired = "standard.name_required";
+
     public const string AuthEmailRequired = "auth.email_required";
     public const string AuthInvalidCredentials = "auth.invalid_credentials";
     public const string AuthAccountDisabled = "auth.account_disabled";

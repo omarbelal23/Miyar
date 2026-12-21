@@ -25,6 +25,8 @@ public class MiyarDbContext : DbContext, IApplicationDbContext
 
     public DbSet<Department> Departments => Set<Department>();
 
+    public DbSet<ReferenceStandard> ReferenceStandards => Set<ReferenceStandard>();
+
     public DbSet<User> Users => Set<User>();
 
     public DbSet<Equipment> Equipment => Set<Equipment>();
