@@ -222,9 +222,9 @@ public static class CertificateVerifyPage
 </head>
 <body>
   <div class="card">
-    <h1>{{(isArabic ? "لا توجد شهادة بهذا الرقم" : "No certificate with that number")}}</h1>
+    <h1>{{(isArabic ? "الرابط غير مكتمل" : "This link is incomplete")}}</h1>
     <p><code>{{WebUtility.HtmlEncode(certificateNumber)}}</code></p>
-    <p>{{(isArabic ? "راجع الرقم المطبوع على الشهادة. إن كان صحيحًا، فالشهادة لم تُسجَّل في معيار." : "Check the number printed on the certificate. If it is right, the certificate was never recorded in Miyar.")}}</p>
+    <p>{{(isArabic ? "الشهادة تُفتح من الرابط الكامل المطبوع عليها: رقم الشهادة ومعه كود قصير. امسح الكود اللي على الشهادة، أو اكتب الرابط كامل زي ما هو مطبوع." : "A certificate opens from the full link printed on it: the number together with a short code. Scan the code on the certificate, or type the whole link as printed.")}}</p>
   </div>
 </body>
 </html>

@@ -22,7 +22,9 @@ public sealed class CalibrationFormPdfService
     private const string Deep = "#0d3b34";
     private const string Accent = "#0b6b5b";
     private const string Danger = "#9a2723";
-    private const string Empty = "—  (يُستكمل)";
+    // The certificate's fields are labelled in English, so a value that is not there is filled in
+    // English too: an Arabic placeholder inside an English row reads as a fault to an inspector.
+    private const string Empty = "—  (to be completed)";
 
     private static readonly object FontLock = new();
     private static bool _fontsLoaded;
@@ -252,7 +254,7 @@ public sealed class CalibrationFormPdfService
             {
                 column.Item().Row(row =>
                 {
-                    row.RelativeItem().Element(c => PartyBlock(c, "LABORATROY DATA", data.Lab));
+                    row.RelativeItem().Element(c => PartyBlock(c, "LABORATORY DATA", data.Lab));
                     row.ConstantItem(8);
                     row.RelativeItem().Element(c => PartyBlock(c, "CUSTOMER DATA", data.Customer));
                 });
@@ -297,7 +299,7 @@ public sealed class CalibrationFormPdfService
             // His internal form carries no Manufacture row and calls the model row "Model Number".
             column.Item().Element(c => Pairs(c,
                 ("Serial Number :", OrEmpty(data.Device.SerialNumber)),
-                internalForm ? ("", "") : ("Manufacture :", OrEmpty(data.Device.Manufacture))));
+                internalForm ? ("", "") : ("Manufacturer :", OrEmpty(data.Device.Manufacture))));
             column.Item().Element(c => Pairs(c,
                 ("Range :", OrEmpty(data.Device.Range)),
                 internalForm ? ("Model Number :", OrEmpty(data.Device.ModelType)) : ("Type :", OrEmpty(data.Device.ModelType))));
@@ -403,14 +405,14 @@ public sealed class CalibrationFormPdfService
                 {
                     if (!data.DecisionPossible)
                     {
-                        text.Span("لا يمكن الحكم / No decision: ").FontSize(8).Bold().FontColor(Danger);
-                        text.Span("حد القبول غير مضبوط لهذا الجهاز. ").FontSize(8).FontColor(Danger);
+                        text.Span("No decision: ").FontSize(8).Bold().FontColor(Danger);
+                        text.Span("the acceptance limit is not set for this device. ").FontSize(8).FontColor(Danger);
                     }
 
                     if (data.TraceabilityIncomplete)
                     {
-                        text.Span("تتبع ناقص / Traceability incomplete: ").FontSize(8).Bold().FontColor(Danger);
-                        text.Span("لم يُسجل معيار مرجعي لهذا المعمل.").FontSize(8).FontColor(Danger);
+                        text.Span("Traceability incomplete: ").FontSize(8).Bold().FontColor(Danger);
+                        text.Span("no reference standard is recorded for this lab.").FontSize(8).FontColor(Danger);
                     }
                 });
             }
@@ -662,8 +664,8 @@ public sealed class CalibrationFormPdfService
                 var missing = string.Join(" · ", data.UnevaluatedComponents ?? Array.Empty<string>());
                 column.Item().Border(1).BorderColor(Danger).Padding(3).Text(text =>
                 {
-                    text.Span("ميزانية عدم اليقين غير مكتملة / incomplete: ").FontSize(6.2f).Bold().FontColor(Danger);
-                    text.Span($"لم تُقيَّم {missing} — لا تُطبع U / not printed until every component is evaluated.").FontSize(6.2f).FontColor(Danger);
+                    text.Span("Uncertainty budget incomplete: ").FontSize(6.2f).Bold().FontColor(Danger);
+                    text.Span($"not evaluated - {missing}. U is not printed until every component is evaluated.").FontSize(6.2f).FontColor(Danger);
                 });
             }
 
