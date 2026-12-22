@@ -311,10 +311,14 @@ export default function CalibrationWizard({
           name: (signatureNames[slot.slot] ?? '').trim() || null
         })),
         readings: readings
-          .filter((row) => row.measured.trim() !== '' || row.reference.trim() !== '')
+          .filter((row) => row.measured.trim() !== '' || row.standardReading.trim() !== '')
           .map((row) => ({
             point: row.point,
-            referenceValue: row.reference.trim() === '' ? null : Number(row.reference),
+            // One figure per point, typed once. His paper has a single standard reading per point,
+            // and two boxes that ask for the same number are a trap on every point of every
+            // accredited certificate. The typed figure is the standard's reading and the nominal
+            // it is compared with.
+            referenceValue: row.standardReading.trim() === '' ? null : Number(row.standardReading),
             measuredValue: row.measured.trim() === '' ? null : Number(row.measured),
             measuredValue2: row.measured2.trim() === '' ? null : Number(row.measured2),
             standardValue: row.standardReading.trim() === '' ? null : Number(row.standardReading),
@@ -346,10 +350,10 @@ export default function CalibrationWizard({
    */
   const rowVerdict = (row: Reading): 'pass' | 'fail' | null => {
     const measured = Number(row.measured);
-    const reference = Number(row.reference);
+    const reference = Number(row.standardReading);
     const limit = Number(row.tolerance);
 
-    if (row.measured.trim() === '' || row.reference.trim() === '' || row.tolerance.trim() === '') return null;
+    if (row.measured.trim() === '' || row.standardReading.trim() === '' || row.tolerance.trim() === '') return null;
     if (Number.isNaN(measured) || Number.isNaN(reference) || Number.isNaN(limit)) return null;
 
     return Math.abs(measured - reference) <= Math.abs(limit) ? 'pass' : 'fail';
@@ -360,9 +364,9 @@ export default function CalibrationWizard({
   const missingLimit = readings.some((row) => row.tolerance.trim() === '');
   // A reading row counts only when the nominal and the measured value are both there: an empty
   // table issues nothing, however confidently the result is chosen.
-  const filledRows = readings.filter((row) => row.reference.trim() !== '' && row.measured.trim() !== '').length;
+  const filledRows = readings.filter((row) => row.standardReading.trim() !== '' && row.measured.trim() !== '').length;
   const noReadings = filledRows === 0;
-  const incompleteRows = readings.some((row) => (row.reference.trim() === '') !== (row.measured.trim() === ''));
+  const incompleteRows = readings.some((row) => (row.standardReading.trim() === '') !== (row.measured.trim() === ''));
   const resultChosen = passed !== null;
   const blockReason = !resultChosen
     ? t('wiz.blockNoResult')
@@ -506,10 +510,9 @@ export default function CalibrationWizard({
               <div className="readings">
                 <div className={`readings-head ${twoRuns ? 'is-two-runs' : ''}`}>
                   <span>{t('wiz.point')}</span>
-                  <span>{t('wiz.reference')}</span>
+                  <span>{t('wiz.standardReading')}</span>
                   <span>{t('wiz.measured')}</span>
                   {twoRuns ? <span>{t('wiz.measured2')}</span> : null}
-                  {twoRuns ? <span>{t('wiz.standardReading')}</span> : null}
                   <span>{t('wiz.limit')}</span>
                   <span>{t('wiz.verdict')}</span>
                 </div>
@@ -528,10 +531,10 @@ export default function CalibrationWizard({
                       className="input mono"
                       dir="ltr"
                       inputMode="decimal"
-                      value={row.reference}
+                      value={row.standardReading}
                       onChange={(event) =>
                         setReadings((current) =>
-                          current.map((item, i) => (i === index ? { ...item, reference: event.target.value } : item))
+                          current.map((item, i) => (i === index ? { ...item, standardReading: event.target.value } : item))
                         )
                       }
                     />
