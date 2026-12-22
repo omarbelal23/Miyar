@@ -325,7 +325,7 @@ public class LabFormPdfService : ILabFormPdf
             {
                 row.RelativeItem().Text($"Page ( {pageNumber} / {totalPages} )").FontSize(6);
                 row.RelativeItem().AlignCenter().Text(context.IssueDate.ToString("dd/MM/yyyy")).FontSize(6);
-                row.RelativeItem().AlignCenter().Text(LabFormTemplate.Revision).FontSize(6);
+                row.RelativeItem().AlignCenter().Text(LabFormTemplate.Revision).FontFamily("DejaVu Sans").FontSize(6);
                 row.RelativeItem().AlignCenter().Text(LabFormTemplate.Issue).FontSize(6);
                 row.RelativeItem().AlignRight().Text(annualPlan ? LabFormTemplate.PlanCode : LabFormTemplate.RegisterCode).FontSize(6);
             });
@@ -357,7 +357,9 @@ public class LabFormPdfService : ILabFormPdf
             }
 
             var directory = Path.Combine(AppContext.BaseDirectory, "Certificates", "Fonts");
-            foreach (var file in new[] { "Amiri-Regular.ttf", "Amiri-Bold.ttf" })
+            // DejaVu carries the Latin punctuation Amiri has no glyph for - the "#" in the sheet's
+            // "Rev# ( 0 )" among them, which printed as nothing and left the line reading "Rev".
+            foreach (var file in new[] { "Amiri-Regular.ttf", "Amiri-Bold.ttf", "DejaVuSans.ttf" })
             {
                 var path = Path.Combine(directory, file);
                 if (File.Exists(path))
