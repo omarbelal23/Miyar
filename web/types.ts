@@ -264,6 +264,8 @@ export interface Inspection {
   deviceWasOutOfService: boolean;
   isCurrent: boolean;
   daysUntilDue: number;
+  certificateTemplateCode?: string | null;
+  certificateForm?: 'accredited' | 'unaccredited' | 'internal' | null;
 }
 
 export interface CreateReadingRequest {

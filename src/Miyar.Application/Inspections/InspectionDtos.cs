@@ -20,7 +20,11 @@ public sealed record InspectionDto(
     string CertificateNumber,
     bool DeviceWasOutOfService,
     bool IsCurrent,
-    int DaysUntilDue);
+    int DaysUntilDue,
+    // The form the certificate printed on: the template code the record holds, and the short key
+    // the screens name it by. Both null when the record never recorded a form.
+    string? CertificateTemplateCode = null,
+    string? CertificateForm = null);
 
 public sealed record CreateInspectionRequest(
     int EquipmentId,

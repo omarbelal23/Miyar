@@ -3,11 +3,19 @@ import { Link } from 'react-router-dom';
 import { api } from './client';
 import type { Inspection } from './types';
 import { useLanguage } from './i18n';
-import { downloadBlob, formatDate } from './format';
+import { downloadBlob, formatDate, formatTime } from './format';
 import { Card, EmptyState, ErrorNote, Loading, PageHeader, Pager } from './ui';
 import CalibrationWizard from './CalibrationWizard';
 
 const PAGE_SIZE = 20;
+
+/** The form a certificate printed on, named the way the lab names its three sheets. A record that
+ *  never recorded a form prints a dash: the default it fell back to is not what it says. */
+const FORM_LABEL: Record<string, 'inspection.form.accredited' | 'inspection.form.unaccredited' | 'inspection.form.internal'> = {
+  accredited: 'inspection.form.accredited',
+  unaccredited: 'inspection.form.unaccredited',
+  internal: 'inspection.form.internal'
+};
 
 /**
  * Every inspection the caller may see, newest first, with the certificate number as the
@@ -162,9 +170,11 @@ export default function Inspections() {
                 <thead>
                   <tr>
                     <th>{t('inspection.certificate')}</th>
+                    <th>{t('inspection.form')}</th>
                     <th>{t('inspection.device')}</th>
                     <th>{t('inspection.inspector')}</th>
                     <th>{t('inspection.date')}</th>
+                    <th>{t('inspection.time')}</th>
                     <th>{t('inspection.result')}</th>
                     <th>{t('inspection.nextDue')}</th>
                     <th aria-label={t('inspection.download')} />
@@ -174,6 +184,9 @@ export default function Inspections() {
                   {rows.map((row) => (
                     <tr key={row.id}>
                       <td className="mono" data-label={t('inspection.certificate')}>{row.certificateNumber}</td>
+                      <td data-label={t('inspection.form')}>
+                        {row.certificateForm ? t(FORM_LABEL[row.certificateForm]) : '—'}
+                      </td>
                       <td data-label={t('inspection.device')}>
                         <Link to={`/equipment/${row.equipmentId}`} className="table-link">
                           <span className="mono">{row.equipmentLabel}</span>
@@ -182,6 +195,7 @@ export default function Inspections() {
                       </td>
                       <td data-label={t('inspection.inspector')}>{row.inspectorName}</td>
                       <td data-label={t('inspection.date')}>{formatDate(row.inspectedAtUtc, lang)}</td>
+                      <td data-label={t('inspection.time')}>{formatTime(row.inspectedAtUtc, lang)}</td>
                       <td data-label={t('inspection.result')}>
                         <span className={`pill ${row.passed ? 'pill-ok' : 'pill-danger'}`}>
                           {row.passed ? t('inspection.passed') : t('inspection.failed')}

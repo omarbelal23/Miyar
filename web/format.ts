@@ -49,6 +49,22 @@ export function formatDateTime24(iso: string | null | undefined, lang: Lang): st
   }
 }
 
+/** The clock alone, on the same 24-hour reading as the audit trail: the calibration's time. */
+export function formatTime(iso: string | null | undefined, lang: Lang): string {
+  if (!iso) return '—';
+  const date = parseUtc(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  try {
+    return new Intl.DateTimeFormat(locale(lang), {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    }).format(date);
+  } catch {
+    return date.toISOString().slice(11, 16);
+  }
+}
+
 export function formatDateTime(iso: string | null | undefined, lang: Lang): string {
   if (!iso) return '—';
   const date = parseUtc(iso);

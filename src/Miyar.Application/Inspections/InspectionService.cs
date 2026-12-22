@@ -118,7 +118,12 @@ public class InspectionService
                 i.CertificateNumber,
                 i.DeviceWasOutOfService,
                 i.Equipment!.NextDueAtUtc == i.NextDueAtUtc,
-                DaysBetween(Miyar.Application.Common.LabClock.StartOfTodayUtc(now), i.NextDueAtUtc)))
+                DaysBetween(Miyar.Application.Common.LabClock.StartOfTodayUtc(now), i.NextDueAtUtc),
+                i.CertificateTemplateCode,
+                i.CertificateTemplateCode == CertificateForm.AccreditedCode ? "accredited"
+                    : i.CertificateTemplateCode == CertificateForm.UnaccreditedCode ? "unaccredited"
+                    : i.CertificateTemplateCode == CertificateForm.InternalCode ? "internal"
+                    : null))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<InspectionDto>(items, page, pageSize, total);

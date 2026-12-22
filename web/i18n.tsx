@@ -386,6 +386,12 @@ const messages = {
   'inspection.failed': ['راسب', 'Failed'],
   'inspection.inspector': ['الفاحص', 'Inspector'],
   'inspection.date': ['تاريخ الفحص', 'Inspected'],
+  'inspection.time': ['وقت المعايرة', 'Time'],
+  'inspection.form': ['النموذج', 'Form'],
+  // The three sheets, named the way the lab names them: accredited, unaccredited, internal.
+  'inspection.form.accredited': ['معتمد', 'Accredited'],
+  'inspection.form.unaccredited': ['غير معتمد', 'Unaccredited'],
+  'inspection.form.internal': ['داخلي', 'Internal'],
   'inspection.validity': ['مدة الصلاحية', 'Validity'],
   'inspection.nextDue': ['الاستحقاق القادم', 'Next due'],
   'inspection.days': ['يوم', 'days'],
