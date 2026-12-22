@@ -195,7 +195,7 @@ public sealed class CalibrationFormPdfService
             {
                 column.Item().AlignCenter().Text("Calibration Results of Pressure Gauge").FontSize(12).Bold();
                 column.Item().AlignCenter()
-                    .Text($"الظروف البيئية للمعايرة ( {Isolate(OrEmpty(data.TemperatureLimits))} · {Isolate(OrEmpty(data.HumidityLimits))} )")
+                    .Text(Isolate($"الظروف البيئية للمعايرة ( {OrEmpty(data.TemperatureLimits)} · {OrEmpty(data.HumidityLimits)} )"))
                     .FontSize(8);
             }
 
@@ -684,13 +684,16 @@ public sealed class CalibrationFormPdfService
 
             column.Item().Element(c => Pairs(c,
                 ("Description :", OrEmpty(data.Device.Description)),
-                ("Certificate No :", OrEmpty(data.CertificateNumber))));
+                ("ID.Number / Cod :", OrEmpty(data.Device.Code))));
             column.Item().Element(c => Pairs(c,
-                ("Range :", OrEmpty(data.Device.Range)),
-                ("Accuracy :", data.AccuracyClassPercent is null ? Empty : $"± {N(data.AccuracyClassPercent)} % FS")));
+                ("Certificate No :", OrEmpty(data.CertificateNumber)),
+                ("Range :", OrEmpty(data.Device.Range))));
             column.Item().Element(c => Pairs(c,
-                ("Calibration date :", D(data.CalibrationDateUtc)),
-                ("Calibration due date :", D(data.DueDateUtc))));
+                ("Accuracy :", data.AccuracyClassPercent is null ? Empty : $"± {N(data.AccuracyClassPercent)} % FS"),
+                ("Calibration date :", D(data.CalibrationDateUtc))));
+            column.Item().Element(c => Pairs(c,
+                ("Calibration due date :", D(data.DueDateUtc)),
+                ("", "")));
 
             column.Item().PaddingTop(2).Element(c => PointsTable(c, data));
 
@@ -716,6 +719,11 @@ public sealed class CalibrationFormPdfService
 
             column.Item().PaddingTop(6).Text(
                     "The reported expanded uncertainty is based on a standard uncertainty multiplied by a coverage factor K = 2, providing a level of confidence of approximately 95%.")
+                .FontSize(7).FontColor(Muted);
+
+            // His second closing sentence, in his order: the uncertainty evaluation's basis, not a
+            // repeat of the certificate-issue sentence that page 1 already carries.
+            column.Item().PaddingTop(2).Text("The uncertainty evaluation has been carried out in accordance with EGAC requirements.")
                 .FontSize(7).FontColor(Muted);
 
             if (!string.IsNullOrWhiteSpace(data.FooterText))
