@@ -34,6 +34,9 @@ export interface Equipment {
   version: number;
   daysUntilDue: number | null;
   deviceType?: string | null;
+  modelType?: string | null;
+  manufacture?: string | null;
+  resolution?: string | null;
   referenceStandardName?: string | null;
   referenceStandardCertificate?: string | null;
   referenceStandardDueAtUtc?: string | null;

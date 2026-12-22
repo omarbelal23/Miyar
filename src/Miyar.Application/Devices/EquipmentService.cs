@@ -217,6 +217,15 @@ public class EquipmentService
             Accuracy = request.Accuracy.Trim(),
             DepartmentId = departmentId,
             CalibrationIntervalDays = request.CalibrationIntervalDays,
+            // The type is what lets the device inherit its acceptance percentage; a device added by
+            // hand without it can never pick one up. The rest are what his forms print under the
+            // device's name, and typing them here is cheaper than editing the row afterwards.
+            DeviceType = Trim(request.DeviceType),
+            ModelType = Trim(request.ModelType),
+            Manufacture = Trim(request.Manufacture),
+            ResolutionValue = Trim(request.Resolution),
+            RangeFrom = ParseRangeEnds(request.Range).From,
+            RangeTo = ParseRangeEnds(request.Range).To,
             QrToken = Guid.NewGuid().ToString("N")
         };
 
@@ -256,6 +265,13 @@ public class EquipmentService
         equipment.SerialNumber = Trim(request.SerialNumber);
         equipment.Range = request.Range.Trim();
         equipment.Accuracy = request.Accuracy.Trim();
+        equipment.DeviceType = Trim(request.DeviceType);
+        equipment.ModelType = Trim(request.ModelType);
+        equipment.Manufacture = Trim(request.Manufacture);
+        equipment.ResolutionValue = Trim(request.Resolution);
+        var ends = ParseRangeEnds(equipment.Range);
+        equipment.RangeFrom = ends.From ?? equipment.RangeFrom;
+        equipment.RangeTo = ends.To ?? equipment.RangeTo;
 
         if (equipment.CalibrationIntervalDays != request.CalibrationIntervalDays ||
             equipment.LastCalibratedAtUtc != request.LastCalibratedAtUtc)
@@ -435,6 +451,40 @@ public class EquipmentService
     }
 
     /// <summary>Blank register fields stay null instead of becoming an empty string that looks like data.</summary>
+    /// <summary>
+    /// The numeric ends of a range written the way the register writes it, "0 : 40 MPa". The
+    /// acceptance percentage is a share of full scale, so a device whose ends are not read has no
+    /// computable tolerance however its type is set - which is exactly what a device typed in by
+    /// hand used to hit.
+    /// </summary>
+    private static (decimal? From, decimal? To) ParseRangeEnds(string? range)
+    {
+        if (string.IsNullOrWhiteSpace(range))
+        {
+            return (null, null);
+        }
+
+        var parts = range.Replace('–', '-').Replace('—', '-')
+            .Split(new[] { ':', '-' }, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+        if (parts.Length < 2)
+        {
+            return (null, null);
+        }
+
+        static decimal? Number(string text)
+        {
+            var digits = new string(text.TakeWhile(ch => char.IsDigit(ch) || ch is '.' or ',' or '+' or '-').ToArray())
+                .Replace(',', '.');
+            return decimal.TryParse(digits, System.Globalization.NumberStyles.Any,
+                System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : null;
+        }
+
+        var from = Number(parts[0]);
+        var to = Number(parts[1]);
+        return (from, to);
+    }
+
     private static string? Trim(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private async Task EnsureUniqueAsync(string label, string? serialNumber, int? exceptId, CancellationToken cancellationToken)
@@ -521,6 +571,9 @@ public class EquipmentService
             e.ReferenceStandardCertificate,
             e.ReferenceStandardDueAtUtc,
             e.AcceptancePercentFs,
-            e.DeviceType);
+            e.DeviceType,
+            e.ModelType,
+            e.Manufacture,
+            e.ResolutionValue);
     }
 }

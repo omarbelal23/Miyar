@@ -442,6 +442,15 @@ const messages = {
   'equip.serialNumber': ['الرقم التسلسلي', 'Serial number'],
   'equip.range': ['المدى', 'Range'],
   'equip.accuracy': ['الدقة', 'Accuracy'],
+  'equip.deviceType': ['نوع الجهاز', 'Device type'],
+  'equip.deviceType.none': ['بدون نوع', 'No type'],
+  'equip.modelType': ['الموديل', 'Model'],
+  'equip.manufacture': ['الصناعة', 'Manufacture'],
+  'equip.resolution': ['التحليل', 'Resolution'],
+  'equip.accuracyHint': [
+    'اكتب الدقة كما تُطبع على الشهادة، مثل 1 % FS أو 0.5 % من القراءة. إن تركتها فارغة يُكملها الفحص من نسبة القبول.',
+    'Type the accuracy as it prints on the certificate, such as 1 % FS or 0.5 % of reading. Leave it empty and the inspection fills it from the acceptance percentage.'
+  ],
   'equip.department': ['القسم', 'Department'],
   'equip.interval': ['دورة المعايرة (أيام)', 'Calibration interval (days)'],
   'equip.lastCalibrated': ['آخر معايرة', 'Last calibrated'],

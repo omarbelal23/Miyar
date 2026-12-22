@@ -14,6 +14,10 @@ interface FormState {
   serialNumber: string;
   range: string;
   accuracy: string;
+  deviceType: string;
+  modelType: string;
+  manufacture: string;
+  resolution: string;
   departmentId: string;
   calibrationIntervalDays: string;
   lastCalibratedAt: string;
@@ -29,6 +33,10 @@ const EMPTY: FormState = {
   serialNumber: '',
   range: '',
   accuracy: '',
+  deviceType: '',
+  modelType: '',
+  manufacture: '',
+  resolution: '',
   departmentId: '',
   calibrationIntervalDays: '365',
   lastCalibratedAt: toDateInputValue(new Date().toISOString()),
@@ -43,6 +51,15 @@ export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
   const navigate = useNavigate();
   const { t, pick } = useLanguage();
   const { user, isAdmin } = useAuth();
+  const [types, setTypes] = useState<string[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.listDeviceTypes()
+      .then((rows) => { if (!cancelled) setTypes(rows.map((row) => row.name)); })
+      .catch(() => { if (!cancelled) setTypes([]); });
+    return () => { cancelled = true; };
+  }, []);
 
   const [form, setForm] = useState<FormState>(EMPTY);
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -81,6 +98,10 @@ export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
         serialNumber: device.serialNumber,
         range: device.range,
         accuracy: device.accuracy,
+        deviceType: device.deviceType ?? '',
+        modelType: device.modelType ?? '',
+        manufacture: device.manufacture ?? '',
+        resolution: device.resolution ?? '',
         departmentId: String(device.departmentId),
         calibrationIntervalDays: String(device.calibrationIntervalDays),
         lastCalibratedAt: toDateInputValue(device.lastCalibratedAtUtc),
@@ -133,6 +154,10 @@ export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
         serialNumber: form.serialNumber.trim(),
         range: form.range.trim(),
         accuracy: form.accuracy.trim(),
+        deviceType: form.deviceType.trim() || null,
+        modelType: form.modelType.trim() || null,
+        manufacture: form.manufacture.trim() || null,
+        resolution: form.resolution.trim() || null,
         calibrationIntervalDays: interval,
         lastCalibratedAtUtc: fromDateInputValue(form.lastCalibratedAt),
         acceptancePercentFs: form.acceptancePercent.trim() ? Number(form.acceptancePercent) : null,
@@ -196,9 +221,32 @@ export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
               <input className="input" value={form.range} onChange={set('range')} required />
             </Field>
 
+            <Field label={t('equip.deviceType')}>
+              <select className="input" value={form.deviceType} onChange={set('deviceType')}>
+                <option value="">{t('equip.deviceType.none')}</option>
+                {types.map((name) => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
+            </Field>
+
+            <Field label={t('equip.modelType')}>
+              <input className="input" value={form.modelType} onChange={set('modelType')} />
+            </Field>
+
+            <Field label={t('equip.manufacture')}>
+              <input className="input" value={form.manufacture} onChange={set('manufacture')} />
+            </Field>
+
+            <Field label={t('equip.resolution')}>
+              <input className="input" value={form.resolution} onChange={set('resolution')} />
+            </Field>
+
             <Field label={t('equip.accuracy')} required>
               <input className="input" value={form.accuracy} onChange={set('accuracy')} required />
             </Field>
+
+            <p className="tiny muted span-all">{t('equip.accuracyHint')}</p>
 
             <Field label={t('equip.acceptancePercent')}>
               <input

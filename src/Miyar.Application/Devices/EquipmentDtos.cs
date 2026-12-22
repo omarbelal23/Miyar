@@ -26,7 +26,10 @@ public sealed record EquipmentDto(
     string? ReferenceStandardCertificate = null,
     DateTime? ReferenceStandardDueAtUtc = null,
     decimal? AcceptancePercentFs = null,
-    string? DeviceType = null);
+    string? DeviceType = null,
+    string? ModelType = null,
+    string? Manufacture = null,
+    string? Resolution = null);
 
 public sealed record CreateEquipmentRequest(
     string Label,
@@ -37,7 +40,11 @@ public sealed record CreateEquipmentRequest(
     int? DepartmentId,
     int CalibrationIntervalDays,
     DateTime? LastCalibratedAtUtc,
-    decimal? AcceptancePercentFs = null);
+    decimal? AcceptancePercentFs = null,
+    string? DeviceType = null,
+    string? ModelType = null,
+    string? Manufacture = null,
+    string? Resolution = null);
 
 public sealed record UpdateEquipmentRequest(
     string Label,
@@ -51,7 +58,11 @@ public sealed record UpdateEquipmentRequest(
     string? ReferenceStandardName = null,
     string? ReferenceStandardCertificate = null,
     DateTime? ReferenceStandardDueAtUtc = null,
-    decimal? AcceptancePercentFs = null);
+    decimal? AcceptancePercentFs = null,
+    string? DeviceType = null,
+    string? ModelType = null,
+    string? Manufacture = null,
+    string? Resolution = null);
 
 public sealed record EquipmentQuery(
     int? DepartmentId,
