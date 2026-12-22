@@ -448,8 +448,8 @@ const messages = {
   'equip.manufacture': ['الصناعة', 'Manufacture'],
   'equip.resolution': ['التحليل', 'Resolution'],
   'equip.accuracyHint': [
-    'اكتب الدقة كما تُطبع على الشهادة، مثل 1 % FS أو 0.5 % من القراءة. إن تركتها فارغة يُكملها الفحص من نسبة القبول.',
-    'Type the accuracy as it prints on the certificate, such as 1 % FS or 0.5 % of reading. Leave it empty and the inspection fills it from the acceptance percentage.'
+    'اكتب الدقة كما تُطبع على الشهادة، وإن تركتها فارغة أخذها الفحص من نسبة القبول.',
+    'Type the accuracy as it prints on the certificate; leave it empty and the inspection takes it from the acceptance percentage.'
   ],
   'equip.department': ['القسم', 'Department'],
   'equip.interval': ['دورة المعايرة (أيام)', 'Calibration interval (days)'],
@@ -564,14 +564,14 @@ const messages = {
   'dept.restoredNotice': ['استُعيد القسم إلى القوائم', 'Department restored'],
   'equip.acceptancePercent': ['نسبة القبول (% من المدى)', 'Acceptance (% of full scale)'],
   'equip.acceptanceHint': [
-    'الحصر بيقول "% FS" من غير رقم. الرقم قرار المعمل: بيتطبع على الشهادة كده «1% FS = 0.01 MPa»، ومن غيره الشهادة ما بتحكمش.',
-    'The register says "% FS" with no figure. The figure is the lab\'s decision: the certificate prints it as "1% FS = 0.01 MPa", and without it the certificate records no decision.'
+    'نسبة القبول هي الجزء من المدى الكامل الذي يُقبل فيه الجهاز، وتُطبع على الشهادة كنسبة وبحدّها معًا. اتركها فارغة إن كان الحد محسوبًا للجهاز نفسه.',
+    'The acceptance percentage is the share of full scale the device is accepted within, and the certificate prints it together with the limit it gives. Leave it empty when the device carries its own limit.'
   ],
   'equip.standard': ['معيار مرجعي خاص بالجهاز', 'Device reference standard'],
   'equip.standardCert': ['شهادة المعيار', 'Standard certificate'],
   'equip.standardDue': ['صلاحية المعيار', 'Standard due'],
   'equip.standardHint': [
-    'اتركه فاضي يستخدم معيار المعمل. اكتبه بس لو الجهاز ده بيتعاير على معيار مختلف.',
+    'اتركه فارغًا ليستخدم معيار المعمل، واكتبه فقط إذا كان هذا الجهاز يُعاير على معيار مختلف.',
     'Leave it empty to use the lab standard. Fill it only if this device is calibrated against a different one.'
   ],
   'dept.standard': ['المعيار المرجعي للمعمل', 'Lab reference standard'],
@@ -640,7 +640,7 @@ const messages = {
   'wiz.noResult': ['لم تُختر النتيجة', 'No result chosen'],
   'wiz.blockNoResult': ['اختر نتيجة المعايرة أولًا: ناجحة أو راسبة. مفيش نتيجة افتراضية.', 'Choose the result first: pass or fail. There is no default.'],
   'wiz.blockNoReadings': ['مفيش قراءة واحدة مسجّلة. الشهادة لازم تحمل قياسًا.', 'No reading recorded yet. A certificate has to carry a measurement.'],
-  'wiz.blockIncomplete': ['في صف فيه قيمة واحدة بس. اكتب المرجع والقراءة مع بعض أو سيب الصف فاضي.', 'A row has only one of its two values. Fill both, or leave the row empty.'],
+  'wiz.blockIncomplete': ['في صف قيمة واحدة فقط. اكتب المرجع والقراءة معًا، أو اترك الصف فارغًا.', 'A row has only one of its two values. Fill both, or leave the row empty.'],
   'wiz.blockNoLimit': ['في نقطة من غير حد قبول، ومفيش حد يعني مفيش حكم.', 'A point has no acceptance limit, and no limit means no decision.'],
   'wiz.validity': ['صلاحية الشهادة (أيام)', 'Certificate valid for (days)'],
   'wiz.validityHint': ['مأخوذة من دورة الجهاز، ويمكن تعديلها.', 'Taken from the device interval; you can change it.'],
