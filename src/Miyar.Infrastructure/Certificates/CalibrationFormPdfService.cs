@@ -300,10 +300,10 @@ public sealed class CalibrationFormPdfService
                     var issued = data.StandardCertificateIssuedAtUtc is null ? Empty : D(data.StandardCertificateIssuedAtUtc);
                     column.Item().PaddingTop(1).Text(text =>
                     {
-                        text.Span("Chain: ").FontSize(7).FontColor(Muted);
-                        text.Span(calibratedBy).FontSize(7);
+                        text.Span("Chain: ").FontSize(8.5f).FontColor(Muted);
+                        text.Span(calibratedBy).FontSize(8.5f);
                         text.Span($", certificate {certificate}, issued {issued}. Its own certificate carries the chain upward to the national standard.")
-                            .FontSize(7).FontColor(Muted);
+                            .FontSize(8.5f).FontColor(Muted);
                     });
                 }
 
