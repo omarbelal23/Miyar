@@ -3154,3 +3154,66 @@ textarea.input {
   flex-wrap: wrap;
   margin: 8px 0 4px;
 }
+
+/* One period control, used on the reports page and beside the two printed forms. A button that
+   says the period it is set to, and a panel that opens under it. */
+.period-picker { position: relative; display: grid; gap: 6px; justify-items: start; }
+.period-picker-label { font-size: 12px; color: var(--muted); }
+.period-btn {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 14px;
+  min-width: 230px; padding: 10px 14px; border-radius: 12px;
+  border: 1px solid var(--line-strong); background: #fff; color: var(--ink-2);
+  font-size: 14px; font-weight: 600; cursor: pointer;
+  transition: border-color var(--t-fast, .15s) ease, box-shadow var(--t-fast, .15s) ease;
+}
+.period-btn:hover { border-color: #b9c8d3; }
+.period-btn.is-open { border-color: #0b6b5b; box-shadow: 0 0 0 3px rgba(11, 107, 91, .12); }
+.period-caret { color: var(--muted); font-size: 11px; }
+
+.period-panel {
+  position: absolute; inset-inline-start: 0; top: calc(100% + 8px); z-index: 60;
+  width: 360px; padding: 16px; display: grid; gap: 14px;
+  background: #fff; border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: 0 20px 48px rgba(12, 22, 30, .16);
+}
+.period-year { display: flex; align-items: center; justify-content: space-between; }
+.period-arrow {
+  width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line);
+  background: #fff; color: var(--ink-2); font-size: 18px; line-height: 1; cursor: pointer;
+}
+.period-arrow:hover { background: #f5f8f7; }
+.period-year-value { font-size: 16px; font-weight: 700; color: var(--ink-2); letter-spacing: .02em; }
+
+.period-months { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.period-month {
+  padding: 9px 2px; min-width: 0; border-radius: 9px; border: 1px solid transparent;
+  background: #f4f7f6; color: var(--ink-2); font-size: 12.5px; cursor: pointer;
+}
+.period-month:hover { background: #e9f0ee; }
+.period-month.is-active { background: #0b6b5b; color: #fff; font-weight: 600; }
+
+.period-whole {
+  padding: 10px; border-radius: 10px; border: 1px dashed var(--line-strong);
+  background: #fff; color: var(--ink-2); font-size: 13px; cursor: pointer;
+}
+.period-whole.is-active { border-style: solid; border-color: #0b6b5b; color: #0b6b5b; font-weight: 600; }
+
+.period-shortcuts { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; }
+.period-shortcuts button {
+  border: 0; background: none; padding: 0; cursor: pointer;
+  color: #0b6b5b; font-size: 12px; text-decoration: underline;
+}
+
+.period-days { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 10px; }
+.period-days-toggle {
+  border: 0; background: none; padding: 0; cursor: pointer;
+  color: var(--muted); font-size: 12px; text-decoration: underline; justify-self: start;
+}
+.period-days-fields { display: grid; gap: 8px; }
+
+.paper-period { display: grid; gap: 10px; }
+
+@media (max-width: 560px) {
+  .period-btn { min-width: 0; width: 100%; }
+  .period-panel { width: min(330px, calc(100vw - 32px)); }
+}

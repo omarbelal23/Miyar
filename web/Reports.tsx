@@ -4,7 +4,7 @@ import { api, type PeriodPayload, type ReportPayload } from './client';
 import { useLanguage } from './i18n';
 import { downloadBlob, formatDate } from './format';
 import { Card, EmptyState, ErrorNote, Loading, PageHeader } from './ui';
-import DateField from './DateField';
+import PeriodPicker, { periodFor, type Period } from './PeriodPicker';
 
 /**
  * The year report, and the paper.
@@ -23,14 +23,19 @@ const screenRows = 8;
 
 export default function Reports() {
   const { t, pick, lang } = useLanguage();
-  const [year, setYear] = useState<number>(new Date().getFullYear());
+  // One control, one period: the year report reads the year it sits in, the period report reads
+  // the range itself, so the two cards on this page can never be talking about different periods.
+  const [pagePeriod, setPagePeriod] = useState<Period>(() =>
+    periodFor(new Date().getFullYear(), new Date().getMonth() + 1)
+  );
+  const year = pagePeriod.year;
   // The period the two forms are printed for. Empty month means the whole year; empty year means
   // the whole register, which is what the form was always printed for.
-  const [paperMonth, setPaperMonth] = useState<number | null>(null);
-  // The two forms print for any year, not only the years the register already holds: the lab
-  // plans ahead, and a year with no devices is a year the screen should name, not hide.
-  const [paperYear, setPaperYear] = useState<number | null>(null);
+  // The two forms print for any month or year, chosen with the same control as the page period.
+  const [paperPeriod, setPaperPeriod] = useState<Period>(() => periodFor(new Date().getFullYear(), null));
   const [paperCount, setPaperCount] = useState<number | null>(null);
+  const paperYear = paperPeriod.year;
+  const paperMonth = paperPeriod.mode === 'month' ? paperPeriod.month : null;
   const [paperYears, setPaperYears] = useState<number[]>([]);
 
   useEffect(() => {
@@ -43,8 +48,9 @@ export default function Reports() {
         // Open on the year the register is actually due in, so the first sheet printed is not a
         // blank one.
         if (payload.defaultYear) {
-          setYear(payload.defaultYear);
-          setPaperYear((current) => current ?? payload.defaultYear);
+          // Open the forms on the year the register is actually due in, so the first sheet
+          // printed is not a blank one.
+          setPaperPeriod((current) => (current.year === new Date().getFullYear() ? periodFor(payload.defaultYear, null) : current));
         }
       })
       .catch(() => setPaperYears([]));
@@ -63,8 +69,6 @@ export default function Reports() {
   const [busy, setBusy] = useState<string | null>(null);
   const [period, setPeriod] = useState<PeriodPayload | null>(null);
   const [periodError, setPeriodError] = useState<unknown>(null);
-  const [from, setFrom] = useState(() => isoOf(startOfMonth(new Date(), 0)));
-  const [to, setTo] = useState(() => isoOf(endOfMonth(new Date(), 0)));
 
   const load = useCallback(async () => {
     setError(null);
@@ -82,23 +86,17 @@ export default function Reports() {
   const loadPeriod = useCallback(async () => {
     setPeriodError(null);
     try {
-      setPeriod(await api.getPeriod(from, to));
+      setPeriod(await api.getPeriod(pagePeriod.from, pagePeriod.to));
     } catch (caught) {
       setPeriodError(caught);
     }
-  }, [from, to]);
+  }, [pagePeriod.from, pagePeriod.to]);
 
   useEffect(() => {
     void loadPeriod();
   }, [loadPeriod]);
 
-  const pickMonth = (offset: number, span = 1) => {
-    const base = new Date();
-    setFrom(isoOf(startOfMonth(base, offset)));
-    setTo(isoOf(endOfMonth(base, offset + span - 1)));
-  };
-
-  const effectivePaperYear = paperYear ?? year;
+  const effectivePaperYear = paperYear;
 
   useEffect(() => {
     let live = true;
@@ -121,66 +119,16 @@ export default function Reports() {
     }
   };
 
-  // The years the paper can be printed for come from the register itself, not from the clock: every
-  // device in this register is due in 2027, and a list of "now and the two before it" offered three
-  // years that hold nothing, which is why the sheet came out blank for a month that has devices.
-  const years = paperYears.length > 0 ? paperYears : [year];
-
   return (
     <div className="page page-reports">
       <PageHeader
         title={t('reports.title')}
         lead={t('reports.lead')}
-        actions={
-          <div className="year-pick">
-            <div className="year-switch" role="group" aria-label={t('reports.year')}>
-              {years.map((y) => (
-                <button
-                  key={y}
-                  type="button"
-                  className={`year-btn ${y === year ? 'is-active' : ''}`}
-                  onClick={() => setYear(y)}
-                >
-                  {y}
-                </button>
-              ))}
-            </div>
-            <label className="year-type">
-              <span className="field-label">{t('reports.anyYear')}</span>
-              <input
-                className="input mono"
-                type="number"
-                min={2000}
-                max={2100}
-                value={year}
-                onChange={(event) => {
-                  const next = Number(event.target.value);
-                  if (Number.isFinite(next) && next >= 2000 && next <= 2100) setYear(next);
-                }}
-              />
-            </label>
-          </div>
-        }
+        actions={<PeriodPicker value={pagePeriod} onChange={setPagePeriod} />}
       />
 
       <Card title={t('period.title')}>
         <p className="card-lead">{t('period.lead')}</p>
-
-        <div className="period-chips">
-          <button type="button" className="chip" onClick={() => pickMonth(0)}>{t('period.thisMonth')}</button>
-          <button type="button" className="chip" onClick={() => pickMonth(-1)}>{t('period.lastMonth')}</button>
-          <button type="button" className="chip" onClick={() => pickMonth(1)}>{t('period.nextMonth')}</button>
-          <button type="button" className="chip" onClick={() => pickMonth(1, 2)}>{t('period.nextTwo')}</button>
-        </div>
-
-        <div className="period-range">
-          <div className="period-field">
-            <DateField label={t('period.from')} value={from} onChange={setFrom} />
-          </div>
-          <div className="period-field">
-            <DateField label={t('period.to')} value={to} onChange={setTo} />
-          </div>
-        </div>
 
         {periodError ? <ErrorNote error={periodError} onRetry={() => void loadPeriod()} /> : null}
 
@@ -300,7 +248,7 @@ export default function Reports() {
             type="button"
             className="paper-btn"
             disabled={busy !== null}
-            onClick={() => void download('pdf', api.exportPeriod(from, to, 'pdf'), `miyar-period-${from}-${to}.pdf`)}
+            onClick={() => void download('pdf', api.exportPeriod(pagePeriod.from, pagePeriod.to, 'pdf'), `miyar-period-${pagePeriod.from}-${pagePeriod.to}.pdf`)}
           >
             <span className="paper-title">{t('period.exportPdf')}</span>
             <span className="paper-sub">
@@ -311,7 +259,7 @@ export default function Reports() {
             type="button"
             className="paper-btn"
             disabled={busy !== null}
-            onClick={() => void download('xlsx', api.exportPeriod(from, to, 'xlsx'), `miyar-period-${from}-${to}.xlsx`)}
+            onClick={() => void download('xlsx', api.exportPeriod(pagePeriod.from, pagePeriod.to, 'xlsx'), `miyar-period-${pagePeriod.from}-${pagePeriod.to}.xlsx`)}
           >
             <span className="paper-title">{t('period.exportExcel')}</span>
             <span className="paper-sub">{t('period.exportExcelSub')}</span>
@@ -326,41 +274,9 @@ export default function Reports() {
       <Card title={t('reports.paper')}>
         <p className="card-lead">{t('reports.paperLead')}</p>
         <div className="paper-period">
-          <label className="field">
-            <span className="field-label">{t('reports.paperYear')}</span>
-            <input
-              className="input mono"
-              type="number"
-              min={2000}
-              max={2100}
-              value={effectivePaperYear}
-              onChange={(event) => {
-                const next = Number(event.target.value);
-                if (Number.isFinite(next) && next >= 2000 && next <= 2100) setPaperYear(next);
-              }}
-            />
-          </label>
-          <label className="field">
-            <span className="field-label">{t('reports.paperMonth')}</span>
-            <input
-              className="input mono"
-              type="number"
-              min={1}
-              max={12}
-              value={paperMonth ?? ''}
-              placeholder={t('reports.paperWholeYearShort')}
-              onChange={(event) => {
-                const raw = event.target.value;
-                if (raw === '') {
-                  setPaperMonth(null);
-                  return;
-                }
-                const next = Number(raw);
-                if (Number.isFinite(next) && next >= 1 && next <= 12) setPaperMonth(next);
-              }}
-            />
-            <span className="field-hint">{t('reports.paperMonthHint')}</span>
-          </label>
+          {/* The same control as the page period, without the exact-dates line: a form prints for
+              a month or a year, never for two arbitrary days. */}
+          <PeriodPicker value={paperPeriod} onChange={setPaperPeriod} allowDays={false} />
           <p className="tiny muted">{t('reports.paperPeriodHint')}</p>
         </div>
 
