@@ -104,6 +104,22 @@ public sealed class CalibrationFormPdfService
 
     private static string N(decimal? value) => value is null ? "—" : value.Value.ToString("0.####");
 
+    /// <summary>
+    /// A reading printed at the precision of the figure it is compared with. A row that reads
+    /// "4 / 4 / 0.006" is a contradiction on the paper: the columns the error is computed from must
+    /// carry the same decimals, or the reader cannot tell what the instrument actually showed.
+    /// </summary>
+    private static string NWith(decimal? value, decimal? reference)
+    {
+        if (value is null)
+        {
+            return "—";
+        }
+
+        var decimals = reference is null ? 0 : Math.Min(6, (decimal.GetBits(reference.Value)[3] >> 16) & 0xFF);
+        return decimals <= 0 ? value.Value.ToString("0.####") : value.Value.ToString("0." + new string('0', decimals));
+    }
+
     private static string D(DateTime? value) => value is null ? Empty : PrintedDate.Day(value.Value);
 
     private static string OrEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? Empty : value!;
@@ -172,8 +188,14 @@ public sealed class CalibrationFormPdfService
                     text.Span(OrEmpty(data.CertificateNumber)).FontSize(10).Bold();
                 });
 
+                // His internal sheet carries no issue date; the other two forms do.
                 row.RelativeItem().AlignLeft().Text(text =>
                 {
+                    if (data.TemplateCode == "N/523/4-A")
+                    {
+                        return;
+                    }
+
                     text.Span("Issue Date : ").FontSize(9);
                     text.Span(D(data.IssueDateUtc)).FontSize(9);
                 });
@@ -194,9 +216,16 @@ public sealed class CalibrationFormPdfService
             if (internalForm)
             {
                 column.Item().AlignCenter().Text("Calibration Results of Pressure Gauge").FontSize(12).Bold();
-                column.Item().AlignCenter()
-                    .Text(Isolate($"الظروف البيئية للمعايرة ( {OrEmpty(data.TemperatureLimits)} · {OrEmpty(data.HumidityLimits)} )"))
-                    .FontSize(8);
+                // The paragraph is declared right-to-left and each figure keeps its own direction
+                // inside it. Left to the renderer, the figures come out reversed or split ("5 0").
+                column.Item().AlignCenter().Text(text =>
+                {
+                    text.Span("الظروف البيئية للمعايرة ( ").FontSize(8).DirectionFromRightToLeft();
+                    text.Span(Isolate(OrEmpty(data.TemperatureLimits))).FontSize(8);
+                    text.Span(" · ").FontSize(8).DirectionFromRightToLeft();
+                    text.Span(Isolate(OrEmpty(data.HumidityLimits))).FontSize(8);
+                    text.Span(" )").FontSize(8).DirectionFromRightToLeft();
+                });
             }
 
             if (!internalForm)
@@ -245,12 +274,13 @@ public sealed class CalibrationFormPdfService
             column.Item().Element(c => Pairs(c,
                 ("Description :", OrEmpty(data.Device.Description)),
                 ("ID.Number / Cod :", OrEmpty(data.Device.Code))));
+            // His internal form carries no Manufacture row and calls the model row "Model Number".
             column.Item().Element(c => Pairs(c,
                 ("Serial Number :", OrEmpty(data.Device.SerialNumber)),
-                ("Manufacture :", OrEmpty(data.Device.Manufacture))));
+                internalForm ? ("", "") : ("Manufacture :", OrEmpty(data.Device.Manufacture))));
             column.Item().Element(c => Pairs(c,
                 ("Range :", OrEmpty(data.Device.Range)),
-                ("Type :", OrEmpty(data.Device.ModelType))));
+                internalForm ? ("Model Number :", OrEmpty(data.Device.ModelType)) : ("Type :", OrEmpty(data.Device.ModelType))));
             // His page 1 has no resolution cell in the UUT block; the internal form keeps it,
             // because that is where the reader works with the instrument.
             column.Item().Element(c => Pairs(c,
@@ -441,7 +471,7 @@ public sealed class CalibrationFormPdfService
                 }
                 else
                 {
-                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(point.StandardReading)).FontSize(rowFont);
+                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(NWith(point.StandardReading, point.Error)).FontSize(rowFont);
                     table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(point.Error)).FontSize(rowFont);
                 }
             }
@@ -692,7 +722,9 @@ public sealed class CalibrationFormPdfService
                 ("Accuracy :", data.AccuracyClassPercent is null ? Empty : $"± {N(data.AccuracyClassPercent)} % FS"),
                 ("Calibration date :", D(data.CalibrationDateUtc))));
             column.Item().Element(c => Pairs(c,
-                ("Calibration due date :", D(data.DueDateUtc)),
+                ("Calibration due date :", data.TemplateCode == "F/AD.P/11/01"
+                    ? $"{D(data.DueDateUtc)}   As requested by the customer"
+                    : D(data.DueDateUtc)),
                 ("", "")));
 
             column.Item().PaddingTop(2).Element(c => PointsTable(c, data));
