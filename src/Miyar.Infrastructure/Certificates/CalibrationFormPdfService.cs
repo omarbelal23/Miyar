@@ -287,31 +287,30 @@ public sealed class CalibrationFormPdfService
 
                 column.Item().PaddingTop(2).Element(c => SectionTitle(c, "TRACEABILITY STATEMENT"));
 
-                // The chain, named: who calibrated the standard, under which certificate, on which
-                // day. When the lab has not recorded that, the generic sentence prints - it is the
-                // fallback, not a claim we make on its behalf.
+                // His sentence, word for word, with no name inside it - so nothing in it can be
+                // broken by a font. The chain that names the standard's calibrator goes on its own
+                // line underneath, where a run that renders badly damages only itself.
+                column.Item().Text("Standards used to perform this Calibration are traceable to national or international standards and SI units.")
+                    .FontSize(7.5f).FontColor(Muted);
+
                 if (!string.IsNullOrWhiteSpace(data.StandardCalibratedBy) || data.StandardCertificateIssuedAtUtc is not null)
                 {
                     var calibratedBy = OrEmpty(data.StandardCalibratedBy);
                     var certificate = OrEmpty(data.StandardCertificateNumber);
                     var issued = data.StandardCertificateIssuedAtUtc is null ? Empty : D(data.StandardCertificateIssuedAtUtc);
-                    column.Item().Text(text =>
+                    column.Item().PaddingTop(1).Text(text =>
                     {
-                        text.Span("Standards used to perform this Calibration are traceable to ").FontSize(7.5f).FontColor(Muted);
-                        text.Span(calibratedBy).FontSize(7.5f);
-                        text.Span($", certificate {certificate}, issued {issued}. ").FontSize(7.5f);
-                        text.Span("Its own certificate carries the chain upward to the national standard.").FontSize(7.5f).FontColor(Muted);
+                        text.Span("Chain: ").FontSize(7).FontColor(Muted);
+                        text.Span(calibratedBy).FontSize(7);
+                        text.Span($", certificate {certificate}, issued {issued}. Its own certificate carries the chain upward to the national standard.")
+                            .FontSize(7).FontColor(Muted);
                     });
-                }
-                else
-                {
-                    column.Item().Text("Standards used to perform this Calibration are traceable to national or international standards and SI units.")
-                        .FontSize(7.5f).FontColor(Muted);
                 }
 
                 column.Item().PaddingTop(2).Element(c => SectionTitle(c, "CALIBRATION Method"));
                 column.Item().Text($"The calibration takes place according to {OrEmpty(data.Procedure)}. By the direct comparison of the measured values of the object with those of the reference or working standard.")
                     .FontSize(7.5f);
+                column.Item().Text("Calibration method based on DKD-R6.1 (2012)").FontSize(7.5f);
             }
 
             // His accredited and unaccredited faces carry no readings table and no tolerance line:
