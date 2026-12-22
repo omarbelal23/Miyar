@@ -94,7 +94,13 @@ public class BackupService
             Inspections = await _db.Inspections.AsNoTracking().ToListAsync(cancellationToken),
             FaultReports = await _db.FaultReports.AsNoTracking().ToListAsync(cancellationToken),
             AuditEntries = await _db.AuditEntries.AsNoTracking().ToListAsync(cancellationToken),
-            AppSettings = await _db.AppSettings.AsNoTracking().ToListAsync(cancellationToken)
+            AppSettings = await _db.AppSettings.AsNoTracking().ToListAsync(cancellationToken),
+            InspectionReadings = await _db.InspectionReadings.AsNoTracking().ToListAsync(cancellationToken),
+            InspectionSignatures = await _db.InspectionSignatures.AsNoTracking().ToListAsync(cancellationToken),
+            CertificateTemplates = await _db.CertificateTemplates.AsNoTracking().ToListAsync(cancellationToken),
+            CertificateTemplateSignatures = await _db.Set<Miyar.Domain.Entities.CertificateTemplateSignature>().AsNoTracking().ToListAsync(cancellationToken),
+            ReferenceStandards = await _db.ReferenceStandards.AsNoTracking().ToListAsync(cancellationToken),
+            DeviceTypeSettings = await _db.DeviceTypeSettings.AsNoTracking().ToListAsync(cancellationToken)
         };
 
         var name = $"miyar-backup-{DateTime.Now:yyyyMMdd-HHmmss}.json.gz";
@@ -296,12 +302,18 @@ public class BackupService
         if (hasData)
         {
             _db.AuditEntries.RemoveRange(_db.AuditEntries);
+            _db.InspectionReadings.RemoveRange(_db.InspectionReadings);
+            _db.InspectionSignatures.RemoveRange(_db.InspectionSignatures);
+            _db.Set<Miyar.Domain.Entities.CertificateTemplateSignature>().RemoveRange(_db.Set<Miyar.Domain.Entities.CertificateTemplateSignature>());
             _db.Inspections.RemoveRange(_db.Inspections);
             _db.FaultReports.RemoveRange(_db.FaultReports);
             _db.Equipment.RemoveRange(_db.Equipment);
             _db.Users.RemoveRange(_db.Users);
             _db.Departments.RemoveRange(_db.Departments);
             _db.AppSettings.RemoveRange(_db.AppSettings);
+            _db.CertificateTemplates.RemoveRange(_db.CertificateTemplates);
+            _db.ReferenceStandards.RemoveRange(_db.ReferenceStandards);
+            _db.DeviceTypeSettings.RemoveRange(_db.DeviceTypeSettings);
             await _db.SaveChangesAsync(cancellationToken);
 
             // The deleted rows still sit in the change tracker holding their keys, and the backup
@@ -328,6 +340,30 @@ public class BackupService
             user.Department = null;
         }
 
+        foreach (var reading in payload.InspectionReadings)
+        {
+            reading.Inspection = null;
+        }
+
+        foreach (var signature in payload.InspectionSignatures)
+        {
+            signature.Inspection = null;
+        }
+
+        foreach (var slot in payload.CertificateTemplateSignatures)
+        {
+            slot.CertificateTemplate = null;
+        }
+
+        // A department points at its reference standard and the standard points back at the
+        // department, so they cannot be inserted in the same save. The department goes in without
+        // its standard, the standards follow, and the link is set afterwards - same rows, same ids.
+        var departmentStandards = payload.Departments.ToDictionary(d => d.Id, d => d.ReferenceStandardId);
+        foreach (var department in payload.Departments)
+        {
+            department.ReferenceStandardId = null;
+        }
+
         _db.Departments.AddRange(payload.Departments);
         _db.Users.AddRange(payload.Users);
         _db.Equipment.AddRange(payload.Equipment);
@@ -335,6 +371,24 @@ public class BackupService
         _db.FaultReports.AddRange(payload.FaultReports);
         _db.AuditEntries.AddRange(payload.AuditEntries);
         _db.AppSettings.AddRange(payload.AppSettings);
+        _db.CertificateTemplates.AddRange(payload.CertificateTemplates);
+        _db.DeviceTypeSettings.AddRange(payload.DeviceTypeSettings);
+        _db.InspectionReadings.AddRange(payload.InspectionReadings);
+        _db.InspectionSignatures.AddRange(payload.InspectionSignatures);
+        _db.Set<Miyar.Domain.Entities.CertificateTemplateSignature>().AddRange(payload.CertificateTemplateSignatures);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        _db.ReferenceStandards.AddRange(payload.ReferenceStandards);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        foreach (var department in payload.Departments)
+        {
+            if (departmentStandards.TryGetValue(department.Id, out var standardId) && standardId is not null)
+            {
+                department.ReferenceStandardId = standardId;
+            }
+        }
+
         await _db.SaveChangesAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
@@ -454,6 +508,16 @@ public class BackupPayload
     public List<Miyar.Domain.Entities.AuditEntry> AuditEntries { get; set; } = new();
     public List<Miyar.Domain.Entities.AppSetting> AppSettings { get; set; } = new();
 
+    // The measurements and the signatures are the certificate. A backup that carries the
+    // inspection rows and not these restores a register of empty certificates, which is the worst
+    // kind of complete-looking copy.
+    public List<Miyar.Domain.Entities.InspectionReading> InspectionReadings { get; set; } = new();
+    public List<Miyar.Domain.Entities.InspectionSignature> InspectionSignatures { get; set; } = new();
+    public List<Miyar.Domain.Entities.CertificateTemplate> CertificateTemplates { get; set; } = new();
+    public List<Miyar.Domain.Entities.CertificateTemplateSignature> CertificateTemplateSignatures { get; set; } = new();
+    public List<Miyar.Domain.Entities.ReferenceStandard> ReferenceStandards { get; set; } = new();
+    public List<Miyar.Domain.Entities.DeviceTypeSetting> DeviceTypeSettings { get; set; } = new();
+
     public Dictionary<string, int> Counts() => new(StringComparer.Ordinal)
     {
         ["Departments"] = Departments.Count,
@@ -462,7 +526,13 @@ public class BackupPayload
         ["Inspections"] = Inspections.Count,
         ["FaultReports"] = FaultReports.Count,
         ["AuditEntries"] = AuditEntries.Count,
-        ["AppSettings"] = AppSettings.Count
+        ["AppSettings"] = AppSettings.Count,
+        ["InspectionReadings"] = InspectionReadings.Count,
+        ["InspectionSignatures"] = InspectionSignatures.Count,
+        ["CertificateTemplates"] = CertificateTemplates.Count,
+        ["CertificateTemplateSignatures"] = CertificateTemplateSignatures.Count,
+        ["ReferenceStandards"] = ReferenceStandards.Count,
+        ["DeviceTypeSettings"] = DeviceTypeSettings.Count
     };
 }
 

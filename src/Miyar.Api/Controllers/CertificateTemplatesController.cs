@@ -51,15 +51,16 @@ public sealed class CertificateTemplatesController : ControllerBase
     /// row decides what the wizard asks for and what the paper carries, and a change to any of that
     /// is a separate decision, not a side effect of fixing a line of text.
     /// </summary>
-    [HttpPut("{code}/procedure")]
+    [HttpPut("procedure")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> SetProcedure(
-        string code,
         [FromBody] SetTemplateProcedureRequest request,
         CancellationToken cancellationToken)
     {
+        // The form number carries slashes (F/AD.P/11/03), so it travels in the body: an encoded
+        // slash in a path is refused by the router before the action ever runs.
         var template = await _db.CertificateTemplates
-            .FirstOrDefaultAsync(t => t.Code == code, cancellationToken);
+            .FirstOrDefaultAsync(t => t.Code == request.Code, cancellationToken);
 
         if (template is null)
         {
@@ -75,4 +76,4 @@ public sealed class CertificateTemplatesController : ControllerBase
 }
 
 /// <summary>The procedure line to print on this form.</summary>
-public sealed record SetTemplateProcedureRequest(string? Procedure);
+public sealed record SetTemplateProcedureRequest(string Code, string? Procedure);
