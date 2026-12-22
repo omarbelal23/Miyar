@@ -248,9 +248,11 @@ public sealed class CalibrationFormPdfService
             column.Item().Element(c => Pairs(c,
                 ("Range :", OrEmpty(data.Device.Range)),
                 ("Type :", OrEmpty(data.Device.ModelType))));
+            // His page 1 has no resolution cell in the UUT block; the internal form keeps it,
+            // because that is where the reader works with the instrument.
             column.Item().Element(c => Pairs(c,
                 ("Accuracy :", data.AccuracyClassPercent is null ? Empty : $"± {N(data.AccuracyClassPercent)} % FS"),
-                ("resolution :", OrEmpty(data.Device.Resolution))));
+                internalForm ? ("resolution :", OrEmpty(data.Device.Resolution)) : ("", "")));
 
             if (internalForm || data.EnvironmentMode == 1)
             {
@@ -296,7 +298,7 @@ public sealed class CalibrationFormPdfService
                     column.Item().Text(text =>
                     {
                         text.Span("Standards used to perform this Calibration are traceable to ").FontSize(7.5f).FontColor(Muted);
-                        text.Span(Isolate(calibratedBy)).FontSize(7.5f);
+                        text.Span(calibratedBy).FontSize(7.5f);
                         text.Span($", certificate {certificate}, issued {issued}. ").FontSize(7.5f);
                         text.Span("Its own certificate carries the chain upward to the national standard.").FontSize(7.5f).FontColor(Muted);
                     });
