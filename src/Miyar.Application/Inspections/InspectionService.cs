@@ -378,14 +378,15 @@ public class InspectionService
             ?? await _db.CertificateTemplates.AsNoTracking().Include(t => t.Signatures)
                 .FirstAsync(t => t.Code == "F/AD.P/11/03", cancellationToken);
 
-        // A certificate issued before snapshots existed still has to print the class it was issued
-        // under. Today's device setting and today's type fallback are not that class, so they are
-        // not used to fill the gap: no captured class means the paper says so.
-        var accuracyClass = inspection.PrintSnapshotAtUtc is null && inspection.AccuracyClassAtIssue is null
-            ? null
-            : inspection.AccuracyClassAtIssue
-              ?? equipment.AcceptancePercentFs
-              ?? await TypePercentAsync(equipment.DeviceType, cancellationToken);
+        // A record that carries a snapshot printed its capture above and never reaches this line, so
+        // everything here is a record with no capture: one that has not been issued yet, or one whose
+        // capture failed. It prints the class the register holds today - the one captured on the row,
+        // then the device's own limit, then the limit its type carries. Refusing the fallback left the
+        // accuracy and the tolerance blank on a record whose type still names its class, which is a
+        // certificate that cannot say what it was calibrated against.
+        var accuracyClass = inspection.AccuracyClassAtIssue
+            ?? equipment.AcceptancePercentFs
+            ?? await TypePercentAsync(equipment.DeviceType, cancellationToken);
 
         var fullScale = equipment.RangeFrom is not null && equipment.RangeTo is not null
             ? equipment.RangeTo - equipment.RangeFrom
@@ -420,11 +421,21 @@ public class InspectionService
         // so it travels with every point instead of being left as a dash beside a finished sheet.
         var uutResolution = ParseNumber(equipment.ResolutionValue);
 
+        // The mean is what the deviation is measured from. A row written before the mean was stored
+        // carries none, and a sheet that prints a deviation from a mean it does not show contradicts
+        // itself: for one run the mean is the reading, for two it is their average.
+        static decimal? MeanOf(InspectionReading r) => r.MeanValue
+            ?? (r.MeasuredValue is null
+                ? null
+                : r.MeasuredValue2 is null
+                    ? r.MeasuredValue
+                    : Math.Round((r.MeasuredValue.Value + r.MeasuredValue2.Value) / 2m, 6));
+
         var points = inspection.Readings
             .OrderBy(r => r.Position)
             .Select(r => new FormPoint(
                 r.Position, r.ReferenceValue, r.MeasuredValue, r.MeasuredValue2, r.StandardValue,
-                r.MeanValue, r.HysteresisValue, r.DriftValue, r.ErrorValue, uutResolution, r.UncertaintyExpanded,
+                MeanOf(r), r.HysteresisValue, r.DriftValue, r.ErrorValue, uutResolution, r.UncertaintyExpanded,
                 r.UncertaintyStd, r.UncertaintyStdDrift, r.UncertaintyTemperature, r.UncertaintyStdError,
                 r.UncertaintyStdResolution, r.UncertaintyZeroDeviation, r.UncertaintyHysteresis,
                 r.UncertaintyUutResolution, r.UncertaintyHead, r.UncertaintyCombined))
@@ -449,7 +460,10 @@ public class InspectionService
             inspection.Passed ? inspection.NextDueAtUtc : null,
             null,
             inspection.ProcedureRef ?? template.DefaultProcedure,
-            department?.NameAr,
+            // The place of calibration is the lab, and the certificate names it the way the lab names
+            // itself in English. Where a department has no English name the Arabic one prints, which
+            // is what the register holds for it.
+            department?.NameEn ?? department?.NameAr,
             "23 ± 5 °C",
             "50 ± 30 %",
             party,

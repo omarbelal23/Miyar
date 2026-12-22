@@ -129,6 +129,40 @@ public sealed class CalibrationFormPdfService
 
     private static string OrEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? Empty : value!;
 
+    /// <summary>True when the text carries a Latin word, which is what an English field can print.</summary>
+    private static bool HasLatin(string? value) =>
+        value is not null && value.Any(ch => ch is >= 'A' and <= 'Z' or >= 'a' and <= 'z');
+
+    /// <summary>
+    /// A stored standard name carries the instrument and its range in one line, often in Arabic.
+    /// Inside a Latin row that line puts the Arabic in an English field and reverses its own range
+    /// ("0-100 bar" prints "100-0 bar"), so the range is taken out here and printed on its own,
+    /// where digits and a Latin unit read in one direction whatever surrounds them.
+    /// </summary>
+    private static (string Description, string Range) SplitStandardRange(string? stored)
+    {
+        var text = (stored ?? string.Empty).Trim();
+        if (text.Length == 0)
+        {
+            return (string.Empty, string.Empty);
+        }
+
+        var match = System.Text.RegularExpressions.Regex.Match(
+            text,
+            @"\d+(?:[.,]\d+)?\s*(?:-|–|:|to)\s*\d+(?:[.,]\d+)?\s*[A-Za-z%°/]*[A-Za-z%°]?",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+        if (!match.Success)
+        {
+            return (text, string.Empty);
+        }
+
+        var range = System.Text.RegularExpressions.Regex.Replace(match.Value.Trim(), @"\s*(?:–|:|to)\s*", "-", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        range = System.Text.RegularExpressions.Regex.Replace(range, @"\s*-\s*", "-");
+        var rest = text.Remove(match.Index, match.Length).Trim();
+        return (rest, range);
+    }
+
     /// <summary>
     /// A number and its unit inside an Arabic line scatter without this: the ± lands after the
     /// figure and "23 ± 5 °C" prints as "5 ± 23 °C". An LTR isolate keeps the run in reading order.
@@ -330,8 +364,17 @@ public sealed class CalibrationFormPdfService
             }
 
             column.Item().PaddingTop(2).Element(c => SectionTitle(c, internalForm ? "Stander Used Calibration" : "USED STANDARDS DATA"));
+            // The standard's name is stored as one line, instrument and range together, and it is
+            // often Arabic. On an English sheet that line reverses its own range ("0-100" prints
+            // "100-0") and puts an Arabic run inside a Latin row, so the range is lifted out and the
+            // description prints English or not at all. The Arabic stays in the record and on the
+            // Arabic sheet.
+            var (standardText, standardRange) = SplitStandardRange(data.Standard.Description);
+            var standardDescription = internalForm || HasLatin(standardText)
+                ? OrEmpty(standardText)
+                : Empty;
             column.Item().Element(c => Pairs(c,
-                (internalForm ? "Noun :" : "Description :", OrEmpty(data.Standard.Description)),
+                (internalForm ? "Noun :" : "Description :", standardDescription),
                 (internalForm ? "Model Number :" : "Type :", OrEmpty(data.Standard.Type))));
             column.Item().Element(c => Pairs(c,
                 ("Serial Number :", OrEmpty(data.Standard.SerialNumber)),
@@ -350,7 +393,7 @@ public sealed class CalibrationFormPdfService
             {
                 column.Item().Element(c => Pairs(c,
                     ("Due Date :", D(data.Standard.DueDateUtc)),
-                    ("", "")));
+                    ("Range :", OrEmpty(standardRange))));
 
                 column.Item().PaddingTop(2).Element(c => SectionTitle(c, "TRACEABILITY STATEMENT"));
 
@@ -561,20 +604,15 @@ public sealed class CalibrationFormPdfService
                 {
                     text.Span("Page No : ").FontSize(7).FontColor(Muted);
                     text.CurrentPageNumber().FontSize(7).FontColor(Muted);
-                    text.Span(" / ").FontSize(7).FontColor(Muted);
+                    text.Span(" of ").FontSize(7).FontColor(Muted);
                     text.TotalPages().FontSize(7).FontColor(Muted);
                 });
-                row.AutoItem().Text(text =>
-                {
-                    text.Span("صفحة ").FontSize(7).FontColor(Muted);
-                    text.CurrentPageNumber().FontSize(7).FontColor(Muted);
-                    text.Span(" / ").FontSize(7).FontColor(Muted);
-                    text.TotalPages().FontSize(7).FontColor(Muted);
-                });
+                // One language, the sheet's own. The Arabic stamp that sat in this corner printed
+                // its numbers the wrong way round on an English page ("2 / 1 صفحة"); the Arabic
+                // sheet carries its own footer.
             });
         });
     }
-
     // ---------- page 2: the accredited results page ----------
 
     /// <summary>
@@ -658,24 +696,13 @@ public sealed class CalibrationFormPdfService
                     table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(point.Mean)).FontSize(rowFont);
                     table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(point.Error)).FontSize(rowFont);
                     table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3)
-                        .Text(data.BudgetIncomplete ? "—" : N(point.UncertaintyExpanded)).FontSize(rowFont)
-                        .FontColor(data.BudgetIncomplete ? Danger : Ink);
+                        .Text(data.BudgetIncomplete ? "—" : N(point.UncertaintyExpanded)).FontSize(rowFont);
                 }
             });
 
-            if (data.BudgetIncomplete)
-            {
-                // Named when the record says which components are holes; otherwise said plainly,
-                // because "incomplete - ." is a sentence that tells the reader nothing.
-                var missing = string.Join(" · ", data.UnevaluatedComponents ?? Array.Empty<string>());
-                column.Item().Border(1).BorderColor(Danger).Padding(3).Text(text =>
-                {
-                    text.Span("Uncertainty budget incomplete: ").FontSize(6.2f).Bold().FontColor(Danger);
-                    text.Span(string.IsNullOrWhiteSpace(missing)
-                        ? "one or more components are not evaluated. U is not printed until every component is evaluated."
-                        : $"not evaluated - {missing}. U is not printed until every component is evaluated.").FontSize(6.2f).FontColor(Danger);
-                });
-            }
+            // A budget the lab has not finished is a working note for whoever fills the form, not a
+            // paragraph on a client's certificate: the U column shows the hole, and the screens say
+            // which components are missing.
 
             column.Item().Text("So The Pressure Gauge is confirmed with its Accuracy Class.").FontSize(rowFont + 0.6f);
 
