@@ -254,7 +254,10 @@ public sealed class CalibrationFormPdfService
                 ("Accuracy :", data.AccuracyClassPercent is null ? Empty : $"± {N(data.AccuracyClassPercent)} % FS"),
                 internalForm ? ("resolution :", OrEmpty(data.Device.Resolution)) : ("", "")));
 
-            if (internalForm || data.EnvironmentMode == 1)
+            // Only the internal form carries the conditions as measured values in its UUT block.
+            // His unaccredited form has no such cells, and the accredited one states the permitted
+            // limits up in its calibration-information block.
+            if (internalForm)
             {
                 column.Item().Element(c => Pairs(c,
                     ("Temperature :", data.TemperatureC is null ? Empty : $"{N(data.TemperatureC)} °C"),
