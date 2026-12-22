@@ -252,23 +252,11 @@ public class LabFormPdfService : ILabFormPdf
                     Row(table, Cell, mark, 5.4f, center: true);
                 }
 
-                // The second line of the device block: what the device is, its unit, the interval
-                // unit, and the Exe. row left empty on purpose, to be filled in by hand when the
-                // calibration is actually carried out. Exactly nine cells, one per fixed column.
-                Row(table, Cell, "", 5.4f);
-                Row(table, Cell, device.DeviceType == device.Description ? "" : device.DeviceType ?? "", 5.4f);
-                Row(table, Cell, "", 5.4f);
-                Row(table, Cell, "", 5.4f);
-                Row(table, Cell, "", 5.4f);
-                Row(table, Cell, device.Unit ?? "", 5.4f, center: true);
-                Row(table, Cell, "", 5.4f);
-                Row(table, Cell, device.IntervalMonths is null ? "" : "month", 5.4f, center: true);
-                Row(table, Cell, "Exe.", 5.4f, center: true);
-
-                for (var month = 1; month <= 12; month++)
-                {
-                    Row(table, Cell, "", 5.4f);
-                }
+                // One line per device. The workbook's block carried a second line under each device
+                // for its unit, its interval unit and an empty "Exe." row; on paper that second line
+                // read as a stray row holding "MPa", "month" and "Exe." with no device beside them.
+                // The unit and the interval ride in the cells above, and the execution column is
+                // signed on the sheet itself.
             }
         });
     }
