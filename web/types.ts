@@ -41,6 +41,8 @@ export interface Equipment {
   referenceStandardCertificate?: string | null;
   referenceStandardDueAtUtc?: string | null;
   acceptancePercentFs?: number | null;
+  currentCertificateNumber?: string | null;
+  currentCertificateVerifyUrl?: string | null;
 }
 
 export interface CertificateTemplateSlot {

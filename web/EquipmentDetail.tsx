@@ -239,6 +239,23 @@ export default function EquipmentDetail() {
               )}
             </div>
             <p className="tiny muted">{t('equip.qrHint')}</p>
+            {/* The certificate's own public page, so scanning the device in front of a customer
+                reaches the sheet without anyone holding the paper. */}
+            {device?.currentCertificateVerifyUrl ? (
+              <div className="qr-verify">
+                <a
+                  className="btn btn-ghost btn-sm"
+                  href={device?.currentCertificateVerifyUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t('equip.verifyCertificate')}
+                </a>
+                <span className="tiny muted mono">{device?.currentCertificateNumber}</span>
+              </div>
+            ) : (
+              <p className="tiny muted">{t('equip.noCertificate')}</p>
+            )}
             {qr ? (
               <>
                 <div className="qr-link mono" dir="ltr">

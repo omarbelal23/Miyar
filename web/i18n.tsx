@@ -484,6 +484,8 @@ const messages = {
   'equip.count': ['{n} نتيجة', '{n} results'],
   'equip.photo': ['صورة الجهاز', 'Device photo'],
   'equip.noPhoto': ['لا توجد صورة لهذا الجهاز.', 'No photo for this device.'],
+  'equip.verifyCertificate': ['تحقق من الشهادة', 'Verify the certificate'],
+  'equip.noCertificate': ['مفيش شهادة مسجّلة على الجهاز ده لسه.', 'No certificate recorded for this device yet.'],
   'equip.qr': ['كود الجهاز', 'Device code'],
   'equip.qrPublic': ['صفحة الجهاز العامة', 'Public device page'],
   'equip.qrHint': [

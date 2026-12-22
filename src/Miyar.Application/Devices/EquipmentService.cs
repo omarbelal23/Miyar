@@ -123,7 +123,27 @@ public class EquipmentService
             throw new NotFoundException(MessageKeys.EquipmentNotFound, id);
         }
 
-        return ToDto(equipment, equipment.Department?.NameAr ?? string.Empty, equipment.Department?.NameEn ?? string.Empty, now);
+        var dto = ToDto(equipment, equipment.Department?.NameAr ?? string.Empty, equipment.Department?.NameEn ?? string.Empty, now);
+
+        // The device screen offers the same page the certificate's QR points at, so a person
+        // standing in front of a customer can prove the sheet without the paper in hand.
+        var certificate = await _db.Inspections
+            .AsNoTracking()
+            .Where(i => i.EquipmentId == equipment.Id && i.CertificateNumber != string.Empty)
+            .OrderByDescending(i => i.InspectedAtUtc)
+            .Select(i => new { i.CertificateNumber, i.InspectedAtUtc })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return certificate is null
+            ? dto
+            : dto with
+            {
+                CurrentCertificateNumber = certificate.CertificateNumber,
+                CurrentCertificateVerifyUrl = _linkBuilder.BuildCertificateVerifyUrl(
+                    certificate.CertificateNumber,
+                    equipment.SerialNumber,
+                    certificate.InspectedAtUtc)
+            };
     }
 
     /// <summary>The QR code carries an opaque token, never the database id.</summary>

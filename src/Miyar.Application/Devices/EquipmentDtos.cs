@@ -29,7 +29,11 @@ public sealed record EquipmentDto(
     string? DeviceType = null,
     string? ModelType = null,
     string? Manufacture = null,
-    string? Resolution = null);
+    string? Resolution = null,
+    // The certificate this device currently holds, and the public page that proves it, so the
+    // device screen can open the same page the printed QR opens.
+    string? CurrentCertificateNumber = null,
+    string? CurrentCertificateVerifyUrl = null);
 
 public sealed record CreateEquipmentRequest(
     string Label,
