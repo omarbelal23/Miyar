@@ -26,12 +26,17 @@ public static class EquipmentCardPage
         // stays right-to-left, a Latin range reads left-to-right.
         var rows = new (string Label, string Value)[]
         {
-            (T(MessageKeys.QrPartNumber), card.PartNumber),
-            (T(MessageKeys.QrSerial), card.SerialNumber),
-            (T(MessageKeys.QrRange), card.Range),
-            (T(MessageKeys.QrAccuracy), card.Accuracy),
+            // A value the register does not hold prints the same placeholder the app prints, so a
+            // stranger reads "to be completed" rather than a rendering fault.
+            (T(MessageKeys.QrPartNumber), Filled(card.PartNumber, T(MessageKeys.QrToBeCompleted))),
+            (T(MessageKeys.QrSerial), Filled(card.SerialNumber, T(MessageKeys.QrToBeCompleted))),
+            (T(MessageKeys.QrRange), Filled(card.Range, T(MessageKeys.QrToBeCompleted))),
+            (T(MessageKeys.QrAccuracy), Filled(card.Accuracy, T(MessageKeys.QrToBeCompleted))),
             (T(MessageKeys.QrDepartment), isArabic ? card.DepartmentNameAr : card.DepartmentNameEn),
-            (T(MessageKeys.QrState), isArabic ? card.StateAr : card.StateEn),
+            // Not the device state again - that is the badge above. This row answers the only
+            // question a stranger holding the instrument is asking: is it in calibration now, and
+            // until when.
+            (T(MessageKeys.QrState), CalibrationState(card.NextDueAtUtc, isArabic, T)),
             (T(MessageKeys.QrLastCalibrated), FormatDate(card.LastCalibratedAtUtc, isArabic)),
             (T(MessageKeys.QrNextDue), FormatDate(card.NextDueAtUtc, isArabic)),
             (T(MessageKeys.QrCertificate), string.IsNullOrWhiteSpace(card.CertificateNumber)
@@ -157,6 +162,24 @@ public static class EquipmentCardPage
 </body>
 </html>
 """;
+    }
+
+    private static string Filled(string? value, string placeholder) =>
+        string.IsNullOrWhiteSpace(value) ? placeholder : value;
+
+    /// <summary>In calibration or not, with the date that decides it.</summary>
+    private static string CalibrationState(DateTime? nextDueUtc, bool isArabic, Func<string, string> t)
+    {
+        if (nextDueUtc is null)
+        {
+            return Messages.Get(MessageKeys.QrNeverCalibrated, isArabic ? Language.Ar : Language.En);
+        }
+
+        var label = nextDueUtc.Value.Date >= DateTime.UtcNow.Date
+            ? t(MessageKeys.QrCalValid)
+            : t(MessageKeys.QrCalExpired);
+
+        return $"{label} · {FormatDate(nextDueUtc, isArabic)}";
     }
 
     private static string FormatDate(DateTime? value, bool isArabic)

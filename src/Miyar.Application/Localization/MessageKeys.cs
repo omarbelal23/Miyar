@@ -114,4 +114,7 @@ public static class MessageKeys
     public const string QrCertificate = "qr.certificate";
     public const string QrVerifyCertificate = "qr.verify_certificate";
     public const string QrNoCertificate = "qr.no_certificate";
+    public const string QrCalValid = "qr.cal_valid";
+    public const string QrCalExpired = "qr.cal_expired";
+    public const string QrToBeCompleted = "qr.to_be_completed";
 }
