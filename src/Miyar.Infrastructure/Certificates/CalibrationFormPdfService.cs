@@ -661,11 +661,15 @@ public sealed class CalibrationFormPdfService
 
             if (data.BudgetIncomplete)
             {
+                // Named when the record says which components are holes; otherwise said plainly,
+                // because "incomplete - ." is a sentence that tells the reader nothing.
                 var missing = string.Join(" · ", data.UnevaluatedComponents ?? Array.Empty<string>());
                 column.Item().Border(1).BorderColor(Danger).Padding(3).Text(text =>
                 {
                     text.Span("Uncertainty budget incomplete: ").FontSize(6.2f).Bold().FontColor(Danger);
-                    text.Span($"not evaluated - {missing}. U is not printed until every component is evaluated.").FontSize(6.2f).FontColor(Danger);
+                    text.Span(string.IsNullOrWhiteSpace(missing)
+                        ? "one or more components are not evaluated. U is not printed until every component is evaluated."
+                        : $"not evaluated - {missing}. U is not printed until every component is evaluated.").FontSize(6.2f).FontColor(Danger);
                 });
             }
 
