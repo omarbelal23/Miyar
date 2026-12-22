@@ -34,9 +34,12 @@ public class PrintablesService
         var issue = issueDate ?? DateTime.UtcNow;
         var all = await LoadAsync(cancellationToken);
         var (devices, label) = Scope(all, year, month);
+        // The register carries devices from every lab (HD/P, CW/P, EX/P ...). A header naming one
+        // lab over another lab's devices is a contradiction the reader has to resolve, so it names
+        // the administration, exactly as the annual plan does.
         var context = new PrintableFormContext(
             issue,
-            "الإدارة العامة للمعامل / معمل الضغوط",
+            "الإدارة العامة للمعامل",
             year ?? issue.Year,
             PeriodLabel: label);
 
@@ -55,7 +58,8 @@ public class PrintablesService
 
         var planYear = year ?? DateTime.UtcNow.Year;
         var all = await LoadAsync(cancellationToken);
-        var (devices, label) = Scope(all, planYear, month);
+        var (scoped, label) = Scope(all, planYear, month);
+        var devices = scoped.Select((device, index) => device with { No = index + 1 }).ToList();
         // The sheet carries every device in the lab, so its header names the administration and no
         // single lab: a header that said "pressure lab" over electrical devices is a contradiction
         // the reader has to resolve.
@@ -145,7 +149,10 @@ public class PrintablesService
                 e.CentreCode,
                 e.DueMonth,
                 e.PlanWeek,
+                // The class the device carries, printed as a figure. The stored criteria text is
+                // often the bare "% FS" the import left behind, which tells a reader nothing.
                 e.AcceptanceCriteria,
+                e.AcceptancePercentFs,
                 e.Resolution,
                 e.Unit,
                 e.ResponsibleRegisterNumber,
@@ -171,7 +178,13 @@ public class PrintablesService
                 e.CentreCode,
                 e.DueMonth,
                 e.PlanWeek,
-                e.AcceptanceCriteria,
+                // The class the device carries, printed as a figure. The stored criteria text is
+                // often the bare "% FS" the import left behind, which tells a reader nothing.
+                e.AcceptancePercentFs > 0
+                    ? $"{e.AcceptancePercentFs.Value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} % FS"
+                    : string.IsNullOrWhiteSpace(e.AcceptanceCriteria) || e.AcceptanceCriteria.TrimStart().StartsWith('%')
+                        ? "—"
+                        : e.AcceptanceCriteria,
                 e.Resolution,
                 e.Unit,
                 e.ResponsibleRegisterNumber,
