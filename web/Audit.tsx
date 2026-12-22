@@ -309,6 +309,21 @@ function entityLabel(entity: string, t: (key: MessageKey) => string): string {
       return t('audit.kind.settings');
     case 'Batch':
       return t('audit.kind.batch');
+    case 'InspectionReading':
+      return t('audit.kind.reading');
+    case 'InspectionSignature':
+      return t('audit.kind.signature');
+    case 'ReferenceStandard':
+      return t('audit.kind.standard');
+    case 'DeviceTypeSetting':
+      return t('audit.kind.deviceType');
+    case 'CertificateTemplate':
+    case 'CertificateTemplateSignature':
+      return t('audit.kind.template');
+    case 'AppSetting':
+      return t('audit.kind.appSetting');
+    case 'EmployeeComplaint':
+      return t('audit.kind.complaint');
     default:
       return entity;
   }
