@@ -498,7 +498,7 @@ const messages = {
   'audit.batchShow': ['عرض التفاصيل', 'Show details'],
   'audit.batchHide': ['إخفاء التفاصيل', 'Hide details'],
   'wiz.points': ['نقاط القياس', 'Measurement points'],
-  'wiz.pointsHint': ['النقاط جاية من مدى الجهاز. اكتب القراءة بس، وعدّل الحد لو مختلف.', 'The points come from the device range. Type the reading; change the limit only if it differs.'],
+  'wiz.pointsHint': ['النقاط مأخوذة من مدى الجهاز. اكتب القراءة عند كل نقطة، وعدّل الحد إن كان حدّ هذا الجهاز مختلفًا.', 'The points come from the device range. Type the reading at each point, and change the limit if this device has a different one.'],
   'wiz.pointPass': ['مطابق', 'in limit'],
   'wiz.pointFail': ['برّه الحد', 'outside'],
   'wiz.passBlocked': ['فيه نقطة برّه الحد: سجّلها راسبة، أو اكتب سبب التجاوز', 'A point is outside its limit: record a failure, or write why you are overriding'],

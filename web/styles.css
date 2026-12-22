@@ -3073,7 +3073,7 @@ textarea.input {
 .readings { display: grid; gap: 6px; margin-top: 6px; }
 .readings-head, .readings-row {
   display: grid;
-  grid-template-columns: 1.6fr 1fr 1fr 1fr 84px;
+  grid-template-columns: 2.4fr 1fr 1fr 1fr 84px;
   gap: 6px;
   align-items: center;
 }
@@ -3081,7 +3081,7 @@ textarea.input {
 
 /* The forms that take two runs add a second reading per point. */
 .readings-head.is-two-runs, .readings-row.is-two-runs {
-  grid-template-columns: 1.4fr 1fr 1fr 1fr 1fr 84px;
+  grid-template-columns: 2.2fr 1fr 1fr 1fr 1fr 84px;
 }
 .readings-row .input { width: 100%; }
 .readings-actions { display: flex; gap: 8px; margin-top: 8px; }

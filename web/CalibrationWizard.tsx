@@ -57,7 +57,9 @@ function defaultPoints(range: string, unit: string, tolerance = '', percent: num
     const value = from + (to - from) * fraction;
     const rounded = Math.round(value * 1000) / 1000;
     return {
-      point: `${Math.round(fraction * 100)}% من المدى (${rounded}${shown ? ' ' + shown : ''})`,
+      // No brackets around the Latin value: a Latin run inside an Arabic parenthetical comes out
+      // with the bracket on the wrong end of the number. The figure sits after a dash instead.
+      point: `${Math.round(fraction * 100)}% من المدى - ${rounded}${shown ? ' ' + shown : ''}`,
       reference: '',
       measured: '',
       measured2: '',
