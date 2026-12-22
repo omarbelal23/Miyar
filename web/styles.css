@@ -3129,3 +3129,19 @@ textarea.input {
   color: var(--muted);
   white-space: nowrap;
 }
+
+/* Any year, typed: the buttons are the years the register already holds, and the field is
+   for the year it does not hold yet. */
+.year-pick { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.year-type { display: grid; gap: 4px; }
+.year-type .input { width: 96px; }
+
+.paper-empty {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fdf3e7;
+  color: #7a4a12;
+  font-size: 13px;
+  line-height: 1.6;
+}

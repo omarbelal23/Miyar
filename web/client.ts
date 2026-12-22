@@ -349,6 +349,9 @@ export const api = {
     fetchBlob(`/printables/register${query({ issueDate, year: year ?? undefined, month: month ?? undefined })}`),
   printAnnualPlan: (year?: number, month?: number | null) =>
     fetchBlob(`/printables/annual-plan${query({ year, month: month ?? undefined })}`),
+  // How many devices the paper would carry for this period, asked before offering the sheet.
+  printCount: (year?: number | null, month?: number | null) =>
+    request<{ count: number }>(`/printables/count${query({ year: year ?? undefined, month: month ?? undefined })}`),
 
   getReport: (year?: number) => request<ReportPayload>(`/reports${query({ year })}`),
   getPaperYears: () => request<{ years: number[]; defaultYear: number }>(`/reports/years`),

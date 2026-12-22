@@ -70,7 +70,7 @@ export default function DateField({
         className={'input ltr' + (invalid ? ' is-invalid' : '')}
         inputMode="numeric"
         autoComplete="off"
-        placeholder="21/12/2026"
+        placeholder="dd/mm/yyyy"
         value={text}
         onChange={(event) => commit(event.target.value)}
         aria-invalid={invalid}

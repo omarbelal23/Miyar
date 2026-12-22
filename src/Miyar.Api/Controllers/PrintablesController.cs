@@ -21,6 +21,18 @@ public class PrintablesController : ControllerBase
         _printables = printables;
     }
 
+    /// <summary>How many devices the two forms would carry for this period, so the screen can say
+    /// "nothing in this period" instead of handing over a blank sheet.</summary>
+    [HttpGet("count")]
+    public async Task<IActionResult> Count(
+        [FromQuery] int? year,
+        [FromQuery] int? month,
+        CancellationToken cancellationToken)
+    {
+        var count = await _printables.CountAsync(year, month, cancellationToken);
+        return Ok(new { count });
+    }
+
     /// <summary>سجل حصر معدات — نموذج ن/202/52.</summary>
     [HttpGet("register")]
     public async Task<IActionResult> Register(

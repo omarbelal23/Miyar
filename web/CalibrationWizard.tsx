@@ -72,7 +72,9 @@ function defaultPoints(range: string, unit: string, tolerance = '', percent: num
     return {
       // No brackets around the Latin value: a Latin run inside an Arabic parenthetical comes out
       // with the bracket on the wrong end of the number. The figure sits after a dash instead.
-      point: `${Math.round(fraction * 100)}% من المدى - ${rounded}${shown ? ' ' + shown : ''}`,
+      // The value first, then its share of the range: the column is narrow, and a label that gets
+      // clipped loses its unit, which on a pressure device reads as a hundredfold error.
+      point: `${rounded}${shown ? ' ' + shown : ''} · ${Math.round(fraction * 100)}%`,
       reference: '',
       measured: '',
       measured2: '',

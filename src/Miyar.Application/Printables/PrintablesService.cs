@@ -48,6 +48,19 @@ public class PrintablesService
         return new PrintableDocument(bytes, $"miyar-register-{stamp}.pdf", "application/pdf");
     }
 
+    /// <summary>
+    /// How many devices a register or plan for this period would carry. The screen asks before it
+    /// offers the sheet, so a period that holds nothing says so instead of printing a blank page.
+    /// </summary>
+    public async Task<int> CountAsync(int? year, int? month, CancellationToken cancellationToken)
+    {
+        RequireAdmin();
+
+        var all = await LoadAsync(cancellationToken);
+        var (scoped, _) = Scope(all, year, month);
+        return scoped.Count;
+    }
+
     public async Task<PrintableDocument> AnnualPlanAsync(
         int? year,
         int? month,

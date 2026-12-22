@@ -27,6 +27,10 @@ export default function Reports() {
   // The period the two forms are printed for. Empty month means the whole year; empty year means
   // the whole register, which is what the form was always printed for.
   const [paperMonth, setPaperMonth] = useState<number | null>(null);
+  // The two forms print for any year, not only the years the register already holds: the lab
+  // plans ahead, and a year with no devices is a year the screen should name, not hide.
+  const [paperYear, setPaperYear] = useState<number | null>(null);
+  const [paperCount, setPaperCount] = useState<number | null>(null);
   const [paperYears, setPaperYears] = useState<number[]>([]);
 
   useEffect(() => {
@@ -38,7 +42,10 @@ export default function Reports() {
         setPaperYears(payload.years);
         // Open on the year the register is actually due in, so the first sheet printed is not a
         // blank one.
-        if (payload.defaultYear) setYear(payload.defaultYear);
+        if (payload.defaultYear) {
+          setYear(payload.defaultYear);
+          setPaperYear((current) => current ?? payload.defaultYear);
+        }
       })
       .catch(() => setPaperYears([]));
     return () => {
@@ -91,6 +98,20 @@ export default function Reports() {
     setTo(isoOf(endOfMonth(base, offset + span - 1)));
   };
 
+  const effectivePaperYear = paperYear ?? year;
+
+  useEffect(() => {
+    let live = true;
+    setPaperCount(null);
+    api
+      .printCount(effectivePaperYear, paperMonth)
+      .then((payload) => live && setPaperCount(payload.count))
+      .catch(() => live && setPaperCount(null));
+    return () => {
+      live = false;
+    };
+  }, [effectivePaperYear, paperMonth]);
+
   const download = async (key: string, file: Promise<Blob>, name: string) => {
     setBusy(key);
     try {
@@ -111,17 +132,33 @@ export default function Reports() {
         title={t('reports.title')}
         lead={t('reports.lead')}
         actions={
-          <div className="year-switch" role="group" aria-label={t('reports.year')}>
-            {years.map((y) => (
-              <button
-                key={y}
-                type="button"
-                className={`year-btn ${y === year ? 'is-active' : ''}`}
-                onClick={() => setYear(y)}
-              >
-                {y}
-              </button>
-            ))}
+          <div className="year-pick">
+            <div className="year-switch" role="group" aria-label={t('reports.year')}>
+              {years.map((y) => (
+                <button
+                  key={y}
+                  type="button"
+                  className={`year-btn ${y === year ? 'is-active' : ''}`}
+                  onClick={() => setYear(y)}
+                >
+                  {y}
+                </button>
+              ))}
+            </div>
+            <label className="year-type">
+              <span className="field-label">{t('reports.anyYear')}</span>
+              <input
+                className="input mono"
+                type="number"
+                min={2000}
+                max={2100}
+                value={year}
+                onChange={(event) => {
+                  const next = Number(event.target.value);
+                  if (Number.isFinite(next) && next >= 2000 && next <= 2100) setYear(next);
+                }}
+              />
+            </label>
           </div>
         }
       />
@@ -290,32 +327,65 @@ export default function Reports() {
         <p className="card-lead">{t('reports.paperLead')}</p>
         <div className="paper-period">
           <label className="field">
-            <span className="field-label">{t('reports.paperPeriod')}</span>
-            <select
-              className="input"
+            <span className="field-label">{t('reports.paperYear')}</span>
+            <input
+              className="input mono"
+              type="number"
+              min={2000}
+              max={2100}
+              value={effectivePaperYear}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                if (Number.isFinite(next) && next >= 2000 && next <= 2100) setPaperYear(next);
+              }}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">{t('reports.paperMonth')}</span>
+            <input
+              className="input mono"
+              type="number"
+              min={1}
+              max={12}
               value={paperMonth ?? ''}
-              onChange={(event) => setPaperMonth(event.target.value === '' ? null : Number(event.target.value))}
-            >
-              <option value="">{t('reports.paperWholeYear', { year })}</option>
-              {Array.from({ length: 12 }, (_, index) => index + 1).map((month) => (
-                <option key={month} value={month}>
-                  {MONTH_KEYS[month - 1] ? t(MONTH_KEYS[month - 1]) : String(month)}
-                </option>
-              ))}
-            </select>
+              placeholder={t('reports.paperWholeYearShort')}
+              onChange={(event) => {
+                const raw = event.target.value;
+                if (raw === '') {
+                  setPaperMonth(null);
+                  return;
+                }
+                const next = Number(raw);
+                if (Number.isFinite(next) && next >= 1 && next <= 12) setPaperMonth(next);
+              }}
+            />
+            <span className="field-hint">{t('reports.paperMonthHint')}</span>
           </label>
           <p className="tiny muted">{t('reports.paperPeriodHint')}</p>
         </div>
+
+        {paperCount === 0 ? (
+          <p className="paper-empty">
+            {paperMonth === null
+              ? t('reports.paperEmptyYear', { year: effectivePaperYear })
+              : t('reports.paperEmptyMonth', {
+                  month: MONTH_KEYS[paperMonth - 1] ? t(MONTH_KEYS[paperMonth - 1]) : String(paperMonth),
+                  year: effectivePaperYear
+                })}
+          </p>
+        ) : paperCount !== null ? (
+          <p className="tiny muted">{t('reports.paperCount', { n: paperCount })}</p>
+        ) : null}
         <div className="paper-row">
           <button
             type="button"
             className="paper-btn"
-            disabled={busy !== null}
+            disabled={busy !== null || paperCount === 0}
             onClick={() =>
               void download(
                 'register',
-                api.printRegister(undefined, paperMonth === null ? year : year, paperMonth),
-                `miyar-register-${paperMonth === null ? year : `${year}-${String(paperMonth).padStart(2, '0')}`}.pdf`
+                api.printRegister(undefined, effectivePaperYear, paperMonth),
+                `miyar-register-${paperMonth === null ? effectivePaperYear : `${effectivePaperYear}-${String(paperMonth).padStart(2, '0')}`}.pdf`
               )
             }
           >
@@ -325,12 +395,12 @@ export default function Reports() {
           <button
             type="button"
             className="paper-btn"
-            disabled={busy !== null}
+            disabled={busy !== null || paperCount === 0}
             onClick={() =>
               void download(
                 'plan',
-                api.printAnnualPlan(year, paperMonth),
-                `miyar-plan-${paperMonth === null ? year : `${year}-${String(paperMonth).padStart(2, '0')}`}.pdf`
+                api.printAnnualPlan(effectivePaperYear, paperMonth),
+                `miyar-plan-${paperMonth === null ? effectivePaperYear : `${effectivePaperYear}-${String(paperMonth).padStart(2, '0')}`}.pdf`
               )
             }
           >
