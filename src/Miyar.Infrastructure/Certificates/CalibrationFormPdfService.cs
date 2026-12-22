@@ -212,14 +212,18 @@ public sealed class CalibrationFormPdfService
                 column.Item().Element(c => Pairs(c,
                     ("Calibration Procedure :", OrEmpty(data.Procedure)),
                     ("Receiving date :", D(data.ReceivingDateUtc))));
+                // His sheet puts the permitted conditions in this one field, both limits, and the
+                // measured values nowhere on this page - they live on the internal form and in the
+                // record. Printing what was measured where the sheet states what was allowed is a
+                // different statement, so this page prints the limits and only the limits.
                 column.Item().Element(c => Pairs(c,
-                    ("Environmental Conditions :", data.TemperatureC is null && data.HumidityPercent is null
-                        ? $"Temperature: {OrEmpty(data.TemperatureLimits)}"
-                        : $"Temperature: {(data.TemperatureC is null ? Empty : $"{N(data.TemperatureC)} °C")} · "
-                          + $"R. Humidity: {(data.HumidityPercent is null ? Empty : $"{N(data.HumidityPercent)} % RH")}"),
+                    ("Environmental Conditions :", internalForm
+                        ? $"Temperature: {(data.TemperatureC is null ? Empty : $"{N(data.TemperatureC)} °C")} · "
+                          + $"R. Humidity: {(data.HumidityPercent is null ? Empty : $"{N(data.HumidityPercent)} % RH")}"
+                        : $"Temperature:{OrEmpty(data.TemperatureLimits)} / R. Humidity :{OrEmpty(data.HumidityLimits)}"),
                     ("Calibration date :", D(data.CalibrationDateUtc))));
                 column.Item().Element(c => Pairs(c,
-                    ("R. Humidity :", OrEmpty(data.HumidityLimits)),
+                    internalForm ? ("R. Humidity :", OrEmpty(data.HumidityLimits)) : ("", ""),
                     ("Calibration due date :", D(data.DueDateUtc))));
                 column.Item().Element(c => Pairs(c,
                     ("Place of Calibration :", OrEmpty(data.Place)),
