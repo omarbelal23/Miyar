@@ -34,6 +34,23 @@ public static class PrintedDate
         return string.Create(CultureInfo.InvariantCulture, $"{Rtl}{local.Day} {Months[local.Month - 1]} {local.Year}");
     }
 
+    private static readonly string[] EnglishMonths =
+    {
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+    };
+
+    /// <summary>
+    /// The date on an English sheet: "21 December 2026". The month is spelled, not numbered: an
+    /// inspector anywhere in the world reads 21/12/2026 one way, and half of them read it the
+    /// other way. No right-to-left mark here - this date sits in a left-to-right line.
+    /// </summary>
+    public static string DayEnglish(DateTime value)
+    {
+        var local = InLabZone(value);
+        return string.Create(CultureInfo.InvariantCulture, $"{local.Day} {EnglishMonths[local.Month - 1]} {local.Year}");
+    }
+
     /// <summary>The date with the clock time, for a stamp on a report.</summary>
     public static string DayTime(DateTime value)
     {

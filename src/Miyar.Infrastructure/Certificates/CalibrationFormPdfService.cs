@@ -122,7 +122,10 @@ public sealed class CalibrationFormPdfService
         return decimals <= 0 ? value.Value.ToString("0.####") : value.Value.ToString("0." + new string('0', decimals));
     }
 
-    private static string D(DateTime? value) => value is null ? Empty : PrintedDate.Day(value.Value);
+    // The certificate is an English sheet: its dates are English dates, spelled so no reader has
+    // to guess which number is the day. The Arabic sentence that quotes a date asks for DArabic.
+    private static string D(DateTime? value) => value is null ? Empty : PrintedDate.DayEnglish(value.Value);
+    private static string DArabic(DateTime? value) => value is null ? Empty : PrintedDate.Day(value.Value);
 
     private static string OrEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? Empty : value!;
 
@@ -361,7 +364,8 @@ public sealed class CalibrationFormPdfService
                 {
                     var calibratedBy = LatinOrArabic(OrEmpty(data.StandardCalibratedBy));
                     var certificate = OrEmpty(data.StandardCertificateNumber);
-                    var issued = data.StandardCertificateIssuedAtUtc is null ? Empty : D(data.StandardCertificateIssuedAtUtc);
+                    var issued = DArabic(data.StandardCertificateIssuedAtUtc);
+                    var issuedEnglish = D(data.StandardCertificateIssuedAtUtc);
                     column.Item().PaddingTop(1).Text(text =>
                     {
                         // One direction for the whole sentence. An Arabic name inside an English
@@ -372,7 +376,7 @@ public sealed class CalibrationFormPdfService
                         {
                             text.Span("Chain: ").FontSize(8.5f).FontColor(Muted);
                             text.Span(calibratedBy).FontSize(8.5f);
-                            text.Span($", certificate {certificate}, issued {issued}. Its own certificate carries the chain upward to the national standard.")
+                            text.Span($", certificate {certificate}, issued {issuedEnglish}. Its own certificate carries the chain upward to the national standard.")
                                 .FontSize(8.5f).FontColor(Muted);
                         }
                         else
