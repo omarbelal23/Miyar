@@ -824,8 +824,18 @@ public class InspectionService
                     ? reading.MeasuredValue
                     : Math.Round((reading.MeasuredValue.Value + reading.MeasuredValue2.Value) / 2m, 6);
 
-            decimal? error = mean is not null && reading.ReferenceValue is not null
-                ? mean - reading.ReferenceValue
+            // The deviation is the standard's reading minus the UUT's reading, as his accredited
+            // header defines it: dP = Miw - pe, with Miw the mean of the reference readings and pe
+            // the UUT's indication. Where no standard reading was recorded the nominal point stands
+            // in for it, which is the same figure when the standard was set to nominal.
+            //
+            // The field names are a trap for whoever reads this next: ReferenceValue holds the
+            // NOMINAL point, StandardValue holds what the reference standard read, and
+            // MeasuredValue/MeasuredValue2 hold the UUT's own runs.
+            var referenceReading = reading.StandardValue ?? reading.ReferenceValue;
+
+            decimal? error = mean is not null && referenceReading is not null
+                ? referenceReading - mean
                 : null;
 
             decimal? hysteresis = reading.MeasuredValue is not null && reading.MeasuredValue2 is not null

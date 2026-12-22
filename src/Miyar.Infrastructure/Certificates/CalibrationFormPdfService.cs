@@ -362,10 +362,24 @@ public sealed class CalibrationFormPdfService
                     var issued = data.StandardCertificateIssuedAtUtc is null ? Empty : D(data.StandardCertificateIssuedAtUtc);
                     column.Item().PaddingTop(1).Text(text =>
                     {
-                        text.Span("Chain: ").FontSize(8.5f).FontColor(Muted);
-                        text.Span(calibratedBy).FontSize(8.5f);
-                        text.Span($", certificate {certificate}, issued {issued}. Its own certificate carries the chain upward to the national standard.")
-                            .FontSize(8.5f).FontColor(Muted);
+                        // One direction for the whole sentence. An Arabic name inside an English
+                        // sentence reorders, and at this size Amiri draws it with a stroke through
+                        // it - so an Arabic calibrator gets an Arabic sentence and a Latin one an
+                        // English sentence, chosen by the data rather than patched in the font.
+                        if (LatinOrArabic(calibratedBy) == calibratedBy && calibratedBy.Any(ch => ch is >= 'A' and <= 'Z' or >= 'a' and <= 'z'))
+                        {
+                            text.Span("Chain: ").FontSize(8.5f).FontColor(Muted);
+                            text.Span(calibratedBy).FontSize(8.5f);
+                            text.Span($", certificate {certificate}, issued {issued}. Its own certificate carries the chain upward to the national standard.")
+                                .FontSize(8.5f).FontColor(Muted);
+                        }
+                        else
+                        {
+                            text.Span("سلسلة التتبع: ").FontSize(8.5f).FontColor(Muted).DirectionFromRightToLeft();
+                            text.Span(Isolate(calibratedBy)).FontSize(8.5f);
+                            text.Span($"، شهادة {certificate}، صادرة في {issued}. وشهادتها تحمل السلسلة صعودًا إلى المعيار الوطني.")
+                                .FontSize(8.5f).FontColor(Muted).DirectionFromRightToLeft();
+                        }
                     });
                 }
 
@@ -480,7 +494,11 @@ public sealed class CalibrationFormPdfService
             foreach (var point in data.Points)
             {
                 table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(point.Position.ToString()).FontSize(rowFont);
-                table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(point.Nominal)).FontSize(rowFont);
+
+                // His unaccredited column is the UUT's own reading, which is what his deviation is
+                // measured from; the accredited sheet's first column is the nominal point.
+                table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3)
+                    .Text(N(accredited ? point.Nominal : point.Mean)).FontSize(rowFont);
 
                 if (accredited)
                 {
