@@ -1166,6 +1166,8 @@ select.input {
   overflow: hidden;
 }
 
+.modal-wide { width: min(900px, 100%); }
+
 .modal-head {
   display: flex;
   align-items: center;
@@ -3073,7 +3075,7 @@ textarea.input {
 .readings { display: grid; gap: 6px; margin-top: 6px; }
 .readings-head, .readings-row {
   display: grid;
-  grid-template-columns: 2.4fr 1fr 1fr 1fr 84px;
+  grid-template-columns: 1.6fr 1.5fr 1.3fr 1.2fr 84px;
   gap: 6px;
   align-items: center;
 }
@@ -3081,7 +3083,7 @@ textarea.input {
 
 /* The forms that take two runs add a second reading per point. */
 .readings-head.is-two-runs, .readings-row.is-two-runs {
-  grid-template-columns: 2.2fr 1fr 1fr 1fr 1fr 84px;
+  grid-template-columns: 1.5fr 1.4fr 1.2fr 1.1fr 1.1fr 84px;
 }
 .readings-row .input { width: 100%; }
 .readings-actions { display: flex; gap: 8px; margin-top: 8px; }
@@ -3106,9 +3108,9 @@ textarea.input {
   font-style: normal;
   font-size: 9.5px;
   font-weight: 500;
+  line-height: 1.35;
   color: var(--muted);
   margin-top: 1px;
-  white-space: nowrap;
 }
 
 /* The limit and its unit read as one value, in the column that explains where the number came from. */

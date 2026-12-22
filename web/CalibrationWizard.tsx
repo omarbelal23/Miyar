@@ -418,7 +418,7 @@ export default function CalibrationWizard({
   const activeIndex = step === 'done' ? 3 : step;
 
   return (
-    <Modal open={open} title={t('wiz.title')} onClose={onClose}>
+    <Modal open={open} title={t('wiz.title')} onClose={onClose} wide>
       <div className="wiz">
         {step !== 'done' ? (
           <ol className="wiz-steps">

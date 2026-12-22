@@ -185,13 +185,16 @@ export function Modal({
   title,
   onClose,
   children,
-  footer
+  footer,
+  wide
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  /** A form with a table in it needs the room; a confirm dialog does not. */
+  wide?: boolean;
 }) {
   const { t } = useLanguage();
 
@@ -212,7 +215,7 @@ export function Modal({
 
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
+      <div className={`modal${wide ? ' modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <header className="modal-head">
           <h2>{title}</h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label={t('action.close')}>
