@@ -14,12 +14,22 @@ namespace Miyar.Api.Pages;
 /// </summary>
 public static class CertificateVerifyPage
 {
-    public static string Render(PublicCertificateDto certificate, Language language, DateTime nowUtc)
+    public static string Render(
+        PublicCertificateDto certificate,
+        Language language,
+        DateTime nowUtc,
+        int printedPages = 1,
+        string code = "")
     {
         var isArabic = language == Language.Ar;
         var dir = isArabic ? "rtl" : "ltr";
 
         string T(string ar, string en) => isArabic ? ar : en;
+
+        // The same placeholder the paper carries: a field nobody filled is a dash and a note, never
+        // a blank cell that reads as an omission of the reader's own.
+        string OrEmpty(string? value) =>
+            string.IsNullOrWhiteSpace(value) ? T("— (يُستكمل)", "— (to be completed)") : value;
 
         // The state is decided here, once, in this order: replaced beats expired beats valid, and a
         // device that is out of service says so on top of whichever applies.
@@ -64,8 +74,8 @@ public static class CertificateVerifyPage
         {
             (T("رقم الشهادة", "Certificate number"), certificate.CertificateNumber),
             (T("الجهاز", "Device"), certificate.DeviceLabel),
-            (T("الرقم التسلسلي", "Serial number"), certificate.SerialNumber),
-            (T("رقم القطعة", "Part number"), certificate.PartNumber),
+            (T("الرقم التسلسلي", "Serial number"), OrEmpty(certificate.SerialNumber)),
+            (T("رقم القطعة", "Part number"), OrEmpty(certificate.PartNumber)),
             (T("القسم", "Department"), isArabic ? certificate.DepartmentNameAr : certificate.DepartmentNameEn),
             (T("الفاحص", "Inspector"), certificate.InspectorName),
             (T("تاريخ الفحص", "Inspected"), PrintedDate.Day(certificate.InspectedAtUtc)),
@@ -91,71 +101,25 @@ public static class CertificateVerifyPage
                     </div>
                 """));
 
-        var readings = certificate.Readings ?? Array.Empty<CertificateReadingDto>();
-        var measurements = new System.Text.StringBuilder();
+        // What is shown here is the printed sheet itself, rendered by the same document service that
+        // produced the PDF. A second table built from the same fields is a second view that can drift
+        // from the paper, and the reader has no way to tell which one is wrong.
+        var codeQuery = string.IsNullOrWhiteSpace(code) ? string.Empty : $"?k={Uri.EscapeDataString(code)}";
+        var pages = new System.Text.StringBuilder();
+        pages.Append("    <section class=\"pages\">");
+        pages.Append($"<h2>{WebUtility.HtmlEncode(T("الشهادة كما تُطبع", "The certificate as printed"))}</h2>");
 
-        if (readings.Count > 0 || certificate.UncertaintyValue is not null)
+        for (var index = 1; index <= Math.Max(printedPages, 1); index++)
         {
-            measurements.Append("    <section class=\"measure\">");
-            measurements.Append($"<h2>{WebUtility.HtmlEncode(T("ما قيس على هذه الشهادة", "What was measured on this certificate"))}</h2>");
-
-            if (readings.Count > 0)
-            {
-                measurements.Append("<table><thead><tr>");
-                foreach (var head in new[]
-                         {
-                             T("النقطة", "Point"), T("المرجع", "Reference"), T("القراءة", "Reading"),
-                             T("الخطأ", "Error"), T("الحد", "Limit"), T("النتيجة", "Result")
-                         })
-                {
-                    measurements.Append($"<th>{WebUtility.HtmlEncode(head)}</th>");
-                }
-                measurements.Append("</tr></thead><tbody>");
-
-                foreach (var reading in readings)
-                {
-                    var verdict = reading.Passed is null ? "—" : reading.Passed.Value ? T("مطابق", "pass") : T("غير مطابق", "fail");
-                    measurements.Append("<tr>");
-                    measurements.Append($"<td>{WebUtility.HtmlEncode(reading.Point)}</td>");
-                    measurements.Append($"<td dir=\"ltr\">{Number(reading.ReferenceValue)}</td>");
-                    measurements.Append($"<td dir=\"ltr\">{Number(reading.MeasuredValue)}</td>");
-                    measurements.Append($"<td dir=\"ltr\">{Number(reading.ErrorValue)}</td>");
-                    var limitCell = reading.Tolerance is null
-                        ? "—"
-                        : reading.AcceptancePercent is not null
-                            ? $"{reading.AcceptancePercent.Value:0.##}% FS = {Number(reading.Tolerance)}"
-                            : Number(reading.Tolerance);
-                    measurements.Append($"<td dir=\"ltr\">{WebUtility.HtmlEncode(limitCell)}</td>");
-                    measurements.Append($"<td>{WebUtility.HtmlEncode(verdict)}</td>");
-                    measurements.Append("</tr>");
-                }
-
-                measurements.Append("</tbody></table>");
-            }
-
-            if (certificate.UncertaintyValue is not null)
-            {
-                var unit = string.IsNullOrWhiteSpace(certificate.UncertaintyUnit) ? string.Empty : $" {certificate.UncertaintyUnit}";
-                var coverage = certificate.CoverageFactor is null ? string.Empty : $" (k = {certificate.CoverageFactor.Value:0.#})";
-                measurements.Append(
-                    $"<p class=\"note\">{WebUtility.HtmlEncode(T("عدم اليقين الموسع", "Expanded uncertainty"))}: " +
-                    $"<span dir=\"ltr\">± {certificate.UncertaintyValue.Value:0.###}{WebUtility.HtmlEncode(unit)}{WebUtility.HtmlEncode(coverage)}</span></p>");
-            }
-
-            if (!string.IsNullOrWhiteSpace(certificate.ReferenceStandardName))
-            {
-                measurements.Append(
-                    $"<p class=\"note\">{WebUtility.HtmlEncode(T("المعيار المرجعي", "Reference standard"))}: {WebUtility.HtmlEncode(certificate.ReferenceStandardName)}</p>");
-            }
-            else if (certificate.TraceabilityIncomplete)
-            {
-                measurements.Append(
-                    $"<p class=\"note\"><b>{WebUtility.HtmlEncode(T("تتبع ناقص / Traceability incomplete", "Traceability incomplete"))}</b>: " +
-                    $"{WebUtility.HtmlEncode(T("لم يُسجل معيار مرجعي لهذا المعمل", "no reference standard is recorded for this lab"))}</p>");
-            }
-
-            measurements.Append("    </section>");
+            var source = $"/verify/{Uri.EscapeDataString(certificate.CertificateNumber)}/page/{index}.png{codeQuery}";
+            // A phone screen is narrower than A4, so the sheet is also a tap away at full size.
+            pages.Append(
+                $"<a href=\"{WebUtility.HtmlEncode(source)}\" target=\"_blank\" rel=\"noopener\">" +
+                $"<img src=\"{WebUtility.HtmlEncode(source)}\" loading=\"{(index == 1 ? "eager" : "lazy")}\" " +
+                $"alt=\"{WebUtility.HtmlEncode($"{certificate.CertificateNumber} - {index}/{Math.Max(printedPages, 1)}")}\" /></a>");
         }
+
+        pages.Append("    </section>");
 
         var otherLanguage = isArabic ? "en" : "ar";
         var otherLabel = isArabic ? "English" : "العربية";
@@ -195,6 +159,14 @@ public static class CertificateVerifyPage
   dt { color: #5b6b7a; font-size: 14px; }
   dd { margin: 0; font-weight: 600; text-align: end; }
   .note { margin-top: 8px; font-size: 13px; color: #44525f; }
+  .pages { margin-top: 26px; }
+  .pages h2 { font-size: 15px; margin: 0 0 10px; color: #5b6472; font-weight: 600; }
+  .pages a { display: block; }
+  .pages img {
+    display: block; width: 100%; height: auto; margin: 0 0 14px;
+    border: 1px solid #d9dde3; border-radius: 6px; background: #fff;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .06);
+  }
   .measure { margin: 0; padding: 14px 22px 4px; border-top: 1px solid #e6ebf0; }
   .measure h2 { font-size: 14px; margin: 0 0 8px; color: #0e7c66; }
   .measure table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -218,7 +190,7 @@ public static class CertificateVerifyPage
     <dl>
 {{body}}
     </dl>
-{{measurements}}
+{{pages}}
     <footer>{{T("هذه الصفحة تعرض ما هو مطبوع على الشهادة نفسها. للاستفسار: معمل المعايرة.", "This page shows what is printed on the certificate itself. For questions, contact the calibration lab.")}}</footer>
   </div>
 </body>

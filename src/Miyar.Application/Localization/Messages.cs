@@ -35,6 +35,8 @@ public static class Messages
         [MessageKeys.DepartmentFieldsRequired] = ("الاسم بالعربي والإنجليزي والكود مطلوبين.", "NameAr, NameEn and Code are required."),
         [MessageKeys.DepartmentCodeLength] = ("الكود لازم يكون بين حرفين و١٢ حرف.", "Code must be between 2 and 12 characters."),
         [MessageKeys.DepartmentCodeTaken] = ("فيه قسم تاني بالكود «{0}».", "A department with code '{0}' already exists."),
+        [MessageKeys.InspectionNeedsReadings] = ("مفيش قراءة واحدة مسجّلة. الشهادة لازم تحمل قياسًا.", "No reading recorded. A certificate has to carry a measurement."),
+        [MessageKeys.InspectionIncompleteReading] = ("في نقطة فيها قيمة واحدة بس. اكتب المرجع والقراءة مع بعض.", "A point has only one of its two values. Fill both."),
         [MessageKeys.StandardNameRequired] = ("المعيار المرجعي لازم يكون له اسم.", "A reference standard needs a name."),
         [MessageKeys.DepartmentNotFound] = ("القسم رقم {0} غير موجود.", "Department {0} was not found."),
         [MessageKeys.DepartmentHasEquipment] = ("القسم ده لسه فيه أجهزة. انقل الأجهزة أو شيلها الأول.", "This department still has equipment. Move or remove the equipment first."),

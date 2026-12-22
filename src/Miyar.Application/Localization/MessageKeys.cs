@@ -6,6 +6,8 @@ namespace Miyar.Application.Localization;
 /// </summary>
 public static class MessageKeys
 {
+    public const string InspectionNeedsReadings = "inspection.needs_readings";
+    public const string InspectionIncompleteReading = "inspection.incomplete_reading";
     public const string StandardNameRequired = "standard.name_required";
 
     public const string AuthEmailRequired = "auth.email_required";

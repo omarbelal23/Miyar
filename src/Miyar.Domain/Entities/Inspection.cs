@@ -81,6 +81,23 @@ public class Inspection : BaseEntity
     /// <summary>Who approved the certificate, when it is someone other than the inspector.</summary>
     public string? ApprovedByName { get; set; }
 
+    /// <summary>
+    /// Everything the printed certificate showed, captured at the moment it was issued. A
+    /// certificate that changes when a template, a device or a lab's settings change afterwards is
+    /// not a certificate, it is a view: this is what the paper said, and reprinting reads it back
+    /// instead of reading today's data.
+    /// </summary>
+    public string? PrintSnapshotJson { get; set; }
+
+    /// <summary>When the snapshot was taken. Null on certificates issued before snapshots existed.</summary>
+    public DateTime? PrintSnapshotAtUtc { get; set; }
+
+    /// <summary>
+    /// The acceptance class the certificate was issued under, captured then. Null means no class
+    /// was recorded at issue - and the reprint says so, rather than borrowing today's figure.
+    /// </summary>
+    public decimal? AccuracyClassAtIssue { get; set; }
+
     public DateTime? ApprovedAtUtc { get; set; }
 
     /// <summary>

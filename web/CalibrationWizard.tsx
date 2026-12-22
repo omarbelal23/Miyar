@@ -91,7 +91,9 @@ export default function CalibrationWizard({
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Equipment[] | null>(null);
   const [device, setDevice] = useState<Equipment | null>(null);
-  const [passed, setPassed] = useState(true);
+  // No default. A result nobody chose is a result nobody is accountable for, and the paper it
+  // prints is a claim about a measurement.
+  const [passed, setPassed] = useState<boolean | null>(null);
   const [validityDays, setValidityDays] = useState(365);
   const [inspectedAt, setInspectedAt] = useState(() => new Date().toISOString().slice(0, 10));
   // The calibration happened at a time, not at noon. This used to be hard-coded to 12:00Z, which
@@ -139,7 +141,7 @@ export default function CalibrationWizard({
     setQuery('');
     setResults(null);
     setDevice(initialEquipment ?? null);
-    setPassed(true);
+    setPassed(null);
     setValidityDays(initialEquipment?.calibrationIntervalDays || 365);
     setInspectedAt(new Date().toISOString().slice(0, 10));
     setNotes('');
@@ -277,7 +279,7 @@ export default function CalibrationWizard({
     try {
       const row = await api.createInspection({
         equipmentId: device.id,
-        passed,
+        passed: passed === true,
         validityDays,
         notes: notes.trim() ? notes.trim() : null,
         // Local wall-clock date and time as the lab reads them, converted once to the instant.
@@ -356,11 +358,26 @@ export default function CalibrationWizard({
   // A point with no limit cannot be judged, and a certificate must never print a verdict it
   // cannot support. The device's acceptance percentage is what fills these in.
   const missingLimit = readings.some((row) => row.tolerance.trim() === '');
+  // A reading row counts only when the nominal and the measured value are both there: an empty
+  // table issues nothing, however confidently the result is chosen.
+  const filledRows = readings.filter((row) => row.reference.trim() !== '' && row.measured.trim() !== '').length;
+  const noReadings = filledRows === 0;
+  const incompleteRows = readings.some((row) => (row.reference.trim() === '') !== (row.measured.trim() === ''));
+  const resultChosen = passed !== null;
+  const blockReason = !resultChosen
+    ? t('wiz.blockNoResult')
+    : noReadings
+      ? t('wiz.blockNoReadings')
+      : incompleteRows
+        ? t('wiz.blockIncomplete')
+        : missingLimit
+          ? t('wiz.blockNoLimit')
+          : null;
   const outsideCount = readings.filter((row) => rowVerdict(row) === 'fail').length;
-  const canPass = outsideCount === 0 || overrideReason.trim().length >= 4;
+  const canPass = filledRows > 0 && (outsideCount === 0 || overrideReason.trim().length >= 4);
   // A result the readings do not support never looks chosen: the pass card is refused, the failure
   // card carries the screen, and the reason field is visibly the thing that unlocks the pass.
-  const effectivePass = passed && canPass;
+  const effectivePass = passed === true && canPass;
 
   const template = templates.find((item) => item.code === templateCode) ?? null;
   const twoRuns = template?.requiresTwoRuns ?? false;
@@ -673,9 +690,10 @@ export default function CalibrationWizard({
               <button type="button" className="btn btn-ghost" onClick={() => setStep(1)}>
                 {t('wiz.back')}
               </button>
-              <button type="button" className="btn btn-primary" onClick={() => setStep(3)}>
+              <button type="button" className="btn btn-primary" onClick={() => setStep(3)} disabled={blockReason !== null}>
                 {t('wiz.next')}
               </button>
+              {blockReason ? <span className="field-hint is-blocked">{blockReason}</span> : null}
             </div>
           </div>
         ) : null}
@@ -689,7 +707,7 @@ export default function CalibrationWizard({
               </div>
               <div>
                 <dt>{t('wiz.result')}</dt>
-                <dd>{passed ? t('wiz.pass') : t('wiz.fail')}</dd>
+                <dd>{passed === true ? t('wiz.pass') : passed === false ? t('wiz.fail') : t('wiz.noResult')}</dd>
               </div>
               <div>
                 <dt>{t('wiz.date')}</dt>
@@ -823,10 +841,11 @@ export default function CalibrationWizard({
                 type="button"
                 className="btn btn-primary"
                 onClick={() => void save()}
-                disabled={busy || missingLimit}
+                disabled={busy || blockReason !== null}
               >
                 {busy ? t('common.saving') : t('wiz.save')}
               </button>
+              {blockReason ? <span className="field-hint is-blocked">{blockReason}</span> : null}
             </div>
           </div>
         ) : null}
@@ -837,7 +856,7 @@ export default function CalibrationWizard({
             <h3>{t('wiz.doneTitle')}</h3>
             <p className="wiz-cert mono">{created.certificateNumber}</p>
             <p className="tiny muted">
-              {created.equipmentLabel ?? device?.label} · {passed ? t('wiz.pass') : t('wiz.fail')} ·{' '}
+              {created.equipmentLabel ?? device?.label} · {created.passed ? t('wiz.pass') : t('wiz.fail')} ·{' '}
               {created.validityDays} {t('inspection.days')}
             </p>
             <div className="wiz-actions">

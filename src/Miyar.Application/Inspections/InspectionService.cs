@@ -187,7 +187,11 @@ public class InspectionService
             throw new NotFoundException(MessageKeys.CertificateNotFound, certificateNumber);
         }
 
-        return ToDto(inspection, DateTime.UtcNow);
+        var equipment = await _db.Equipment
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => e.Id == inspection.EquipmentId, cancellationToken);
+
+        return ToDto(inspection, equipment, DateTime.UtcNow);
     }
 
     /// <summary>
@@ -296,11 +300,37 @@ public class InspectionService
     }
 
     /// <summary>
+    /// The printed form for a certificate number, for the public verification page. No department
+    /// scope: the sheet in the reader's hand is the authority, and the caller has already checked
+    /// the code printed on it.
+    /// </summary>
+    public async Task<CalibrationFormData> GetFormDataByCertificateAsync(
+        string certificateNumber,
+        CancellationToken cancellationToken)
+    {
+        var id = await _db.Inspections
+            .AsNoTracking()
+            .Where(i => i.CertificateNumber == certificateNumber)
+            .Select(i => (int?)i.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (id is null)
+        {
+            throw new NotFoundException(MessageKeys.CertificateNotFound, certificateNumber);
+        }
+
+        return await GetFormDataAsync(id.Value, cancellationToken, enforceScope: false);
+    }
+
+    /// <summary>
     /// Everything the printed form needs, gathered once. The template stored on the inspection
     /// decides which blocks appear, so a certificate reprinted later prints the form it was issued
     /// on - not today's default.
     /// </summary>
-    public async Task<CalibrationFormData> GetFormDataAsync(int id, CancellationToken cancellationToken)
+    public async Task<CalibrationFormData> GetFormDataAsync(
+        int id,
+        CancellationToken cancellationToken,
+        bool enforceScope = true)
     {
         var inspection = await _db.Inspections
             .AsNoTracking()
@@ -310,9 +340,21 @@ public class InspectionService
             .Include(i => i.Signatures)
             .FirstOrDefaultAsync(i => i.Id == id, cancellationToken);
 
-        if (inspection is null || !CanSee(inspection.DepartmentId))
+        if (inspection is null || (enforceScope && !CanSee(inspection.DepartmentId)))
         {
             throw new NotFoundException(MessageKeys.InspectionNotFound, id);
+        }
+
+        // A certificate is a snapshot. Everything it printed was captured when it was issued, and
+        // this reads that capture back - so a later change to a template, a device or a lab's
+        // settings cannot rewrite a document that is already in someone's hands.
+        if (!string.IsNullOrWhiteSpace(inspection.PrintSnapshotJson))
+        {
+            var captured = System.Text.Json.JsonSerializer.Deserialize<CalibrationFormData>(inspection.PrintSnapshotJson!);
+            if (captured is not null)
+            {
+                return captured;
+            }
         }
 
         var equipment = inspection.Equipment!;
@@ -331,8 +373,14 @@ public class InspectionService
             ?? await _db.CertificateTemplates.AsNoTracking().Include(t => t.Signatures)
                 .FirstAsync(t => t.Code == "F/AD.P/11/03", cancellationToken);
 
-        var accuracyClass = equipment.AcceptancePercentFs
-                            ?? await TypePercentAsync(equipment.DeviceType, cancellationToken);
+        // A certificate issued before snapshots existed still has to print the class it was issued
+        // under. Today's device setting and today's type fallback are not that class, so they are
+        // not used to fill the gap: no captured class means the paper says so.
+        var accuracyClass = inspection.PrintSnapshotAtUtc is null && inspection.AccuracyClassAtIssue is null
+            ? null
+            : inspection.AccuracyClassAtIssue
+              ?? equipment.AcceptancePercentFs
+              ?? await TypePercentAsync(equipment.DeviceType, cancellationToken);
 
         var fullScale = equipment.RangeFrom is not null && equipment.RangeTo is not null
             ? equipment.RangeTo - equipment.RangeFrom
@@ -344,12 +392,23 @@ public class InspectionService
 
         var standard = ResolveStandard(inspection, equipment);
 
+        // A certificate issued before per-slot names existed still carries the inspector and the
+        // approver on the row itself. Those are the names that were on the paper, so they fill the
+        // slots they belong to instead of the sheet printing dashes over a signed certificate.
+        string? LegacyName(FormSignature slot) =>
+            slot.Role.Contains("Approved", StringComparison.OrdinalIgnoreCase)
+                ? inspection.ApprovedByName
+                : slot.Role.Contains("Calibrated", StringComparison.OrdinalIgnoreCase)
+                    ? inspection.InspectorName
+                    : null;
+
         var signatures = inspection.Signatures.Count > 0
             ? inspection.Signatures.OrderBy(s => s.Slot)
                 .Select(s => new FormSignature(s.Slot, s.Role, s.Position, s.Name))
                 .ToList()
             : template.Signatures.OrderBy(s => s.Slot)
                 .Select(s => new FormSignature(s.Slot, s.Role, s.Position, null))
+                .Select(s => s.Name is null ? s with { Name = LegacyName(s) } : s)
                 .ToList();
 
         // The device's own resolution is what his Evaluation sheet prints in its "resolution" column,
@@ -671,6 +730,20 @@ public class InspectionService
 
         // A certificate must not contradict itself: a pass over a point outside its limit is
         // refused unless the technician records why, and the reason is printed on the paper.
+        // A certificate carries a measurement. Without one it is a blank form with a number on it,
+        // and the server refuses it whatever the screen allowed.
+        var readings = request.Readings ?? Array.Empty<CreateReadingRequest>();
+        var filled = readings.Where(r => r.ReferenceValue is not null && r.MeasuredValue is not null).ToList();
+        if (filled.Count == 0)
+        {
+            throw new ValidationException(MessageKeys.InspectionNeedsReadings);
+        }
+
+        if (readings.Any(r => (r.ReferenceValue is null) != (r.MeasuredValue is null)))
+        {
+            throw new ValidationException(MessageKeys.InspectionIncompleteReading);
+        }
+
         var outside = (request.Readings ?? Array.Empty<CreateReadingRequest>())
             .Where(r => r.Tolerance is not null && r.MeasuredValue is not null && r.ReferenceValue is not null)
             .Where(r => Math.Abs(r.MeasuredValue!.Value - r.ReferenceValue!.Value) > Math.Abs(r.Tolerance!.Value))
@@ -719,6 +792,7 @@ public class InspectionService
             ApprovedAtUtc = string.IsNullOrWhiteSpace(request.ApprovedByName) ? null : now,
             OverrideReason = Trim(request.OverrideReason),
             CertificateTemplateCode = Trim(request.CertificateTemplateCode),
+            AccuracyClassAtIssue = typePercent,
             TemperatureStartC = request.TemperatureStartC,
             TemperatureEndC = request.TemperatureEndC,
             ZeroBeforeM1 = request.ZeroBeforeM1,
@@ -912,6 +986,23 @@ public class InspectionService
 
                 inspection.CertificateNumber = await NextCertificateNumberAsync(inspectedAt, cancellationToken);
             }
+        }
+
+        // The certificate is captured now, from the very data the renderer would read, so a reprint
+        // years later is the same document even if the template, the device or the lab's standard
+        // has moved on. A failure here must not lose the job: the certificate still prints, from
+        // the live data, and the next save tries again.
+        try
+        {
+            var form = await GetFormDataAsync(inspection.Id, cancellationToken);
+            inspection.PrintSnapshotJson = System.Text.Json.JsonSerializer.Serialize(form);
+            inspection.PrintSnapshotAtUtc = DateTime.UtcNow;
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (Exception)
+        {
+            // Left without a snapshot on purpose: the paper is still printable, and the missing
+            // capture is visible in the database rather than hidden behind a half-written one.
         }
 
         return ToDto(inspection, equipment, DateTime.UtcNow);

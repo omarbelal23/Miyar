@@ -767,6 +767,9 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<decimal?>("AccuracyClassAtIssue")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("ApprovedAtUtc")
                         .HasColumnType("TEXT");
 
@@ -837,6 +840,12 @@ namespace Miyar.Infrastructure.Persistence.Migrations
 
                     b.Property<int?>("PreviousInspectionId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("PrintSnapshotAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PrintSnapshotJson")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("ProcedureRef")
                         .HasColumnType("TEXT");

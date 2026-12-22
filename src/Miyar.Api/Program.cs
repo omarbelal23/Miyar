@@ -403,8 +403,22 @@ app.MapGet("/verify/{certificateNumber}", async (
                     statusCode: StatusCodes.Status404NotFound);
             }
 
+            var pages = 1;
+            var templateCode = string.Empty;
+
+            try
+            {
+                var form = await inspections.GetFormDataByCertificateAsync(certificateNumber, cancellationToken);
+                templateCode = form.TemplateCode;
+                pages = templateCode is "F/AD.P/11/03" or "F/AD.P/11/01" ? 2 : 1;
+            }
+            catch (Miyar.Domain.Common.NotFoundException)
+            {
+                pages = 1;
+            }
+
             return Results.Content(
-                CertificateVerifyPage.Render(certificate, chosen, DateTime.UtcNow),
+                CertificateVerifyPage.Render(certificate, chosen, DateTime.UtcNow, pages, k ?? string.Empty),
                 "text/html; charset=utf-8");
         }
         catch (Miyar.Domain.Common.NotFoundException)
@@ -413,6 +427,49 @@ app.MapGet("/verify/{certificateNumber}", async (
                 CertificateVerifyPage.RenderNotFound(certificateNumber, chosen),
                 "text/html; charset=utf-8",
                 statusCode: StatusCodes.Status404NotFound);
+        }
+    })
+   .AllowAnonymous()
+   .RequireRateLimiting("verify");
+
+// The printed pages themselves, for the verification page. Same wall as the page: the code printed
+// on the paper, or the request answers as if the certificate did not exist.
+app.MapGet("/verify/{certificateNumber}/page/{index:int}.png", async (
+        string certificateNumber,
+        int index,
+        string? k,
+        InspectionService inspections,
+        Miyar.Infrastructure.Certificates.CalibrationFormPdfService pdf,
+        IConfiguration configuration,
+        CancellationToken cancellationToken) =>
+    {
+        var secrets = VerifyCode.SecretsFrom(
+            configuration["App:VerifyCodeSecret"],
+            configuration["App:VerifyCodeSecretPrevious"],
+            configuration["Jwt:Key"]);
+
+        try
+        {
+            var certificate = await inspections.GetPublicCertificateAsync(certificateNumber, cancellationToken);
+
+            if (!VerifyCode.Matches(certificate.CertificateNumber, null, certificate.InspectedAtUtc, secrets, k))
+            {
+                return Results.NotFound();
+            }
+
+            var form = await inspections.GetFormDataByCertificateAsync(certificateNumber, cancellationToken);
+            var images = pdf.RenderPageImages(form);
+
+            if (index < 1 || index > images.Count)
+            {
+                return Results.NotFound();
+            }
+
+            return Results.File(images[index - 1], "image/png");
+        }
+        catch (Miyar.Domain.Common.NotFoundException)
+        {
+            return Results.NotFound();
         }
     })
    .AllowAnonymous()
