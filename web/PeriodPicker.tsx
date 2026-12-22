@@ -110,7 +110,7 @@ export default function PeriodPicker({
 
   return (
     <div className="period-picker" ref={box}>
-      <span className="period-picker-label">{label ?? t('period.pick')}</span>
+      {label ? <span className="period-picker-label">{label}</span> : null}
       <button
         type="button"
         className={`period-btn ${open ? 'is-open' : ''}`}

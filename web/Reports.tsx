@@ -124,10 +124,10 @@ export default function Reports() {
       <PageHeader
         title={t('reports.title')}
         lead={t('reports.lead')}
-        actions={<PeriodPicker value={pagePeriod} onChange={setPagePeriod} />}
+
       />
 
-      <Card title={t('period.title')}>
+      <Card title={t('period.title')} actions={<PeriodPicker value={pagePeriod} onChange={setPagePeriod} />}>
         <p className="card-lead">{t('period.lead')}</p>
 
         {periodError ? <ErrorNote error={periodError} onRetry={() => void loadPeriod()} /> : null}
@@ -271,12 +271,12 @@ export default function Reports() {
         <p className="card-foot">{t('period.reconcile')}</p>
       </Card>
 
-      <Card title={t('reports.paper')}>
+      <Card
+        title={t('reports.paper')}
+        actions={<PeriodPicker value={paperPeriod} onChange={setPaperPeriod} allowDays={false} />}
+      >
         <p className="card-lead">{t('reports.paperLead')}</p>
         <div className="paper-period">
-          {/* The same control as the page period, without the exact-dates line: a form prints for
-              a month or a year, never for two arbitrary days. */}
-          <PeriodPicker value={paperPeriod} onChange={setPaperPeriod} allowDays={false} />
           <p className="tiny muted">{t('reports.paperPeriodHint')}</p>
         </div>
 
