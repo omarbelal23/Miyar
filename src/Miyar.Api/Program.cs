@@ -15,6 +15,7 @@ using Miyar.Api.Middleware;
 using Miyar.Api.Pages;
 using Miyar.Api.Services;
 using Miyar.Application.Abstractions;
+using Miyar.Application.Common;
 using Miyar.Application.Auth;
 using Miyar.Application.Departments;
 using Miyar.Application.DeviceTypes;
