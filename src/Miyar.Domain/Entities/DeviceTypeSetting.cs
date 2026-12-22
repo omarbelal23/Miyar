@@ -18,6 +18,14 @@ public class DeviceTypeSetting : BaseEntity
     public string DisplayName { get; set; } = string.Empty;
 
     /// <summary>
+    /// The type in English, which is what the certificate prints. The register is written in
+    /// Arabic and the certificate's fields are English, so this is the one place the two meet.
+    /// Empty until the lab supplies it, and the sheet then says the field is to be completed
+    /// rather than carrying an Arabic run an English reader cannot shape.
+    /// </summary>
+    public string? EnglishName { get; set; }
+
+    /// <summary>
     /// Acceptance as a percentage of full scale. Null means nobody has decided it, and a
     /// certificate for a device of this type records no decision rather than inventing a limit.
     /// </summary>

@@ -397,7 +397,7 @@ export const api = {
   // ---- departments ----
   listDeviceTypes: () => request<DeviceType[]>('/device-types'),
   listCertificateTemplates: () => request<CertificateTemplate[]>('/certificate-templates'),
-  setDeviceType: (payload: { name: string; acceptancePercentFs: number | null }) =>
+  setDeviceType: (payload: { name: string; acceptancePercentFs: number | null; englishName: string | null }) =>
     request<DeviceType>('/device-types', { method: 'PUT', body: payload }),
 
   listDepartments: (includeArchived = false) =>

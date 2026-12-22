@@ -94,6 +94,7 @@ export interface DeviceType {
   displayName: string;
   deviceCount: number;
   acceptancePercentFs?: number | null;
+  englishName?: string | null;
 }
 
 export interface Department {

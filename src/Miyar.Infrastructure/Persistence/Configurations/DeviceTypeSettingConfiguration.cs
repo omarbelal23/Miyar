@@ -10,6 +10,7 @@ public sealed class DeviceTypeSettingConfiguration : IEntityTypeConfiguration<De
     {
         builder.Property(t => t.Name).IsRequired().HasMaxLength(200);
         builder.Property(t => t.DisplayName).IsRequired().HasMaxLength(200);
+        builder.Property(t => t.EnglishName).HasMaxLength(200);
 
         // One row per type: the normalized name is the key the register's own wording resolves to.
         builder.HasIndex(t => t.Name).IsUnique();

@@ -52,6 +52,12 @@ const messages = {
   'types.name': ['النوع', 'Type'],
   'types.devices': ['الأجهزة', 'Devices'],
   'types.percent': ['نسبة القبول (% من المدى)', 'Acceptance (% of full scale)'],
+  'types.english': ['الاسم بالإنجليزي', 'Name in English'],
+  'types.hintEnglish': [
+    'ده الاسم اللي بيتطبع في خانة الوصف على الشهادة، والشهادة إنجليزي. من غير ما تكتبه الخانة تطبع "يُستكمل".',
+    'This is the name printed in the certificate\'s Description cell, and the certificate is English. Left empty, that cell prints its placeholder.'
+  ],
+  'types.savedEnglish': ['حُفظ الاسم الإنجليزي', 'English name saved'],
   'types.hint': [
     'الحصر بيقول "% FS" من غير رقم. الرقم قرار المعمل، ومن غيره الشهادة ما بتحكمش. الجهاز الواحد يقدر يتجاوز نسبة نوعه.',
     'The register says "% FS" with no figure. The figure is the lab\'s decision, and without it the certificate records no decision. A single device can override its type.'

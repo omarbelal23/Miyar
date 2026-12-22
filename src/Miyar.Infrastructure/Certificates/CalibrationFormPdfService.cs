@@ -129,6 +129,16 @@ public sealed class CalibrationFormPdfService
 
     private static string OrEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? Empty : value!;
 
+    /// <summary>
+    /// The device's kind in the sheet's own language. The register names a type in Arabic; the
+    /// certificate's cells are English, so the type's English name prints where the lab has given
+    /// one. Where it has not, the cell says the field is to be completed - an Arabic word set in
+    /// this font at this size comes out damaged, and a word the reader cannot shape is worse than
+    /// an honest gap.
+    /// </summary>
+    private static string DeviceDescription(CalibrationFormData data) =>
+        HasLatin(data.Device.DescriptionEnglish) ? data.Device.DescriptionEnglish!.Trim() : Empty;
+
     /// <summary>True when the text carries a Latin word, which is what an English field can print.</summary>
     private static bool HasLatin(string? value) =>
         value is not null && value.Any(ch => ch is >= 'A' and <= 'Z' or >= 'a' and <= 'z');
@@ -331,7 +341,7 @@ public sealed class CalibrationFormPdfService
             }
 
             column.Item().Element(c => Pairs(c,
-                ("Description :", OrEmpty(data.Device.Description)),
+                ("Description :", DeviceDescription(data)),
                 ("ID.Number / Cod :", OrEmpty(data.Device.Code))));
             // His internal form carries no Manufacture row and calls the model row "Model Number".
             column.Item().Element(c => Pairs(c,

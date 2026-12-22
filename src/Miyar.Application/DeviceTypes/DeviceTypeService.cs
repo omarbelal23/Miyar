@@ -54,7 +54,7 @@ public sealed class DeviceTypeService
             {
                 var setting = settings.FirstOrDefault(s => s.Name == g.Key);
                 var display = g.Select(x => x.DeviceType!.Trim()).OrderBy(x => x.Length).First();
-                return new DeviceTypeDto(g.Key, display, g.Count(), setting?.AcceptancePercentFs);
+                return new DeviceTypeDto(g.Key, display, g.Count(), setting?.AcceptancePercentFs, setting?.EnglishName);
             })
             .OrderByDescending(d => d.DeviceCount)
             .ThenBy(d => d.DisplayName)
@@ -103,6 +103,9 @@ public sealed class DeviceTypeService
         }
 
         setting.AcceptancePercentFs = request.AcceptancePercentFs;
+        // The English name is what the certificate prints; clearing it is a real answer, so an
+        // empty box stores nothing rather than a blank that looks filled in.
+        setting.EnglishName = string.IsNullOrWhiteSpace(request.EnglishName) ? null : request.EnglishName.Trim();
         setting.UpdatedAtUtc = DateTime.UtcNow;
         await _db.SaveChangesAsync(cancellationToken);
 

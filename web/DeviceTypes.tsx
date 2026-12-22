@@ -13,6 +13,7 @@ export default function DeviceTypes() {
   const { t, lang, pick } = useLanguage();
   const [items, setItems] = useState<DeviceType[]>([]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [english, setEnglish] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -32,6 +33,7 @@ export default function DeviceTypes() {
           ])
         )
       );
+      setEnglish(Object.fromEntries(list.map((row) => [row.name, row.englishName ?? ''])));
     } catch (caught) {
       setError(caught);
     } finally {
@@ -49,7 +51,12 @@ export default function DeviceTypes() {
     setNotice(null);
     try {
       const raw = (drafts[row.name] ?? '').trim();
-      await api.setDeviceType({ name: row.name, acceptancePercentFs: raw === '' ? null : Number(raw) });
+      const englishName = (english[row.name] ?? '').trim();
+      await api.setDeviceType({
+        name: row.name,
+        acceptancePercentFs: raw === '' ? null : Number(raw),
+        englishName: englishName === '' ? null : englishName
+      });
       setNotice(t('types.saved'));
       await load();
     } catch (caught) {
@@ -77,6 +84,7 @@ export default function DeviceTypes() {
                 <th>{t('types.name')}</th>
                 <th className="num">{t('types.devices')}</th>
                 <th>{t('types.percent')}</th>
+                <th>{t('types.english')}</th>
                 <th />
               </tr>
             </thead>
@@ -97,6 +105,15 @@ export default function DeviceTypes() {
                       onChange={(event) => setDrafts((current) => ({ ...current, [row.name]: event.target.value }))}
                     />
                   </td>
+                  <td data-label={t('types.english')}>
+                    <input
+                      className="input"
+                      dir="ltr"
+                      placeholder="— (to be completed)"
+                      value={english[row.name] ?? ''}
+                      onChange={(event) => setEnglish((current) => ({ ...current, [row.name]: event.target.value }))}
+                    />
+                  </td>
                   <td>
                     <button
                       type="button"
@@ -113,6 +130,7 @@ export default function DeviceTypes() {
           </table>
         )}
         <p className="tiny muted">{t('types.hint')}</p>
+        <p className="tiny muted">{t('types.hintEnglish')}</p>
       </Card>
     </>
   );

@@ -477,7 +477,8 @@ public class InspectionService
                 equipment.ModelType,
                 equipment.ResolutionValue,
                 accuracyClass,
-                "% FS"),
+                "% FS",
+                await TypeEnglishNameAsync(equipment.DeviceType, cancellationToken)),
             // The record's fields win when there is a record; the typed columns are the fallback, so
             // nothing that was already entered stops printing.
             new FormStandard(
@@ -604,6 +605,27 @@ public class InspectionService
     }
 
     /// <summary>The percentage a device's type carries, or null when nobody has decided it.</summary>
+    /// <summary>
+    /// The type's English name, which is what the certificate prints. The register names types in
+    /// Arabic; this column is where the lab gives the same type its English words.
+    /// </summary>
+    private async Task<string?> TypeEnglishNameAsync(string? deviceType, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(deviceType))
+        {
+            return null;
+        }
+
+        var key = string.Join(' ', deviceType.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant();
+        var name = await _db.DeviceTypeSettings
+            .AsNoTracking()
+            .Where(s => s.Name == key)
+            .Select(s => s.EnglishName)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+    }
+
     private async Task<decimal?> TypePercentAsync(string? deviceType, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(deviceType))

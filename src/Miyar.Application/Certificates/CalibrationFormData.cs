@@ -69,7 +69,10 @@ public sealed record FormDevice(
     string? ModelType,
     string? Resolution,
     decimal? AccuracyClassPercent,
-    string? AccuracyUnit);
+    string? AccuracyUnit,
+    // The type in English, which is what the printed sheet's Description cell carries. Null until
+    // the lab sets it, and the cell prints its placeholder rather than the Arabic register name.
+    string? DescriptionEnglish = null);
 
 public sealed record FormStandard(
     string? Description,
