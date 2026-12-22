@@ -217,10 +217,15 @@ public sealed class CalibrationFormPdfService
                 // record. Printing what was measured where the sheet states what was allowed is a
                 // different statement, so this page prints the limits and only the limits.
                 column.Item().Element(c => Pairs(c,
+                    // The accredited form states the permitted limits here, the internal form states
+                    // what was measured, and his unaccredited form states neither: it has no
+                    // environmental line at all.
                     ("Environmental Conditions :", internalForm
                         ? $"Temperature: {(data.TemperatureC is null ? Empty : $"{N(data.TemperatureC)} °C")} · "
                           + $"R. Humidity: {(data.HumidityPercent is null ? Empty : $"{N(data.HumidityPercent)} % RH")}"
-                        : $"Temperature:{OrEmpty(data.TemperatureLimits)} / R. Humidity :{OrEmpty(data.HumidityLimits)}"),
+                        : data.TemplateCode == "F/AD.P/11/01"
+                            ? string.Empty
+                            : $"Temperature:{OrEmpty(data.TemperatureLimits)} / R. Humidity :{OrEmpty(data.HumidityLimits)}"),
                     ("Calibration date :", D(data.CalibrationDateUtc))));
                 column.Item().Element(c => Pairs(c,
                     internalForm ? ("R. Humidity :", OrEmpty(data.HumidityLimits)) : ("", ""),
