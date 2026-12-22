@@ -54,7 +54,12 @@ public class EquipmentConfiguration : IEntityTypeConfiguration<Equipment>
             .HasForeignKey(e => e.DepartmentId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.Property(e => e.Version).IsConcurrencyToken();
+        // The migration chain gave these two columns a database default of 0. The model declares
+        // the same default so a database built from the model and one built from the migrations
+        // carry the same schema - otherwise the two paths drift and only one of them is tested.
+        builder.Property(e => e.Version).IsConcurrencyToken().HasDefaultValue(0);
+
+        builder.Property(e => e.IsArchived).HasDefaultValue(false);
 
         // Every list, dashboard count and export filters on this, so it is indexed.
         builder.HasIndex(e => e.IsArchived);

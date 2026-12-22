@@ -834,8 +834,12 @@ public class InspectionService
             // MeasuredValue/MeasuredValue2 hold the UUT's own runs.
             var referenceReading = reading.StandardValue ?? reading.ReferenceValue;
 
+            // His filled instance settles the sign: 10.014 against 10 prints -0.014, so the deviation
+            // is the UUT's mean minus the reference. The reference in that subtraction is the
+            // standard's reading, not the nominal point - on the test data the two coincide, which
+            // is what kept that difference invisible.
             decimal? error = mean is not null && referenceReading is not null
-                ? referenceReading - mean
+                ? mean - referenceReading
                 : null;
 
             decimal? hysteresis = reading.MeasuredValue is not null && reading.MeasuredValue2 is not null
