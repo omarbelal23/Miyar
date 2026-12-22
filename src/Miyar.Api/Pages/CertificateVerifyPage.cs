@@ -44,12 +44,12 @@ public static class CertificateVerifyPage
             : replaced
             ? ("expired",
                 T("الشهادة مُستبدلة", "This certificate has been superseded"),
-                T($"استُبدلت بشهادة {certificate.ReplacedByCertificateNumber}؛ لا تصلح هذه الورقة دليلًا على المعايرة الحالية.",
+                T($"استُبدلت بشهادة {certificate.ReplacedByCertificateNumber}؛ النسخة المطبوعة دي مش دليل على المعايرة الحالية.",
                   $"Superseded by certificate {certificate.ReplacedByCertificateNumber}; this sheet is not evidence of the current calibration."))
             : !certificate.DecisionPossible
                 ? ("expired",
                     T("الشهادة لا تحكم", "This certificate records no decision"),
-                    T("حد القبول غير مضبوط لهذا الجهاز، فلا ناجح ولا راسب. لا تصلح هذه الورقة دليلًا على قبول الجهاز.", "The acceptance limit is not set for this device, so the sheet records neither a pass nor a failure. It is not evidence that the device was accepted."))
+                    T("حد القبول غير مضبوط لهذا الجهاز، فلا ناجح ولا راسب. النسخة المطبوعة دي مش دليل على قبول الجهاز.", "The acceptance limit is not set for this device, so the sheet records neither a pass nor a failure. It is not evidence that the device was accepted."))
             : !certificate.Passed
                 ? ("out",
                     T("الشهادة غير ناجحة", "This certificate records a failure"),

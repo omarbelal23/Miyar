@@ -111,4 +111,7 @@ public static class MessageKeys
     public const string QrSignInNote = "qr.sign_in_note";
     public const string QrUnknownDevice = "qr.unknown_device";
     public const string QrNoDate = "qr.no_date";
+    public const string QrCertificate = "qr.certificate";
+    public const string QrVerifyCertificate = "qr.verify_certificate";
+    public const string QrNoCertificate = "qr.no_certificate";
 }

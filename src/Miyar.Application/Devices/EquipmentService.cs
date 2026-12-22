@@ -158,6 +158,13 @@ public class EquipmentService
 
         var labels = Messages.StateLabels(equipment.StateAt(DateTime.UtcNow));
 
+        var certificate = await _db.Inspections
+            .AsNoTracking()
+            .Where(i => i.EquipmentId == equipment.Id && i.CertificateNumber != string.Empty)
+            .OrderByDescending(i => i.InspectedAtUtc)
+            .Select(i => new { i.CertificateNumber, i.InspectedAtUtc })
+            .FirstOrDefaultAsync(cancellationToken);
+
         return new PublicEquipmentCardDto(
             equipment.Label,
             equipment.PartNumber,
@@ -169,7 +176,15 @@ public class EquipmentService
             labels.Ar,
             labels.En,
             equipment.LastCalibratedAtUtc,
-            equipment.NextDueAtUtc);
+            equipment.NextDueAtUtc,
+            certificate?.CertificateNumber,
+            certificate?.InspectedAtUtc,
+            certificate is null
+                ? null
+                : _linkBuilder.BuildCertificateVerifyUrl(
+                    certificate.CertificateNumber,
+                    equipment.SerialNumber,
+                    certificate.InspectedAtUtc));
     }
 
     /// <summary>

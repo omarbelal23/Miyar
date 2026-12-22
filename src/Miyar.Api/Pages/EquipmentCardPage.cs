@@ -33,7 +33,10 @@ public static class EquipmentCardPage
             (T(MessageKeys.QrDepartment), isArabic ? card.DepartmentNameAr : card.DepartmentNameEn),
             (T(MessageKeys.QrState), isArabic ? card.StateAr : card.StateEn),
             (T(MessageKeys.QrLastCalibrated), FormatDate(card.LastCalibratedAtUtc, isArabic)),
-            (T(MessageKeys.QrNextDue), FormatDate(card.NextDueAtUtc, isArabic))
+            (T(MessageKeys.QrNextDue), FormatDate(card.NextDueAtUtc, isArabic)),
+            (T(MessageKeys.QrCertificate), string.IsNullOrWhiteSpace(card.CertificateNumber)
+                ? T(MessageKeys.QrNoCertificate)
+                : card.CertificateNumber)
         };
 
         var stateClass = card.StateEn switch
@@ -52,6 +55,16 @@ public static class EquipmentCardPage
                       <dd dir="auto">{WebUtility.HtmlEncode(r.Value)}</dd>
                     </div>
                 """));
+
+        // A device that has a certificate offers the page that proves it. The link carries the
+        // short code the paper carries, so a stranger cannot walk the sequence.
+        var verify = string.IsNullOrWhiteSpace(card.CertificateVerifyUrl)
+            ? string.Empty
+            : $"""
+    <p style="margin:0;padding:0 22px 18px">
+      <a class="verify" href="{WebUtility.HtmlEncode(card.CertificateVerifyUrl)}">{WebUtility.HtmlEncode(T(MessageKeys.QrVerifyCertificate))}</a>
+    </p>
+""";
 
         var otherLanguage = isArabic ? "en" : "ar";
         var otherLabel = isArabic ? "English" : "العربية";
@@ -90,6 +103,10 @@ public static class EquipmentCardPage
   .row:last-child { border-bottom: 0; }
   dt { color: #5b6b7a; font-size: 14px; }
   dd { margin: 0; font-weight: 600; text-align: end; }
+  .verify {
+    display: block; text-align: center; padding: 12px 16px; border-radius: 12px;
+    background: #0b6b5b; color: #fff; font-weight: 600; text-decoration: none;
+  }
   footer { padding: 14px 22px 20px; background: #f8fafb; border-top: 1px solid #e6ebf0; font-size: 13px; color: #5b6b7a; }
 </style>
 </head>
@@ -106,6 +123,7 @@ public static class EquipmentCardPage
     <dl>
 {{body}}
     </dl>
+    {{verify}}
     <footer>{{T(MessageKeys.QrSignInNote)}}</footer>
   </div>
 </body>

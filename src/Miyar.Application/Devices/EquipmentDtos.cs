@@ -89,4 +89,9 @@ public sealed record PublicEquipmentCardDto(
     string StateAr,
     string StateEn,
     DateTime? LastCalibratedAtUtc,
-    DateTime? NextDueAtUtc);
+    DateTime? NextDueAtUtc,
+    // The current certificate, and the public page that proves it. A person who scans a device in
+    // front of a customer should reach the certificate from here, not only from the paper.
+    string? CertificateNumber = null,
+    DateTime? CertificateDateUtc = null,
+    string? CertificateVerifyUrl = null);
