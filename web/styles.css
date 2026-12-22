@@ -3090,3 +3090,40 @@ textarea.input {
   .readings-row { grid-template-columns: 1fr 1fr; }
   .readings-row .input:first-child { grid-column: 1 / -1; }
 }
+
+/* One line per step, saying what the step is for: a person lost at step two does not
+   scroll back to step one to look for instructions. */
+.wiz-intro {
+  margin: 0 0 2px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+/* The column's meaning under its name, quieter than the name itself. */
+.readings-sub {
+  display: block;
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-top: 1px;
+  white-space: nowrap;
+}
+
+/* The limit and its unit read as one value, in the column that explains where the number came from. */
+.limit-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.limit-cell .input { flex: 1 1 auto; min-width: 0; }
+
+.limit-unit {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}

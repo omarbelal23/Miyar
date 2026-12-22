@@ -33,6 +33,19 @@ function fullScale(range: string): number | null {
 
 const normalizeType = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase();
 
+/** A 24-hour clock, typed with or without the colon: "2116" becomes "21:16". */
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+const normalizeClock = (value: string) => {
+  const digits = value.replace(/[^\d]/g, '').slice(0, 4);
+  if (value.includes(':') || digits.length <= 2) {
+    const [hour, minute] = value.split(':');
+    const h = (hour ?? '').replace(/[^\d]/g, '').slice(0, 2);
+    const m = (minute ?? '').replace(/[^\d]/g, '').slice(0, 2);
+    return minute === undefined ? h : `${h}:${m}`;
+  }
+  return `${digits.slice(0, 2)}:${digits.slice(2)}`;
+};
+
 /** The limit the device's acceptance percentage produces, or '' when nobody has set one. */
 function limitFromPercent(range: string, percent: number | null | undefined): string {
   const span = fullScale(range);
@@ -387,6 +400,8 @@ export default function CalibrationWizard({
 
   const template = templates.find((item) => item.code === templateCode) ?? null;
   const twoRuns = template?.requiresTwoRuns ?? false;
+  // The limit is a number in the device's own unit, so the cell says which unit that is.
+  const limitUnit = (device?.range ?? '').match(/[A-Za-z%]+\s*$/)?.[0]?.trim() ?? '';
   const needsDrift = template?.requiresDrift ?? false;
   const needsBudget = template?.requiresUncertaintyBudget ?? false;
   const needsPair = (template?.environmentMode ?? 0) === 2;
@@ -419,6 +434,12 @@ export default function CalibrationWizard({
           </ol>
         ) : null}
 
+        {step !== 'done' ? (
+          <p className="wiz-intro">
+            {t(step === 1 ? 'wiz.intro1' : step === 2 ? 'wiz.intro2' : 'wiz.intro3')}
+          </p>
+        ) : null}
+
         {error ? <ErrorNote error={error} /> : null}
 
         {step === 1 ? (
@@ -429,9 +450,10 @@ export default function CalibrationWizard({
                 className="input"
                 autoFocus
                 value={query}
-                placeholder={t('wiz.findDeviceHint')}
+                placeholder="" 
                 onChange={(event) => setQuery(event.target.value)}
               />
+              <span className="field-hint">{t('wiz.hint.device')}</span>
             </label>
 
             {results === null ? (
@@ -475,11 +497,11 @@ export default function CalibrationWizard({
                 <option value="">{t('wiz.formPick')}</option>
                 {templates.map((item) => (
                   <option key={item.code} value={item.code}>
-                    {item.code} — {item.name}
+                    {item.name} · {item.code}
                   </option>
                 ))}
               </select>
-              <span className="field-hint">{t('wiz.formHint')}</span>
+              <span className="field-hint">{t('wiz.hint.form')}</span>
             </label>
 
             <div className="field">
@@ -490,10 +512,10 @@ export default function CalibrationWizard({
                   className={`wiz-choice ${effectivePass ? 'is-on' : ''} ${!canPass ? 'is-refused' : ''}`}
                   onClick={() => canPass && setPassed(true)}
                   disabled={!canPass}
-                  title={canPass ? undefined : t('wiz.passBlocked')}
+                  title={canPass ? undefined : filledRows === 0 ? t('wiz.passNeedReadings') : t('wiz.passBlocked')}
                 >
                   <b>{t('wiz.pass')}</b>
-                  <span>{canPass ? t('wiz.passHint') : t('wiz.passRefused')}</span>
+                  <span>{canPass ? t('wiz.passHint') : filledRows === 0 ? t('wiz.passNeedReadings') : t('wiz.passRefused')}</span>
                 </button>
                 <button
                   type="button"
@@ -504,19 +526,48 @@ export default function CalibrationWizard({
                   <span>{t('wiz.failHint')}</span>
                 </button>
               </div>
+              <span className="field-hint">{t('wiz.hint.result')}</span>
             </div>
 
             <div className="field">
               <span className="field-label">{t('wiz.points')}</span>
-              <span className="field-hint">{t('wiz.pointsHint')}</span>
+              <span className="field-hint">{t('wiz.hint.columns')}</span>
               <div className="readings">
                 <div className={`readings-head ${twoRuns ? 'is-two-runs' : ''}`}>
-                  <span>{t('wiz.point')}</span>
-                  <span>{t('wiz.standardReading')}</span>
-                  <span>{t('wiz.measured')}</span>
-                  {twoRuns ? <span>{t('wiz.measured2')}</span> : null}
-                  <span>{t('wiz.limit')}</span>
-                  <span>{t('wiz.verdict')}</span>
+                  <span>
+                    {t('wiz.point')}
+                    <i className="readings-sub">{t('wiz.hint.point')}</i>
+                  </span>
+                  <span>
+                    {t('wiz.standardReading')}
+                    <i className="readings-sub">{t('wiz.hint.standardReading')}</i>
+                  </span>
+                  <span>
+                    {t('wiz.measured')}
+                    <i className="readings-sub">{t('wiz.hint.measured')}</i>
+                  </span>
+                  {twoRuns ? (
+                    <span>
+                      {t('wiz.measured2')}
+                      <i className="readings-sub">{t('wiz.hint.measured2')}</i>
+                    </span>
+                  ) : null}
+                  <span>
+                    {t('wiz.limit')}
+                    <i className="readings-sub">
+                      {typedLimit
+                        ? t('wiz.limitHeadTyped')
+                        : limitSource
+                          ? limitSource.kind === 'type'
+                            ? t('wiz.limitHeadType', { p: limitSource.percent })
+                            : t('wiz.limitHeadDevice', { p: limitSource.percent })
+                          : t('wiz.limitHeadNone')}
+                    </i>
+                  </span>
+                  <span>
+                    {t('wiz.verdict')}
+                    <i className="readings-sub">{t('wiz.hint.verdict')}</i>
+                  </span>
                 </div>
                 {readings.map((row, index) => (
                   <div className={`readings-row ${twoRuns ? 'is-two-runs' : ''}`} key={index}>
@@ -564,21 +615,7 @@ export default function CalibrationWizard({
                         }
                       />
                     ) : null}
-                    {twoRuns ? (
-                      <input
-                        className="input mono"
-                        dir="ltr"
-                        inputMode="decimal"
-                        value={row.standardReading}
-                        onChange={(event) =>
-                          setReadings((current) =>
-                            current.map((item, i) =>
-                              i === index ? { ...item, standardReading: event.target.value } : item
-                            )
-                          )
-                        }
-                      />
-                    ) : null}
+                    <div className="limit-cell">
                     <input
                       className="input mono"
                       dir="ltr"
@@ -596,6 +633,8 @@ export default function CalibrationWizard({
                         );
                       }}
                     />
+                    {limitUnit ? <span className="limit-unit">{limitUnit}</span> : null}
+                    </div>
                     <span
                       className={`pill ${rowVerdict(row) === 'fail' ? 'pill-fail' : rowVerdict(row) === 'pass' ? 'pill-on' : ''}`}
                     >
@@ -619,17 +658,7 @@ export default function CalibrationWizard({
                   <span className="field-hint">{t('wiz.overrideWhy', { n: outsideCount })}</span>
                 </label>
               ) : null}
-              <p className="tiny muted">
-                {typedLimit
-                  ? t('wiz.limitTyped')
-                  : limitSource
-                  ? limitSource.kind === 'type'
-                    ? t('wiz.limitFromType', { name: limitSource.label ?? '', p: limitSource.percent })
-                    : t('wiz.limitFromDevice', { p: limitSource.percent })
-                  : missingLimit
-                    ? t('wiz.limitNowhere')
-                    : t('wiz.limitTyped')}
-              </p>
+              {missingLimit && !typedLimit ? <p className="tiny muted">{t('wiz.limitNowhere')}</p> : null}
               <div className="readings-actions">
                 <button
                   type="button"
@@ -656,15 +685,23 @@ export default function CalibrationWizard({
             </div>
 
             <div className="wiz-row">
-              <DateField label={t('wiz.date')} value={inspectedAt} onChange={setInspectedAt} />
+              <div className="field">
+                <DateField label={t('wiz.date')} value={inspectedAt} onChange={setInspectedAt} />
+                <span className="field-hint">{t('wiz.hint.date')}</span>
+              </div>
               <label className="field">
                 <span className="field-label">{t('wiz.time')}</span>
                 <input
-                  className="input"
-                  type="time"
+                  className="input mono"
+                  dir="ltr"
+                  inputMode="numeric"
+                  placeholder="21:16"
+                  maxLength={5}
                   value={inspectedTime}
-                  onChange={(event) => setInspectedTime(event.target.value)}
+                  onChange={(event) => setInspectedTime(normalizeClock(event.target.value))}
+                  onBlur={() => setInspectedTime((current) => (CLOCK.test(current) ? current : '12:00'))}
                 />
+                <span className="field-hint">{t('wiz.hint.time')}</span>
               </label>
               <label className="field">
                 <span className="field-label">{t('wiz.validity')}</span>
@@ -686,9 +723,10 @@ export default function CalibrationWizard({
                 className="input"
                 rows={2}
                 value={notes}
-                placeholder={t('wiz.notesHint')}
+                placeholder="" 
                 onChange={(event) => setNotes(event.target.value)}
               />
+              <span className="field-hint">{t('wiz.hint.notes')}</span>
             </label>
 
             <div className="wiz-actions">
@@ -742,38 +780,50 @@ export default function CalibrationWizard({
                   <input className="input" value={standard} onChange={(e) => setStandard(e.target.value)} />
                   {labStandard?.referenceStandardName ? (
                     <span className="field-hint">{t('wiz.standardFromLab', { name: labStandard.referenceStandardName })}</span>
-                  ) : null}
+                  ) : (
+                    <span className="field-hint">{t('wiz.hint.standard')}</span>
+                  )}
                 </label>
                 <label className="field">
                   <span className="field-label">{t('wiz.standardCert')}</span>
                   <input className="input mono" dir="ltr" value={standardCert} onChange={(e) => setStandardCert(e.target.value)} />
+                  <span className="field-hint">{t('wiz.hint.standardCert')}</span>
                 </label>
-                <DateField label={t('wiz.standardDue')} value={standardDue} onChange={setStandardDue} />
+                <div className="field">
+                  <DateField label={t('wiz.standardDue')} value={standardDue} onChange={setStandardDue} />
+                  <span className="field-hint">{t('wiz.hint.standardDue')}</span>
+                </div>
                 <label className="field">
                   <span className="field-label">{t('wiz.procedure')}</span>
                   <input className="input" value={procedure} onChange={(e) => setProcedure(e.target.value)} />
+                  <span className="field-hint">{t('wiz.hint.procedure')}</span>
                 </label>
                 <label className="field">
                   <span className="field-label">{t('wiz.temperature')}</span>
                   <input className="input mono" dir="ltr" inputMode="decimal" value={temperature} onChange={(e) => setTemperature(e.target.value)} />
+                  <span className="field-hint">{t('wiz.hint.temperature')}</span>
                 </label>
                 <label className="field">
                   <span className="field-label">{t('wiz.humidity')}</span>
                   <input className="input mono" dir="ltr" inputMode="decimal" value={humidity} onChange={(e) => setHumidity(e.target.value)} />
+                  <span className="field-hint">{t('wiz.hint.humidity')}</span>
                 </label>
                 <label className="field">
                   <span className="field-label">{t('wiz.uncertainty')}</span>
                   <input className="input mono" dir="ltr" inputMode="decimal" value={uncertainty} onChange={(e) => setUncertainty(e.target.value)} />
+                  <span className="field-hint">{t('wiz.hint.uncertainty')}</span>
                 </label>
                 <label className="field">
                   <span className="field-label">{t('wiz.coverage')}</span>
                   <input className="input mono" dir="ltr" inputMode="decimal" value={coverage} onChange={(e) => setCoverage(e.target.value)} />
+                  <span className="field-hint">{t('wiz.hint.coverage')}</span>
                 </label>
                 {needsPair ? (
                   <>
                     <label className="field">
                       <span className="field-label">{t('wiz.tempStart')}</span>
                       <input className="input mono" dir="ltr" inputMode="decimal" value={temperatureStart} onChange={(e) => setTemperatureStart(e.target.value)} />
+                      <span className="field-hint">{t('wiz.hint.tempPair')}</span>
                     </label>
                     <label className="field">
                       <span className="field-label">{t('wiz.tempEnd')}</span>
@@ -787,18 +837,22 @@ export default function CalibrationWizard({
                     <label className="field">
                       <span className="field-label">{t('wiz.zeroM1')}</span>
                       <input className="input mono" dir="ltr" inputMode="decimal" value={zeroM1} onChange={(e) => setZeroM1(e.target.value)} />
+                      <span className="field-hint">{t('wiz.hint.zeroM1')}</span>
                     </label>
                     <label className="field">
                       <span className="field-label">{t('wiz.zeroM2')}</span>
                       <input className="input mono" dir="ltr" inputMode="decimal" value={zeroM2} onChange={(e) => setZeroM2(e.target.value)} />
+                      <span className="field-hint">{t('wiz.hint.zeroM2')}</span>
                     </label>
                     <label className="field">
                       <span className="field-label">{t('wiz.zeroThird')}</span>
                       <input className="input mono" dir="ltr" inputMode="decimal" value={zeroThird} onChange={(e) => setZeroThird(e.target.value)} />
+                      <span className="field-hint">{t('wiz.hint.zeroThird')}</span>
                     </label>
                     <label className="field">
                       <span className="field-label">{t('wiz.referenceZero')}</span>
                       <input className="input mono" dir="ltr" inputMode="decimal" value={referenceZero} onChange={(e) => setReferenceZero(e.target.value)} />
+                      <span className="field-hint">{t('wiz.hint.referenceZero')}</span>
                     </label>
                   </>
                 ) : null}
@@ -808,6 +862,7 @@ export default function CalibrationWizard({
                     <label className="field">
                       <span className="field-label">{t('wiz.previousCert')}</span>
                       <input className="input mono" dir="ltr" value={previousCert} onChange={(e) => setPreviousCert(e.target.value)} />
+                      <span className="field-hint">{t('wiz.hint.drift')}</span>
                     </label>
                     <DateField label={t('wiz.previousDate')} value={previousDate} onChange={setPreviousDate} />
                   </>
@@ -824,13 +879,10 @@ export default function CalibrationWizard({
                       value={signatureNames[slot.slot] ?? ''}
                       onChange={(e) => setSignatureNames((current) => ({ ...current, [slot.slot]: e.target.value }))}
                     />
+                    <span className="field-hint">{t('wiz.hint.signature')}</span>
                   </label>
                 ))}
 
-                <label className="field">
-                  <span className="field-label">{t('wiz.approver')}</span>
-                  <input className="input" value={approver} onChange={(e) => setApprover(e.target.value)} />
-                </label>
               </div>
             ) : null}
 
