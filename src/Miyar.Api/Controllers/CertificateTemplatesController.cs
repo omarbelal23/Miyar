@@ -45,4 +45,34 @@ public sealed class CertificateTemplatesController : ControllerBase
 
         return Ok(rows);
     }
+
+    /// <summary>
+    /// The procedure line the form prints, set from the lab's own sheet. Only this field: a template
+    /// row decides what the wizard asks for and what the paper carries, and a change to any of that
+    /// is a separate decision, not a side effect of fixing a line of text.
+    /// </summary>
+    [HttpPut("{code}/procedure")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> SetProcedure(
+        string code,
+        [FromBody] SetTemplateProcedureRequest request,
+        CancellationToken cancellationToken)
+    {
+        var template = await _db.CertificateTemplates
+            .FirstOrDefaultAsync(t => t.Code == code, cancellationToken);
+
+        if (template is null)
+        {
+            return NotFound();
+        }
+
+        template.DefaultProcedure = string.IsNullOrWhiteSpace(request.Procedure) ? null : request.Procedure.Trim();
+        template.UpdatedAtUtc = DateTime.UtcNow;
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return Ok(new { template.Code, template.DefaultProcedure });
+    }
 }
+
+/// <summary>The procedure line to print on this form.</summary>
+public sealed record SetTemplateProcedureRequest(string? Procedure);
