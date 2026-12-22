@@ -198,8 +198,18 @@ public class BackupService
         {
             _lastDueCheckUtc = DateTime.UtcNow;
 
-            var newest = List().FirstOrDefault();
-            if (newest is not null && newest.ModifiedUtc > DateTimeOffset.UtcNow - maxAge)
+            // Two ways to be due: the newest file is older than maxAge, or nothing was written today
+            // at all. The second one matters because a process that was unloaded at the nightly hour
+            // comes back up with a backup from yesterday evening - fresh enough for the age rule, and
+            // the whole day then passes with no copy. A missed night heals itself.
+            var files = List();
+            var newest = files.FirstOrDefault();
+            var today = DateTime.Now.Date;
+            var hasToday = files.Any(file => file.ModifiedUtc.LocalDateTime.Date == today);
+
+            if (newest is not null
+                && hasToday
+                && newest.ModifiedUtc > DateTimeOffset.UtcNow - maxAge)
             {
                 return null;
             }
