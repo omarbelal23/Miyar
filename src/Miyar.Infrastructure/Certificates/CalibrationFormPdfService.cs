@@ -223,9 +223,7 @@ public sealed class CalibrationFormPdfService
                     ("Environmental Conditions :", internalForm
                         ? $"Temperature: {(data.TemperatureC is null ? Empty : $"{N(data.TemperatureC)} °C")} · "
                           + $"R. Humidity: {(data.HumidityPercent is null ? Empty : $"{N(data.HumidityPercent)} % RH")}"
-                        : data.TemplateCode == "F/AD.P/11/01"
-                            ? string.Empty
-                            : $"Temperature:{OrEmpty(data.TemperatureLimits)} / R. Humidity :{OrEmpty(data.HumidityLimits)}"),
+                        : $"Temperature:{OrEmpty(data.TemperatureLimits)} / R. Humidity :{OrEmpty(data.HumidityLimits)}"),
                     ("Calibration date :", D(data.CalibrationDateUtc))));
                 column.Item().Element(c => Pairs(c,
                     internalForm ? ("R. Humidity :", OrEmpty(data.HumidityLimits)) : ("", ""),
@@ -282,10 +280,16 @@ public sealed class CalibrationFormPdfService
                 (internalForm ? "Model Number :" : "Type :", OrEmpty(data.Standard.Type))));
             column.Item().Element(c => Pairs(c,
                 ("Serial Number :", OrEmpty(data.Standard.SerialNumber)),
-                (internalForm ? "Due Date :" : "Uncertainty :",
+                (internalForm
+                        ? "Due Date :"
+                        : data.TemplateCode == "F/AD.P/11/01" ? "Accuracy :" : "Uncertainty :",
                     internalForm
                         ? D(data.Standard.DueDateUtc)
-                        : data.Standard.Uncertainty is null ? Empty : $"± {N(data.Standard.Uncertainty)} {data.Standard.UncertaintyUnit}".Trim())));
+                        : data.TemplateCode == "F/AD.P/11/01"
+                            ? (data.Standard.Accuracy is null
+                                ? Empty
+                                : $"± {N(data.Standard.Accuracy)} {data.Standard.AccuracyUnit}".Trim())
+                            : data.Standard.Uncertainty is null ? Empty : $"± {N(data.Standard.Uncertainty)} {data.Standard.UncertaintyUnit}".Trim())));
 
             if (!internalForm)
             {
