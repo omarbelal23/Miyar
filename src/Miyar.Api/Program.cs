@@ -484,7 +484,33 @@ using (var scope = app.Services.CreateScope())
 
     if (configuration.GetValue("Database:MigrateOnStartup", true))
     {
-        await db.Database.MigrateAsync();
+        // A database that has never been touched is built from the model and then stamped with the
+        // full migration list. The migration chain cannot build a fresh database on its own: one
+        // migration alters a table that a later one creates, which the live database never noticed
+        // because its table was already there. Stamping the history keeps every existing database
+        // and its recorded history exactly as it is, and gives a new install the schema the model
+        // describes.
+        var applied = (await db.Database.GetAppliedMigrationsAsync()).ToList();
+
+        if (applied.Count == 0)
+        {
+            await db.Database.EnsureCreatedAsync();
+
+            await db.Database.ExecuteSqlRawAsync(
+                "CREATE TABLE IF NOT EXISTS \"__EFMigrationsHistory\" (\"MigrationId\" TEXT NOT NULL CONSTRAINT \"PK___EFMigrationsHistory\" PRIMARY KEY, \"ProductVersion\" TEXT NOT NULL);");
+
+            foreach (var migration in db.Database.GetMigrations())
+            {
+                await db.Database.ExecuteSqlRawAsync(
+                    "INSERT OR IGNORE INTO \"__EFMigrationsHistory\" (\"MigrationId\", \"ProductVersion\") VALUES ({0}, {1});",
+                    migration,
+                    "10.0.0");
+            }
+        }
+        else
+        {
+            await db.Database.MigrateAsync();
+        }
     }
 
     if (configuration.GetValue("Database:SeedOnStartup", true))
