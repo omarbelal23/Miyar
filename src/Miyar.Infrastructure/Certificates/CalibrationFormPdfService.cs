@@ -130,6 +130,26 @@ public sealed class CalibrationFormPdfService
     /// </summary>
     private static string Isolate(string value) => "\u2066" + value + "\u2069";
 
+    /// <summary>
+    /// A name that carries its own Latin form is printed in it. Amiri draws the Arabic run of the
+    /// standard's calibrator with a stroke across it at this size, and an accredited certificate
+    /// cannot carry a damaged name; the Arabic stays in the record, and the chain line stays
+    /// readable for the reader who only has the paper.
+    /// </summary>
+    private static string LatinOrArabic(string value)
+    {
+        var parts = value.Split('/', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        foreach (var part in parts)
+        {
+            if (part.Any(ch => ch is >= 'A' and <= 'Z' or >= 'a' and <= 'z'))
+            {
+                return part;
+            }
+        }
+
+        return value;
+    }
+
     // ---------- page 1: the certificate ----------
 
     private static void CertificatePage(PageDescriptor page, CalibrationFormData data)
@@ -337,7 +357,7 @@ public sealed class CalibrationFormPdfService
 
                 if (!string.IsNullOrWhiteSpace(data.StandardCalibratedBy) || data.StandardCertificateIssuedAtUtc is not null)
                 {
-                    var calibratedBy = OrEmpty(data.StandardCalibratedBy);
+                    var calibratedBy = LatinOrArabic(OrEmpty(data.StandardCalibratedBy));
                     var certificate = OrEmpty(data.StandardCertificateNumber);
                     var issued = data.StandardCertificateIssuedAtUtc is null ? Empty : D(data.StandardCertificateIssuedAtUtc);
                     column.Item().PaddingTop(1).Text(text =>
