@@ -245,7 +245,11 @@ public class LabFormPdfService : ILabFormPdf
                     ? device.User ?? ""
                     : $"{device.User}  ·  سجل : {device.RegisterNumber}", 5.4f);
                 Row(table, Cell, device.IntervalMonths is null ? "" : $"{device.IntervalMonths} month", 5.6f, center: true);
-                Row(table, Cell, "Plan", 5.4f, center: true);
+                // The workbook's Date column holds the word "Plan" on the device's first line and
+                // "Exe." on the second: they label the two lines of the block, not a date. With one
+                // line per device there is nothing left for the pair to tell apart, so the cell stays
+                // empty rather than repeating a heading down every row.
+                Row(table, Cell, "", 5.4f, center: true);
 
                 foreach (var mark in PlannedMonths(device, planYear))
                 {
