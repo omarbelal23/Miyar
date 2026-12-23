@@ -342,6 +342,7 @@ export interface DepartmentBreakdown {
   overdue: number;
   outOfService: number;
   complianceRate: number | null;
+  notRecorded?: number;
 }
 
 export interface DashboardDevice {
