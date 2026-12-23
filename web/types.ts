@@ -373,6 +373,8 @@ export interface Dashboard {
   overdue: number;
   outOfService: number;
   complianceRate: number;
+  notRecorded?: number;
+  recordedEquipment?: number;
   dueThisWeek: number;
   departments: DepartmentBreakdown[];
   dueThisWeekList: DashboardDevice[];

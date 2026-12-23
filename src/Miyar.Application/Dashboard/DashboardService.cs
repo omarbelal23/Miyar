@@ -42,19 +42,31 @@ public class DashboardService
 
         var total = await visibleDevices.CountAsync(cancellationToken);
         var outOfService = await visibleDevices.CountAsync(e => e.IsOutOfService, cancellationToken);
-        var overdue = await visibleDevices.CountAsync(
+
+        // A device the system has never seen a calibration for. Its due date came from the register's
+        // plan sheet, so it is not "in service" and it is not "overdue" either - nothing about it has
+        // been established here yet. Counted separately so the validity figure is about devices that
+        // actually hold a record.
+        var notRecorded = await visibleDevices.CountAsync(
+            e => !e.IsOutOfService && e.LastCalibratedAtUtc == null, cancellationToken);
+        var recorded = visibleDevices.Where(e => e.LastCalibratedAtUtc != null);
+
+        var overdue = await recorded.CountAsync(
             // Due today is due, not late: overdue starts the day after the due date, on the lab's
             // calendar, which is the same line the report draws.
             e => !e.IsOutOfService && e.NextDueAtUtc != null && e.NextDueAtUtc < now, cancellationToken);
-        var dueSoon = await visibleDevices.CountAsync(
+        var dueSoon = await recorded.CountAsync(
             e => !e.IsOutOfService && e.NextDueAtUtc != null && e.NextDueAtUtc > now && e.NextDueAtUtc <= dueSoonLimit,
             cancellationToken);
-        var inService = total - outOfService - overdue - dueSoon;
+        var inService = total - outOfService - notRecorded - overdue - dueSoon;
 
-        // Compliance: a device counts while its calibration is valid. Overdue and out-of-service
-        // devices are the ones an auditor would write down.
+        // Compliance: a device counts while its calibration is valid, over the devices that hold a
+        // record. A register imported from a plan sheet is not 100% compliant because nothing has
+        // been calibrated yet; it is a register with almost nothing recorded, which is a different
+        // sentence and a true one.
         var compliant = inService + dueSoon;
-        var complianceRate = total == 0 ? 100d : Math.Round(compliant * 100d / total, 1);
+        var recordedTotal = total - notRecorded;
+        var complianceRate = recordedTotal <= 0 ? 100d : Math.Round(compliant * 100d / recordedTotal, 1);
 
         var departmentRows = await visibleDevices
             .GroupBy(e => new { e.DepartmentId, e.Department!.Code, e.Department!.NameAr, e.Department!.NameEn })
@@ -66,8 +78,9 @@ public class DashboardService
                 g.Key.NameEn,
                 Total = g.Count(),
                 Out = g.Count(d => d.IsOutOfService),
-                Overdue = g.Count(d => !d.IsOutOfService && d.NextDueAtUtc != null && d.NextDueAtUtc < now),
-                DueSoon = g.Count(d => !d.IsOutOfService && d.NextDueAtUtc != null && d.NextDueAtUtc > now && d.NextDueAtUtc <= dueSoonLimit)
+                NotRecorded = g.Count(d => !d.IsOutOfService && d.LastCalibratedAtUtc == null),
+                Overdue = g.Count(d => !d.IsOutOfService && d.LastCalibratedAtUtc != null && d.NextDueAtUtc != null && d.NextDueAtUtc < now),
+                DueSoon = g.Count(d => !d.IsOutOfService && d.LastCalibratedAtUtc != null && d.NextDueAtUtc != null && d.NextDueAtUtc > now && d.NextDueAtUtc <= dueSoonLimit)
             })
             .OrderBy(g => g.Code)
             .ToListAsync(cancellationToken);
@@ -75,7 +88,8 @@ public class DashboardService
         var byDepartment = departmentRows
             .Select(g =>
             {
-                var deptIn = g.Total - g.Out - g.Overdue - g.DueSoon;
+                var deptIn = g.Total - g.Out - g.NotRecorded - g.Overdue - g.DueSoon;
+                var deptRecorded = g.Total - g.NotRecorded;
                 return new DepartmentBreakdownDto(
                     g.DepartmentId,
                     g.Code,
@@ -86,7 +100,8 @@ public class DashboardService
                     g.DueSoon,
                     g.Overdue,
                     g.Out,
-                    g.Total == 0 ? 100d : Math.Round((deptIn + g.DueSoon) * 100d / g.Total, 1));
+                    deptRecorded <= 0 ? 100d : Math.Round((deptIn + g.DueSoon) * 100d / deptRecorded, 1),
+                    g.NotRecorded);
             })
             .ToList();
 
@@ -201,6 +216,8 @@ public class DashboardService
             overdue,
             outOfService,
             complianceRate,
+            notRecorded,
+            recordedTotal,
             dueThisWeekList.Count,
             byDepartment,
             dueThisWeekList,
@@ -249,6 +266,7 @@ public class DashboardService
         CalibrationState.OutOfService => Messages.Get(MessageKeys.StateOutOfService, language),
         CalibrationState.Overdue => Messages.Get(MessageKeys.StateOverdue, language),
         CalibrationState.DueSoon => Messages.Get(MessageKeys.StateDueSoon, language),
+        CalibrationState.NotRecorded => Messages.Get(MessageKeys.StateNotRecorded, language),
         _ => Messages.Get(MessageKeys.StateInService, language)
     };
 }

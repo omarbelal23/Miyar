@@ -225,6 +225,16 @@ export default function Dashboard() {
                 <p className="tiny" style={{ color: 'rgba(234,243,239,.55)' }}>
                   {t('dash.complianceHint')}
                 </p>
+                {/* The validity figure has a denominator, and the screen says what it is: a register
+                    imported from a plan sheet is not a lab at 0.2%, it is a lab with almost nothing
+                    recorded yet. */}
+                <p className="tiny" style={{ color: 'rgba(234,243,239,.7)' }}>
+                  {t('dash.recordedLine', {
+                    recorded: data.recordedEquipment ?? 0,
+                    total: data.totalEquipment,
+                    missing: data.notRecorded ?? 0
+                  })}
+                </p>
               </div>
             </div>
 

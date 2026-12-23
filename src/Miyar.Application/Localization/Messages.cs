@@ -85,6 +85,7 @@ public static class Messages
         [MessageKeys.EquipmentDepartmentMissing] = ("القسم رقم {0} غير موجود أو غير مفعّل.", "Department {0} was not found or is not active."),
 
         [MessageKeys.StateInService] = ("قيد التشغيل", "In service"),
+        [MessageKeys.StateNotRecorded] = ("لم تُسجَّل معايرة", "No calibration recorded yet"),
         [MessageKeys.StateDueSoon] = ("معايرة قريبة", "Due soon"),
         [MessageKeys.StateOverdue] = ("متأخر عن المعايرة", "Overdue"),
         [MessageKeys.StateOutOfService] = ("خارج الخدمة", "Out of service"),
@@ -147,6 +148,7 @@ public static class Messages
         Domain.Enums.CalibrationState.DueSoon => (Ar(MessageKeys.StateDueSoon), En(MessageKeys.StateDueSoon)),
         Domain.Enums.CalibrationState.Overdue => (Ar(MessageKeys.StateOverdue), En(MessageKeys.StateOverdue)),
         Domain.Enums.CalibrationState.OutOfService => (Ar(MessageKeys.StateOutOfService), En(MessageKeys.StateOutOfService)),
+        Domain.Enums.CalibrationState.NotRecorded => (Ar(MessageKeys.StateNotRecorded), En(MessageKeys.StateNotRecorded)),
         _ => (Ar(MessageKeys.StateInService), En(MessageKeys.StateInService))
     };
 

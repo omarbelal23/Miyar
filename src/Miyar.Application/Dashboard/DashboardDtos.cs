@@ -13,7 +13,9 @@ public sealed record DepartmentBreakdownDto(
     int DueSoon,
     int Overdue,
     int OutOfService,
-    double ComplianceRate);
+    double ComplianceRate,
+    // Devices in this lab with no calibration record at all: not in service, not overdue.
+    int NotRecorded = 0);
 
 /// <summary>A device in a list that is about a date: due this week, or already out of service.</summary>
 public sealed record DashboardDeviceDto(
@@ -43,6 +45,10 @@ public sealed record DashboardDto(
     int Overdue,
     int OutOfService,
     double ComplianceRate,
+    // Devices with no calibration record at all, and how many do hold one. The validity figure is
+    // over the second number, so the screen can say what its denominator is.
+    int NotRecorded,
+    int RecordedEquipment,
     int DueThisWeek,
     IReadOnlyList<DepartmentBreakdownDto> Departments,
     IReadOnlyList<DashboardDeviceDto> DueThisWeekList,

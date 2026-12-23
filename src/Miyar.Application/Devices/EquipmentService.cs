@@ -79,8 +79,9 @@ public class EquipmentService
             dbQuery = state switch
             {
                 CalibrationState.OutOfService => dbQuery.Where(e => e.IsOutOfService),
-                CalibrationState.Overdue => dbQuery.Where(e => !e.IsOutOfService && e.NextDueAtUtc != null && e.NextDueAtUtc < now),
-                CalibrationState.DueSoon => dbQuery.Where(e => !e.IsOutOfService && e.NextDueAtUtc != null && e.NextDueAtUtc > now && e.NextDueAtUtc <= dueSoonLimit),
+                CalibrationState.Overdue => dbQuery.Where(e => !e.IsOutOfService && e.LastCalibratedAtUtc != null && e.NextDueAtUtc != null && e.NextDueAtUtc < now),
+                CalibrationState.DueSoon => dbQuery.Where(e => !e.IsOutOfService && e.LastCalibratedAtUtc != null && e.NextDueAtUtc != null && e.NextDueAtUtc > now && e.NextDueAtUtc <= dueSoonLimit),
+                CalibrationState.NotRecorded => dbQuery.Where(e => !e.IsOutOfService && e.LastCalibratedAtUtc == null),
                 _ => dbQuery.Where(e => !e.IsOutOfService && (e.NextDueAtUtc == null || e.NextDueAtUtc > dueSoonLimit))
             };
         }

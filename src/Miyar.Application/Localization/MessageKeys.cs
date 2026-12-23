@@ -67,6 +67,7 @@ public static class MessageKeys
     public const string EquipmentDepartmentMissing = "equipment.department_missing";
 
     public const string StateInService = "state.in_service";
+    public const string StateNotRecorded = "state.not_recorded";
     public const string StateDueSoon = "state.due_soon";
     public const string StateOverdue = "state.overdue";
     public const string StateOutOfService = "state.out_of_service";

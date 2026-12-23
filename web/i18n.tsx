@@ -369,7 +369,7 @@ const messages = {
   'audit.entity.settings': ['إعدادات البريد', 'Mail settings'],
 
   'dash.compliance': ['نسبة الالتزام', 'Compliance'],
-  'dash.complianceHint': ['نسبة الأجهزة التي شهادتها سارية الآن من إجمالي المعمل.', 'Devices whose certificate is valid today, out of the whole lab.'],
+  'dash.complianceHint': ['نسبة الأجهزة اللي ليها معايرة مسجّلة وشهادتها سارية الآن، من الأجهزة اللي ليها معايرة مسجّلة.', 'Devices with a recorded calibration whose certificate is valid today, out of the devices that have a recorded calibration.'],
   'dash.thisWeek': ['مستحقة هذا الأسبوع', 'Due this week'],
   'dash.soonest': ['الأقرب استحقاقًا', 'Soonest due'],
   'dash.daysLate': ['متأخر {n} يوم', '{n}d late'],
@@ -463,6 +463,11 @@ const messages = {
   'dash.dueWindow': ['قريبة الاستحقاق: خلال {n} يوم.', 'Due soon means within {n} days.'],
 
   'state.InService': ['قيد التشغيل', 'In service'],
+  'state.NotRecorded': ['لم تُسجَّل معايرة', 'No calibration recorded yet'],
+  'dash.recordedLine': [
+    'معايرة مسجّلة: {recorded} من {total} · {missing} جهاز لسه بدون سجل معايرة',
+    'Recorded calibrations: {recorded} of {total} · {missing} devices have no calibration record yet'
+  ],
   'state.DueSoon': ['معايرة قريبة', 'Due soon'],
   'state.Overdue': ['متأخر عن المعايرة', 'Overdue'],
   'state.OutOfService': ['خارج الخدمة', 'Out of service'],

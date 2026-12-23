@@ -11,13 +11,14 @@ import { downloadBlob } from './format';
 
 const PAGE_SIZE = 10;
 
-const STATES = ['InService', 'DueSoon', 'Overdue', 'OutOfService'] as const;
+const STATES = ['InService', 'DueSoon', 'Overdue', 'OutOfService', 'NotRecorded'] as const;
 
 const STATE_KEYS: Record<(typeof STATES)[number], MessageKey> = {
   InService: 'state.InService',
   DueSoon: 'state.DueSoon',
   Overdue: 'state.Overdue',
-  OutOfService: 'state.OutOfService'
+  OutOfService: 'state.OutOfService',
+  NotRecorded: 'state.NotRecorded'
 };
 
 export default function EquipmentList() {

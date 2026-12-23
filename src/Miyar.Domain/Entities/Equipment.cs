@@ -189,6 +189,14 @@ public class Equipment : BaseEntity
             return CalibrationState.OutOfService;
         }
 
+        // No calibration recorded at all: the plan sheet gave it a due date, but a due date is not
+        // a record of a calibration. Out of service still wins, because that is a decision someone
+        // made about the device rather than an absence of one.
+        if (LastCalibratedAtUtc is null && Inspections.Count == 0)
+        {
+            return CalibrationState.NotRecorded;
+        }
+
         if (NextDueAtUtc is null)
         {
             return CalibrationState.InService;
