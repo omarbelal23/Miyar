@@ -318,7 +318,9 @@ public sealed class CalibrationFormPdfService
                     // The accredited form states the permitted limits here, the internal form states
                     // what was measured, and his unaccredited form states neither: it has no
                     // environmental line at all.
-                    ("Environmental Conditions :", internalForm
+                    // The band is the template's permitted range, not a measurement taken during the
+                    // job, so the label says so: the reader was taking a constant for a reading.
+                    (internalForm ? "Environmental Conditions :" : "Environmental Conditions (permitted) :", internalForm
                         ? $"Temperature: {(data.TemperatureC is null ? Empty : $"{N(data.TemperatureC)} °C")} · "
                           + $"R. Humidity: {(data.HumidityPercent is null ? Empty : $"{N(data.HumidityPercent)} % RH")}"
                         : $"Temperature:{OrEmpty(data.TemperatureLimits)} / R. Humidity :{OrEmpty(data.HumidityLimits)}"),
