@@ -13,7 +13,9 @@ public sealed record DepartmentBreakdownDto(
     int DueSoon,
     int Overdue,
     int OutOfService,
-    double ComplianceRate,
+    // Null when the lab has no calibration recorded at all: a percentage of nothing is not 100%,
+    // it is a question the register cannot answer yet.
+    double? ComplianceRate,
     // Devices in this lab with no calibration record at all: not in service, not overdue.
     int NotRecorded = 0);
 

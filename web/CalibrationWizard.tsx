@@ -592,6 +592,7 @@ export default function CalibrationWizard({
                   <div className={`readings-row ${twoRuns ? 'is-two-runs' : ''} ${twoReference ? 'is-two-reference' : ''}`} key={index}>
                     <input
                       className="input"
+                      placeholder={t('wiz.point')}
                       value={row.point}
                       onChange={(event) =>
                         setReadings((current) =>
@@ -603,6 +604,7 @@ export default function CalibrationWizard({
                       className="input mono"
                       dir="ltr"
                       inputMode="decimal"
+                      placeholder="M1"
                       value={row.standardReading}
                       onChange={(event) =>
                         setReadings((current) =>
@@ -615,6 +617,7 @@ export default function CalibrationWizard({
                         className="input mono"
                         dir="ltr"
                         inputMode="decimal"
+                        placeholder="M2"
                         value={row.standardReading2}
                         onChange={(event) =>
                           setReadings((current) =>
@@ -627,6 +630,7 @@ export default function CalibrationWizard({
                       className="input mono"
                       dir="ltr"
                       inputMode="decimal"
+                      placeholder={t('wiz.measured')}
                       value={row.measured}
                       onChange={(event) =>
                         setReadings((current) =>
@@ -639,6 +643,7 @@ export default function CalibrationWizard({
                         className="input mono"
                         dir="ltr"
                         inputMode="decimal"
+                        placeholder={t('wiz.measured2')}
                         value={row.measured2}
                         onChange={(event) =>
                           setReadings((current) =>

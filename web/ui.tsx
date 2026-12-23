@@ -8,7 +8,8 @@ const STATE_LABEL: Record<CalibrationState, MessageKey> = {
   InService: 'state.InService',
   DueSoon: 'state.DueSoon',
   Overdue: 'state.Overdue',
-  OutOfService: 'state.OutOfService'
+  OutOfService: 'state.OutOfService',
+  NotRecorded: 'state.NotRecorded'
 };
 
 export function StateChip({ state }: { state: CalibrationState }) {

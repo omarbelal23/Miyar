@@ -643,6 +643,10 @@ a {
 
 .nowrap { white-space: nowrap; }
 
+.chip-NotRecorded {
+  background: rgba(107, 123, 132, 0.14);
+  color: #5b6b7a;
+}
 .chip-InService {
   background: var(--ok-soft);
   color: var(--ok);

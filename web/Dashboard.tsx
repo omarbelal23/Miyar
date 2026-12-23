@@ -42,7 +42,7 @@ function useCountUp(target: number | null, duration = 700): number | null {
   return value;
 }
 
-function ComplianceRing({ value }: { value: number }) {
+function ComplianceRing({ value, label }: { value: number; label: string }) {
   const radius = 62;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (Math.min(100, Math.max(0, value)) / 100) * circumference;
@@ -62,7 +62,9 @@ function ComplianceRing({ value }: { value: number }) {
       </svg>
       <div className="ring-center">
         <span className="ring-number">{Math.round(value)}%</span>
-        <span className="ring-label">{value >= 100 ? '—' : ''}</span>
+        {/* A percentage of what: without this the reader sees "100%" and has to hunt for the
+            caption to learn it is a percentage of one device. */}
+        <span className="ring-label">{label}</span>
       </div>
     </div>
   );
@@ -194,13 +196,18 @@ export default function Dashboard() {
         <>
           <section className="ov-grid reveal">
             <div className="ov-figure">
-              <ComplianceRing value={compliance ?? 0} />
+              <ComplianceRing
+                value={compliance ?? 0}
+                label={t('dash.ringOf', { n: data.recordedEquipment ?? 0 })}
+              />
 
               <div className="ov-copy">
                 <p className="ov-headline">
                   {attention && attention > 0
                     ? t('dash.headlineAttention', { n: attention })
-                    : t('dash.headlineClear')}
+                    : (data.notRecorded ?? 0) > 0
+                      ? t('dash.headlinePartlyRecorded', { n: data.notRecorded ?? 0 })
+                      : t('dash.headlineClear')}
                 </p>
 
                 <div className="ov-stats">
@@ -300,7 +307,7 @@ export default function Dashboard() {
                   <div className="dept-head">
                     <span className="dept-title">{pick(department.nameAr, department.nameEn)}</span>
                     <span className="dept-figure" dir="ltr">
-                      {department.total} · {department.complianceRate}%
+                      {department.total} · {department.complianceRate === null ? '—' : `${department.complianceRate}%`}
                     </span>
                   </div>
                   <div

@@ -1,7 +1,7 @@
 // Types mirroring the OpenAPI document at https://miyar.runasp.net/openapi/v1.json.
 // Enums are serialized as strings (JsonStringEnumConverter) and integers as JSON numbers.
 
-export type CalibrationState = 'InService' | 'DueSoon' | 'Overdue' | 'OutOfService';
+export type CalibrationState = 'InService' | 'DueSoon' | 'Overdue' | 'OutOfService' | 'NotRecorded';
 export type Role = 'Admin' | 'User';
 
 export interface Paged<T> {
@@ -341,7 +341,7 @@ export interface DepartmentBreakdown {
   dueSoon: number;
   overdue: number;
   outOfService: number;
-  complianceRate: number;
+  complianceRate: number | null;
 }
 
 export interface DashboardDevice {
@@ -372,7 +372,7 @@ export interface Dashboard {
   dueSoon: number;
   overdue: number;
   outOfService: number;
-  complianceRate: number;
+  complianceRate: number | null;
   notRecorded?: number;
   recordedEquipment?: number;
   dueThisWeek: number;

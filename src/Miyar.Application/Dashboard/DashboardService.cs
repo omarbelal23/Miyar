@@ -100,7 +100,7 @@ public class DashboardService
                     g.DueSoon,
                     g.Overdue,
                     g.Out,
-                    deptRecorded <= 0 ? 100d : Math.Round((deptIn + g.DueSoon) * 100d / deptRecorded, 1),
+                    deptRecorded <= 0 ? null : Math.Round((deptIn + g.DueSoon) * 100d / deptRecorded, 1),
                     g.NotRecorded);
             })
             .ToList();

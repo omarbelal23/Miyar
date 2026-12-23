@@ -442,6 +442,11 @@ const messages = {
   'inspection.history': ['سجل الفحوصات', 'Inspection history'],
   'dash.headlineAttention': ['{n} أجهزة تحتاج إجراء قبل أن تتأخر.', '{n} devices need action before they lapse.'],
   'dash.headlineClear': ['لا شيء متأخر. شهادات المعمل كلها سارية.', 'Nothing overdue. Every certificate in the lab is valid.'],
+  'dash.headlinePartlyRecorded': [
+    'لا شيء متأخر بين الأجهزة اللي ليها معايرة مسجّلة. و{n} جهاز لسه بدون سجل معايرة.',
+    'Nothing overdue among the devices with a recorded calibration. {n} devices have no calibration record yet.'
+  ],
+  'dash.ringOf': ['من {n} جهاز', 'of {n} devices'],
   'dash.attentionShort': ['تحتاج إجراء', 'Need action'],
   'dash.trend': ['حركة الفحوصات', 'Inspection activity'],
   'dash.noInspections': ['لا فحوصات في هذا الشهر', 'No inspections this month'],
@@ -616,7 +621,7 @@ const messages = {
     'النموذج هو اللي يحدد اللي الويزارد يطلبه: قراءتين للنقطة، وانحراف عن شهادة سابقة، وميزانية عدم يقين، وتوقيعات.',
     'The form decides what this wizard asks for: two runs per point, drift against a previous certificate, an uncertainty budget, and the signatures.'
   ],
-  'wiz.measured2': ['قراءة الرجوع M2', 'Return run M2'],
+  'wiz.measured2': ['قراءة الجهاز التانية (الرجوع)', 'Device reading, second run (return)'],
   'wiz.standardReading': ['قراءة المعيار المرجعي', 'Reference standard reading'],
   'wiz.tempStart': ['الحرارة في البداية (°C)', 'Temperature at start (°C)'],
   'wiz.tempEnd': ['الحرارة في النهاية (°C)', 'Temperature at end (°C)'],
@@ -647,8 +652,8 @@ const messages = {
   'wiz.standardReading2': ['قراءة المعيار المرجعي M2', 'Reference standard reading M2'],
   'wiz.hint.standardReading2': ['القراءة التانية للمعيار', 'the standard, read again'],
   'wiz.hint.twoReadings': [
-    'عمودين للمعيار وعمود لجهازك: M1 و M2 هما قراءتين للمعيار المرجعي في نفس النقطة، واللي بينهم المتوسط، والانحراف بين المتوسط وقراءة جهازك.',
-    'Two columns for the standard and one for your device: M1 and M2 are the reference standard read twice at the same point, the mean sits between them, and the deviation is that mean against your device reading.'
+    'العمودين اللي عليهم اسم المعيار (M1 و M2) هما قراءتين للمعيار المرجعي في نفس النقطة. عمود قراءة الجهاز هو اللي ظهر على جهازك، والعمود الأخير قراءة تانية لجهازك (الرجوع) لو عملت تشغيل تاني.',
+    'The two columns named after the standard (M1 and M2) are the reference standard read twice at the same point. The device reading is what your instrument showed, and the last column is a second run of your own device (the return) if you took one.'
   ],
   'wiz.formRequired': ['نموذج الشهادة (مطلوب)', 'Certificate form (required)'],
   'wiz.blockNoForm': ['اختر نموذج الشهادة الأول', 'Choose the certificate form first'],

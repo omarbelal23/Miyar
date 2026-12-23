@@ -45,13 +45,10 @@ export default function Reports() {
       .then((payload) => {
         if (!live) return;
         setPaperYears(payload.years);
-        // Open on the year the register is actually due in, so the first sheet printed is not a
-        // blank one.
-        if (payload.defaultYear) {
-          // Open the forms on the year the register is actually due in, so the first sheet
-          // printed is not a blank one.
-          setPaperPeriod((current) => (current.year === new Date().getFullYear() ? periodFor(payload.defaultYear, null) : current));
-        }
+        // The forms open on the same year the page above is on. Opening them on the register's due
+        // year put the panel on 2027 while the page said 2026, and the two blocks then told two
+        // different stories about the same year.
+        setPaperPeriod((current) => current);
       })
       .catch(() => setPaperYears([]));
     return () => {
