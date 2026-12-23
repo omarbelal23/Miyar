@@ -28,7 +28,9 @@ public class InspectionNumberingTests
             var created = await service.CreateAsync(
                 new CreateInspectionRequest(
                     device.Id, DateTime.UtcNow, true, 365, null,
-                    Readings: new[] { new CreateReadingRequest("0", 0m, 0m, 1m, "bar") }),
+                    Readings: new[] { new CreateReadingRequest("0", 0m, 0m, 1m, "bar") },
+                    // The form is a required choice now: a job without one is refused.
+                    CertificateTemplateCode: "N/523/4-A"),
                 CancellationToken.None);
 
             Assert.Equal($"MIYAR-{year}-{i:D6}", created.CertificateNumber);

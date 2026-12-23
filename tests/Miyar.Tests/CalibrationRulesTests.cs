@@ -51,11 +51,26 @@ public class CalibrationRulesTests
     }
 
     [Fact]
-    public void A_device_with_no_calibration_date_is_in_service()
+    public void A_device_with_no_calibration_record_is_its_own_state()
     {
-        var device = new Equipment();
+        // The plan sheet gives a device a due date before anything has been calibrated, so "in
+        // service" would be a claim about a calibration this system has never seen. It is a device
+        // with no record yet - not the same thing as a lab that let it lapse.
+        var device = new Equipment { NextDueAtUtc = Now.AddDays(300) };
 
-        Assert.Null(device.NextDueAtUtc);
+        Assert.Null(device.LastCalibratedAtUtc);
+        Assert.Equal(CalibrationState.NotRecorded, device.StateAt(Now));
+    }
+
+    [Fact]
+    public void A_device_with_a_record_keeps_its_calendar_state()
+    {
+        var device = new Equipment
+        {
+            LastCalibratedAtUtc = Now.AddDays(-10),
+            NextDueAtUtc = Now.AddDays(300)
+        };
+
         Assert.Equal(CalibrationState.InService, device.StateAt(Now));
     }
 }

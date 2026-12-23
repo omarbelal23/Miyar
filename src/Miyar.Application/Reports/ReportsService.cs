@@ -11,8 +11,9 @@ namespace Miyar.Application.Reports;
 ///
 /// The rules are the overview's rules, not new ones. A device is overdue when it is not out of
 /// service and its due date has passed; it is due soon inside the same window the overview uses;
-/// compliance is (in service + due soon) over the whole register. Counting them any other way here
-/// would give the lab two answers to one question, and the auditor would find it.
+/// compliance is (in service + due soon) over the devices that hold a calibration record - a device
+/// with no record is neither compliant nor overdue. Counting them any other way here would give the
+/// lab two answers to one question, and the auditor would find it.
 ///
 /// Months are the lab's months, not UTC months: a certificate signed at 00:30 in Cairo belongs to
 /// that day and that month, even though it is stored as the previous evening in UTC.
@@ -93,6 +94,7 @@ public class ReportsService
                 e.Department.NameAr,
                 e.Department.NameEn,
                 e.NextDueAtUtc,
+                e.LastCalibratedAtUtc,
                 e.IsOutOfService
             })
             .ToListAsync(cancellationToken);
@@ -141,9 +143,13 @@ public class ReportsService
             {
                 var total = g.Count();
                 var outNow = g.Count(d => d.IsOutOfService);
-                var overdueNow = g.Count(d => !d.IsOutOfService && d.NextDueAtUtc != null && d.NextDueAtUtc <= now);
-                var dueSoonNow = g.Count(d => !d.IsOutOfService && d.NextDueAtUtc != null && d.NextDueAtUtc > now && d.NextDueAtUtc <= dueSoonLimit);
-                var compliant = total - outNow - overdueNow;
+                // The overview's rule, exactly: a device with no calibration record is neither
+                // compliant nor overdue, and it is not in the denominator of the compliance figure.
+                var notRecordedNow = g.Count(d => !d.IsOutOfService && d.LastCalibratedAtUtc == null);
+                var overdueNow = g.Count(d => !d.IsOutOfService && d.LastCalibratedAtUtc != null && d.NextDueAtUtc != null && d.NextDueAtUtc <= now);
+                var dueSoonNow = g.Count(d => !d.IsOutOfService && d.LastCalibratedAtUtc != null && d.NextDueAtUtc != null && d.NextDueAtUtc > now && d.NextDueAtUtc <= dueSoonLimit);
+                var recordedTotal = total - notRecordedNow;
+                var compliant = recordedTotal - overdueNow;
                 var ids = g.Select(d => d.Id).ToHashSet();
                 var deptRows = yearRows.Where(r => ids.Contains(r.EquipmentId)).ToList();
 
@@ -157,7 +163,7 @@ public class ReportsService
                     deptRows.Count(r => !r.Passed),
                     overdueNow,
                     outNow,
-                    total == 0 ? 100d : Math.Round(compliant * 100d / total, 1));
+                    recordedTotal <= 0 ? 100d : Math.Round(compliant * 100d / recordedTotal, 1));
             })
             .ToList();
 
@@ -192,7 +198,9 @@ public class ReportsService
 
         var totalDevices = devices.Count;
         var outOfService = devices.Count(d => d.IsOutOfService);
-        var overdue = devices.Count(d => !d.IsOutOfService && d.NextDueAtUtc != null && d.NextDueAtUtc <= now);
+        var notRecorded = devices.Count(d => !d.IsOutOfService && d.LastCalibratedAtUtc == null);
+        var overdue = devices.Count(d => !d.IsOutOfService && d.LastCalibratedAtUtc != null && d.NextDueAtUtc != null && d.NextDueAtUtc <= now);
+        var recordedDevices = totalDevices - notRecorded;
         var calibratedThisYear = yearRows.Select(r => r.EquipmentId).Distinct().Count();
 
         return new ReportDto(
@@ -206,7 +214,7 @@ public class ReportsService
             calibratedThisYear,
             overdue,
             outOfService,
-            totalDevices == 0 ? 100d : Math.Round((totalDevices - outOfService - overdue) * 100d / totalDevices, 1),
+            recordedDevices <= 0 ? 100d : Math.Round((recordedDevices - overdue) * 100d / recordedDevices, 1),
             months,
             departments,
             failing,
