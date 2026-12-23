@@ -75,6 +75,8 @@ public static class Messages
         [MessageKeys.DeviceTypeNameRequired] = ("نوع الجهاز مطلوب.", "A device type is required."),
         [MessageKeys.AcceptancePercentRange] = ("نسبة القبول لازم تكون أكبر من صفر وحتى 100.", "The acceptance percentage must be greater than 0 and at most 100."),
         [MessageKeys.EquipmentArchiveAdminOnly] = ("أرشفة الأجهزة واستعادتها للمسؤول فقط.", "Only an administrator can archive or restore equipment."),
+        [MessageKeys.InspectionFormRequired] = ("اختر نموذج الشهادة قبل إصدارها: النموذج يحدد ما تطبعه الشهادة.", "Choose the certificate form before issuing it: the form decides what the certificate prints."),
+        [MessageKeys.InspectionFormUnknown] = ("نموذج الشهادة المطلوب غير موجود.", "The certificate form asked for does not exist."),
         [MessageKeys.EquipmentModifiedBySomeoneElse] = ("عُدّل هذا الجهاز من مستخدم آخر أثناء تحريرك. أعد تحميل الصفحة لترى التعديل الأخير.", "Someone else changed this device while you were editing it. Reload to see their version."),
         [MessageKeys.EquipmentDeleteHasRecords] = ("لا يمكن حذف جهاز له سجلات فحص أو بلاغات أعطال. أوقفه عن الخدمة بدلًا من حذفه.", "This device has inspection or fault records, so it cannot be deleted. Take it out of service instead."),
         [MessageKeys.EquipmentOtherDepartment] = ("تقدر تضيف أجهزة لقسمك بس.", "You can only add equipment to your own department."),

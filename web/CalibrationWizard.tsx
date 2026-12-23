@@ -385,8 +385,10 @@ export default function CalibrationWizard({
   const noReadings = filledRows === 0;
   const incompleteRows = readings.some((row) => (row.standardReading.trim() === '') !== (row.measured.trim() === ''));
   const resultChosen = passed !== null;
-  const blockReason = !resultChosen
-    ? t('wiz.blockNoResult')
+  const blockReason = !templateCode
+    ? t('wiz.blockNoForm')
+    : !resultChosen
+      ? t('wiz.blockNoResult')
     : noReadings
       ? t('wiz.blockNoReadings')
       : incompleteRows
@@ -395,7 +397,9 @@ export default function CalibrationWizard({
           ? t('wiz.blockNoLimit')
           : null;
   const outsideCount = readings.filter((row) => rowVerdict(row) === 'fail').length;
-  const canPass = filledRows > 0 && (outsideCount === 0 || overrideReason.trim().length >= 4);
+  // A row with no limit cannot be judged, so a pass cannot be chosen while one is blank: the
+  // certificate would assert a result against a criterion the job never had.
+  const canPass = filledRows > 0 && !missingLimit && (outsideCount === 0 || overrideReason.trim().length >= 4);
   // A result the readings do not support never looks chosen: the pass card is refused, the failure
   // card carries the screen, and the reason field is visibly the thing that unlocks the pass.
   const effectivePass = passed === true && canPass;
@@ -494,7 +498,7 @@ export default function CalibrationWizard({
             </div>
 
             <label className="field">
-              <span className="field-label">{t('wiz.form')}</span>
+              <span className="field-label">{t('wiz.formRequired')}</span>
               <select className="input" value={templateCode} onChange={(event) => setTemplateCode(event.target.value)}>
                 <option value="">{t('wiz.formPick')}</option>
                 {templates.map((item) => (
@@ -749,6 +753,10 @@ export default function CalibrationWizard({
               <div>
                 <dt>{t('wiz.stepDevice')}</dt>
                 <dd>{device.label}</dd>
+              </div>
+              <div>
+                <dt>{t('wiz.formRow')}</dt>
+                <dd>{template ? `${template.name} · ${template.code}` : '—'}</dd>
               </div>
               <div>
                 <dt>{t('wiz.result')}</dt>

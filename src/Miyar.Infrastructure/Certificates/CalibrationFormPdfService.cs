@@ -403,7 +403,9 @@ public sealed class CalibrationFormPdfService
             {
                 column.Item().Element(c => Pairs(c,
                     ("Due Date :", D(data.Standard.DueDateUtc)),
-                    ("Range :", OrEmpty(standardRange))));
+                    // A range with no instrument named beside it is a number looking for a standard:
+                    // it prints only when the description does.
+                    ("Range :", standardDescription == Empty ? Empty : OrEmpty(standardRange))));
 
                 column.Item().PaddingTop(2).Element(c => SectionTitle(c, "TRACEABILITY STATEMENT"));
 
@@ -445,7 +447,9 @@ public sealed class CalibrationFormPdfService
                 column.Item().PaddingTop(2).Element(c => SectionTitle(c, "CALIBRATION Method"));
                 column.Item().Text($"The calibration takes place according to {OrEmpty(data.Procedure)}. By the direct comparison of the measured values of the object with those of the reference or working standard.")
                     .FontSize(7.5f);
-                column.Item().Text("Calibration method based on DKD-R6.1 (2012)").FontSize(7.5f);
+                // No second method line: his sheet carries the procedure once, in the cell above,
+                // and a hard-coded year here contradicted the year that cell holds. The year is his
+                // decision, so the sheet says what the register says and nothing more.
             }
 
             // His accredited and unaccredited faces carry no readings table and no tolerance line:
@@ -699,12 +703,29 @@ public sealed class CalibrationFormPdfService
 
                 foreach (var point in data.Points)
                 {
+                    // His results sheet reads, left to right: what the UUT showed at that point, then
+                    // the reference standard's own readings M1 and M2, their mean, and the deviation
+                    // of that mean from the UUT. The technician's "device reading" is the UUT column
+                    // and the "reference standard reading" is M1 - printing them the other way round
+                    // put the device's number under the standard's heading.
+                    var uut = point.Run1;
+                    // A job recorded before the standard's reading had a field of its own carries it in
+                    // the nominal slot, so that is where M1 looks second. Printing nothing there would
+                    // hide the reference reading on a certificate that has one.
+                    var referenceM1 = point.StandardReading ?? point.Nominal;
+                    // One reference reading is what the form asks for; the second is a second reading
+                    // of the same standard, and when the lab has not taken one the column says so
+                    // rather than borrowing the UUT's second run.
+                    var referenceM2 = (decimal?)null;
+                    var referenceMean = referenceM1;
+                    var deviation = referenceMean is null || uut is null ? (decimal?)null : referenceMean - uut;
+
                     table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(point.Position.ToString()).FontSize(rowFont);
-                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(point.Nominal)).FontSize(rowFont);
-                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(point.Run1)).FontSize(rowFont);
-                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(point.Run2)).FontSize(rowFont);
-                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(point.Mean)).FontSize(rowFont);
-                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(point.Error)).FontSize(rowFont);
+                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(uut)).FontSize(rowFont);
+                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(referenceM1)).FontSize(rowFont);
+                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(referenceM2)).FontSize(rowFont);
+                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(referenceMean)).FontSize(rowFont);
+                    table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(N(deviation)).FontSize(rowFont);
                     table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3)
                         .Text(data.BudgetIncomplete ? "—" : N(point.UncertaintyExpanded)).FontSize(rowFont);
                 }
@@ -714,7 +735,12 @@ public sealed class CalibrationFormPdfService
             // paragraph on a client's certificate: the U column shows the hole, and the screens say
             // which components are missing.
 
-            column.Item().Text("So The Pressure Gauge is confirmed with its Accuracy Class.").FontSize(rowFont + 0.6f);
+            // A certificate cannot say the gauge is confirmed and, three lines later, that the
+            // tolerance it was confirmed against is not set. With no criterion the sentence goes.
+            if (data.Tolerance is not null)
+            {
+                column.Item().Text("So The Pressure Gauge is confirmed with its Accuracy Class.").FontSize(rowFont + 0.6f);
+            }
 
             column.Item().Text(text =>
             {
@@ -815,7 +841,10 @@ public sealed class CalibrationFormPdfService
             column.Item().PaddingTop(2).Element(c => PointsTable(c, data));
 
             // The three lines his sheet carries under the table, then one signature.
-            column.Item().Text("So The Pressure Gauge is confirmed with its Accuracy Class.").FontSize(8);
+            if (data.Tolerance is not null)
+            {
+                column.Item().Text("So The Pressure Gauge is confirmed with its Accuracy Class.").FontSize(8);
+            }
             column.Item().Text("*Tolerance = Accuracy Class % * FS").FontSize(7.5f).FontColor(Muted);
             column.Item().Text(text =>
             {

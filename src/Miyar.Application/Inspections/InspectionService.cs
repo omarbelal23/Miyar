@@ -488,7 +488,11 @@ public class InspectionService
                 standardRecord?.Uncertainty ?? department?.ReferenceStandardUncertainty,
                 standardRecord?.UncertaintyUnit ?? department?.ReferenceStandardUncertaintyUnit,
                 standardRecord?.Resolution ?? department?.ReferenceStandardResolution,
-                standardRecord?.CertificateDueAtUtc ?? standard.DueAtUtc,
+                // The date the standard is valid to is a claim about an instrument, so it prints only
+                // from the standards register. The department's old typed field still describes the
+                // standard, but it is not a registered certificate and the sheet does not vouch for
+                // a validity date nobody entered there.
+                standardRecord?.CertificateDueAtUtc,
                 standardRecord?.Range,
                 // The standard's accuracy comes from the record and nowhere else: it is never the
                 // uncertainty, and never computed. A record without one prints the dash.
@@ -753,6 +757,21 @@ public class InspectionService
             throw new NotFoundException(MessageKeys.EquipmentNotFound, request.EquipmentId);
         }
 
+        // The form is a choice, not a default. A record with no form printed the accredited sheet -
+        // EGAC header, accreditation footer and F/AD.P/11/03 - while the register showed no form at
+        // all, so a lab that is not accredited could issue an accredited certificate without anyone
+        // choosing one. The wizard asks for it, and the server refuses a job that arrives without it.
+        var templateCode = Trim(request.CertificateTemplateCode);
+        if (templateCode is null)
+        {
+            throw new ValidationException(MessageKeys.InspectionFormRequired);
+        }
+
+        if (!await _db.CertificateTemplates.AsNoTracking().AnyAsync(t => t.Code == templateCode, cancellationToken))
+        {
+            throw new ValidationException(MessageKeys.InspectionFormUnknown);
+        }
+
         var now = DateTime.UtcNow;
         var inspectedAt = request.InspectedAtUtc?.ToUniversalTime() ?? now;
 
@@ -832,7 +851,7 @@ public class InspectionService
             ApprovedByName = Trim(request.ApprovedByName),
             ApprovedAtUtc = string.IsNullOrWhiteSpace(request.ApprovedByName) ? null : now,
             OverrideReason = Trim(request.OverrideReason),
-            CertificateTemplateCode = Trim(request.CertificateTemplateCode),
+            CertificateTemplateCode = templateCode,
             AccuracyClassAtIssue = typePercent,
             TemperatureStartC = request.TemperatureStartC,
             TemperatureEndC = request.TemperatureEndC,

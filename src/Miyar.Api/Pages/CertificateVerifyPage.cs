@@ -123,6 +123,11 @@ public static class CertificateVerifyPage
 
         var otherLanguage = isArabic ? "en" : "ar";
         var otherLabel = isArabic ? "English" : "العربية";
+        // The language link has to carry the key. Without it the English page answered "this link is
+        // incomplete" - the reader lost the certificate by asking for it in English.
+        var otherHref = string.IsNullOrWhiteSpace(code)
+            ? $"?lang={otherLanguage}"
+            : $"?lang={otherLanguage}&k={Uri.EscapeDataString(code)}";
 
         return $$"""
 <!DOCTYPE html>
@@ -180,7 +185,7 @@ public static class CertificateVerifyPage
     <header>
       <div class="brand">
         <span>معيار · Miyar</span>
-        <a href="?lang={{otherLanguage}}">{{otherLabel}}</a>
+        <a href="{{WebUtility.HtmlEncode(otherHref)}}">{{otherLabel}}</a>
       </div>
       <h1 dir="auto">{{WebUtility.HtmlEncode(certificate.CertificateNumber)}}</h1>
       <div class="sub" dir="auto">{{WebUtility.HtmlEncode(certificate.DeviceLabel)}}</div>
