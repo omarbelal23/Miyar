@@ -14,6 +14,7 @@ import Faults from './Faults';
 import Alerts from './Alerts';
 import Reports from './Reports';
 import Data from './Data';
+import LabSettings from './LabSettings';
 import Departments from './Departments';
 import DeviceTypes from './DeviceTypes';
 import Standards from './Standards';
@@ -80,6 +81,7 @@ export default function App() {
         <Route path="faults" element={<Faults />} />
         <Route path="alerts" element={<Alerts />} />
         <Route path="reports" element={<Reports />} />
+        <Route path="settings/lab" element={<LabSettings />} />
         <Route
           path="data"
           element={

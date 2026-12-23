@@ -57,12 +57,12 @@ public static class CertificateVerifyPage
                 : expired
                     ? ("expired",
                         T("الشهادة منتهية", "This certificate has expired"),
-                        T($"انتهت صلاحيتها في {PrintedDate.Day(certificate.NextDueAtUtc!.Value)}.", $"It lapsed on {PrintedDate.Day(certificate.NextDueAtUtc!.Value)}."))
+                        T($"انتهت صلاحيتها في {PrintedDate.Day(certificate.NextDueAtUtc!.Value)}.", $"It lapsed on {PrintedDate.DayEnglish(certificate.NextDueAtUtc!.Value)}."))
                     : ("ok",
                         T("الشهادة سارية", "This certificate is valid"),
                         certificate.NextDueAtUtc is null
                             ? T("سارية حتى إشعار آخر.", "Valid until further notice.")
-                            : T($"سارية حتى {PrintedDate.Day(certificate.NextDueAtUtc.Value)}.", $"Valid until {PrintedDate.Day(certificate.NextDueAtUtc.Value)}."));
+                            : T($"سارية حتى {PrintedDate.Day(certificate.NextDueAtUtc.Value)}.", $"Valid until {PrintedDate.DayEnglish(certificate.NextDueAtUtc.Value)}."));
 
         if (certificate.DeviceIsOutOfService && certificate.Passed && !replaced && !certificate.DeviceMissing)
         {

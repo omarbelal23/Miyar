@@ -442,7 +442,13 @@ public class InspectionService
                 r.StandardValue2))
             .ToList();
 
-        var party = new FormParty(department?.NameEn ?? department?.NameAr, department?.Address, department?.Telephones, department?.Faxes);
+        // The certificate's LABORATORY DATA block is the lab's own identity, typed once in settings,
+        // not a department's: the same lab prints on every sheet whichever section did the work.
+        // The customer block is not the lab, so it prints its placeholder until the lab decides what
+        // a customer is - falling through to the lab record would have the sheet claim the lab
+        // calibrated for itself.
+        var lab = await LabPartyAsync(cancellationToken);
+        var customer = new FormParty(null, null, null, null);
 
         return new CalibrationFormData(
             template.Code,
@@ -467,8 +473,8 @@ public class InspectionService
             department?.NameEn ?? department?.NameAr,
             "23 ± 5 °C",
             "50 ± 30 %",
-            party,
-            party,
+            lab,
+            customer,
             new FormDevice(
                 equipment.DeviceType,
                 equipment.Label,
@@ -610,6 +616,40 @@ public class InspectionService
     }
 
     /// <summary>The percentage a device's type carries, or null when nobody has decided it.</summary>
+    /// <summary>
+    /// The laboratory's identity as it prints: the English name and address where the lab has given
+    /// them, the Arabic otherwise, and the telephone and fax lines as typed.
+    /// </summary>
+    private async Task<FormParty> LabPartyAsync(CancellationToken cancellationToken)
+    {
+        var keys = new[]
+        {
+            Miyar.Application.Settings.LabProfileService.NameArKey,
+            Miyar.Application.Settings.LabProfileService.NameEnKey,
+            Miyar.Application.Settings.LabProfileService.AddressArKey,
+            Miyar.Application.Settings.LabProfileService.AddressEnKey,
+            Miyar.Application.Settings.LabProfileService.TelephonesKey,
+            Miyar.Application.Settings.LabProfileService.FaxesKey
+        };
+
+        var values = await _db.AppSettings
+            .AsNoTracking()
+            .Where(s => keys.Contains(s.Key))
+            .ToDictionaryAsync(s => s.Key, s => s.Value, cancellationToken);
+
+        string? Get(string key) => values.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value)
+            ? value.Trim()
+            : null;
+
+        return new FormParty(
+            Get(Miyar.Application.Settings.LabProfileService.NameEnKey)
+            ?? Get(Miyar.Application.Settings.LabProfileService.NameArKey),
+            Get(Miyar.Application.Settings.LabProfileService.AddressEnKey)
+            ?? Get(Miyar.Application.Settings.LabProfileService.AddressArKey),
+            Get(Miyar.Application.Settings.LabProfileService.TelephonesKey),
+            Get(Miyar.Application.Settings.LabProfileService.FaxesKey));
+    }
+
     /// <summary>
     /// The type's English name, which is what the certificate prints. The register names types in
     /// Arabic; this column is where the lab gives the same type its English words.

@@ -427,3 +427,13 @@ export interface AuditEntry {
   itemCount?: number;
   subject?: string | null;
 }
+
+/** The laboratory's own identity, as it prints on every certificate. */
+export interface LabProfile {
+  nameAr?: string | null;
+  nameEn?: string | null;
+  addressAr?: string | null;
+  addressEn?: string | null;
+  telephones?: string | null;
+  faxes?: string | null;
+}

@@ -47,6 +47,23 @@ const messages = {
   'common.save': ['حفظ', 'Save'],
   'common.cancel': ['إلغاء', 'Cancel'],
   'common.edit': ['تعديل', 'Edit'],
+  'nav.lab': ['بيانات المعمل', 'Laboratory details'],
+  'lab.title': ['بيانات المعمل', 'Laboratory details'],
+  'lab.lead': [
+    'الاسم والعنوان والتليفون والفاكس اللي بيتطبعوا في خانة LABORATORY DATA على كل شهادة. دي بيانات المعمل نفسه، مش قسم.',
+    'The name, address, telephone and fax printed in the LABORATORY DATA block of every certificate. This is the laboratory itself, not a section.'
+  ],
+  'lab.nameAr': ['الاسم بالعربي', 'Name in Arabic'],
+  'lab.nameEn': ['الاسم بالإنجليزي', 'Name in English'],
+  'lab.addressAr': ['العنوان بالعربي', 'Address in Arabic'],
+  'lab.addressEn': ['العنوان بالإنجليزي', 'Address in English'],
+  'lab.telephones': ['التليفونات', 'Telephones'],
+  'lab.faxes': ['الفاكس', 'Fax'],
+  'lab.hint': [
+    'الشهادة إنجليزي، فبتطبع الاسم والعنوان الإنجليزي لو موجود، والعربي لو الإنجليزي فاضي. اللي تسيبه فاضي بيتطبع "يُستكمل".',
+    'The certificate is English, so it prints the English name and address where they exist and the Arabic where they do not. Anything left empty prints its placeholder.'
+  ],
+  'lab.saved': ['حُفظت بيانات المعمل', 'Laboratory details saved'],
   'types.title': ['أنواع الأجهزة', 'Device types'],
   'types.lead': ['نسبة القبول لكل نوع: تُكتب مرة واحدة، ويأخذها كل جهاز من النوع ده.', 'The acceptance percentage per type: written once, inherited by every device of that type.'],
   'types.name': ['النوع', 'Type'],

@@ -26,8 +26,7 @@ import type {
   UpdateDepartmentRequest,
   UpdateEquipmentRequest,
   UpdateUserRequest,
-  User
-} from './types';
+  User, LabProfile } from './types';
 
 export type Lang = 'ar' | 'en';
 
@@ -396,6 +395,9 @@ export const api = {
 
   // ---- departments ----
   listDeviceTypes: () => request<DeviceType[]>('/device-types'),
+  getLabProfile: () => request<LabProfile>('/settings/lab'),
+  setLabProfile: (payload: LabProfile) =>
+    request<LabProfile>('/settings/lab', { method: 'PUT', body: payload }),
   listCertificateTemplates: () => request<CertificateTemplate[]>('/certificate-templates'),
   setDeviceType: (payload: { name: string; acceptancePercentFs: number | null; englishName: string | null }) =>
     request<DeviceType>('/device-types', { method: 'PUT', body: payload }),

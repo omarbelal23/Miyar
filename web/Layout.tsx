@@ -36,6 +36,7 @@ export default function Layout() {
     ...(isAdmin ? [{ to: '/departments', label: t('nav.departments') }] : []),
     ...(isAdmin ? [{ to: '/users', label: t('nav.users') }] : []),
     ...(isAdmin ? [{ to: '/audit', label: t('nav.audit') }] : []),
+    ...(isAdmin ? [{ to: '/settings/lab', label: t('nav.lab') }] : []),
     ...(isAdmin ? [{ to: '/data', label: t('nav.data') }] : []),
   ];
 
