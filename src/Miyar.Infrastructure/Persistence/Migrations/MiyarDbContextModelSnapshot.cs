@@ -966,6 +966,9 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                     b.Property<decimal?>("StandardValue")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("StandardValue2")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal?>("Tolerance")
                         .HasColumnType("TEXT");
 

@@ -108,7 +108,9 @@ public sealed record FormPoint(
     decimal? UHysteresis,
     decimal? UutResolution,
     decimal? UHead,
-    decimal? UCombined);
+    decimal? UCombined,
+    // The reference standard's second reading at this point, when the lab took one.
+    decimal? StandardReading2 = null);
 
 public sealed record FormSignature(int Slot, string Role, string? Position, string? Name);
 

@@ -71,7 +71,8 @@ public sealed record CreateReadingRequest(
     bool? Passed = null,
     decimal? AcceptancePercent = null,
     decimal? MeasuredValue2 = null,
-    decimal? StandardValue = null);
+    decimal? StandardValue = null,
+    decimal? StandardValue2 = null);
 
 /// <summary>One signature block as the technician records it for this job.</summary>
 public sealed record CreateSignatureRequest(int Slot, string? Role, string? Position, string? Name);

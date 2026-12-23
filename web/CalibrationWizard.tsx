@@ -19,6 +19,7 @@ type Reading = {
   measured: string;
   measured2: string;
   standardReading: string;
+  standardReading2: string;
   tolerance: string;
   percent: number | null;
 };
@@ -79,6 +80,7 @@ function defaultPoints(range: string, unit: string, tolerance = '', percent: num
       measured: '',
       measured2: '',
       standardReading: '',
+      standardReading2: '',
       tolerance,
       percent
     };
@@ -339,6 +341,7 @@ export default function CalibrationWizard({
             measuredValue: row.measured.trim() === '' ? null : Number(row.measured),
             measuredValue2: row.measured2.trim() === '' ? null : Number(row.measured2),
             standardValue: row.standardReading.trim() === '' ? null : Number(row.standardReading),
+            standardValue2: row.standardReading2.trim() === '' ? null : Number(row.standardReading2),
             tolerance: row.tolerance.trim() === '' ? null : Number(row.tolerance),
             acceptancePercent: row.percent,
             unit: null
@@ -411,6 +414,9 @@ export default function CalibrationWizard({
   const needsDrift = template?.requiresDrift ?? false;
   const needsBudget = template?.requiresUncertaintyBudget ?? false;
   const needsPair = (template?.environmentMode ?? 0) === 2;
+  // His accredited results sheet prints two reference readings per point, so the form asks for both
+  // on that sheet only; the other sheets print one and would show an empty column.
+  const twoReference = templateCode === 'F/AD.P/11/03';
 
   const steps = useMemo(
     () => [
@@ -538,8 +544,9 @@ export default function CalibrationWizard({
             <div className="field">
               <span className="field-label">{t('wiz.points')}</span>
               <span className="field-hint">{t('wiz.hint.columns')}</span>
+              {twoReference ? <span className="field-hint">{t('wiz.hint.twoReadings')}</span> : null}
               <div className="readings">
-                <div className={`readings-head ${twoRuns ? 'is-two-runs' : ''}`}>
+                <div className={`readings-head ${twoRuns ? 'is-two-runs' : ''} ${twoReference ? 'is-two-reference' : ''}`}>
                   <span>
                     {t('wiz.point')}
                     <i className="readings-sub">{t('wiz.hint.point')}</i>
@@ -548,6 +555,12 @@ export default function CalibrationWizard({
                     {t('wiz.standardReading')}
                     <i className="readings-sub">{t('wiz.hint.standardReading')}</i>
                   </span>
+                  {twoReference ? (
+                    <span>
+                      {t('wiz.standardReading2')}
+                      <i className="readings-sub">{t('wiz.hint.standardReading2')}</i>
+                    </span>
+                  ) : null}
                   <span>
                     {t('wiz.measured')}
                     <i className="readings-sub">{t('wiz.hint.measured')}</i>
@@ -576,7 +589,7 @@ export default function CalibrationWizard({
                   </span>
                 </div>
                 {readings.map((row, index) => (
-                  <div className={`readings-row ${twoRuns ? 'is-two-runs' : ''}`} key={index}>
+                  <div className={`readings-row ${twoRuns ? 'is-two-runs' : ''} ${twoReference ? 'is-two-reference' : ''}`} key={index}>
                     <input
                       className="input"
                       value={row.point}
@@ -597,6 +610,19 @@ export default function CalibrationWizard({
                         )
                       }
                     />
+                    {twoReference ? (
+                      <input
+                        className="input mono"
+                        dir="ltr"
+                        inputMode="decimal"
+                        value={row.standardReading2}
+                        onChange={(event) =>
+                          setReadings((current) =>
+                            current.map((item, i) => (i === index ? { ...item, standardReading2: event.target.value } : item))
+                          )
+                        }
+                      />
+                    ) : null}
                     <input
                       className="input mono"
                       dir="ltr"
@@ -672,7 +698,7 @@ export default function CalibrationWizard({
                   onClick={() =>
                     setReadings((current) => [
                       ...current,
-                      { point: '', reference: '', measured: '', measured2: '', standardReading: '', tolerance: '', percent: null }
+                      { point: '', reference: '', measured: '', measured2: '', standardReading: '', standardReading2: '', tolerance: '', percent: null }
                     ])
                   }
                 >

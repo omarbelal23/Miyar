@@ -438,7 +438,8 @@ public class InspectionService
                 MeanOf(r), r.HysteresisValue, r.DriftValue, r.ErrorValue, uutResolution, r.UncertaintyExpanded,
                 r.UncertaintyStd, r.UncertaintyStdDrift, r.UncertaintyTemperature, r.UncertaintyStdError,
                 r.UncertaintyStdResolution, r.UncertaintyZeroDeviation, r.UncertaintyHysteresis,
-                r.UncertaintyUutResolution, r.UncertaintyHead, r.UncertaintyCombined))
+                r.UncertaintyUutResolution, r.UncertaintyHead, r.UncertaintyCombined,
+                r.StandardValue2))
             .ToList();
 
         var party = new FormParty(department?.NameEn ?? department?.NameAr, department?.Address, department?.Telephones, department?.Faxes);
@@ -892,7 +893,10 @@ public class InspectionService
             // The field names are a trap for whoever reads this next: ReferenceValue holds the
             // NOMINAL point, StandardValue holds what the reference standard read, and
             // MeasuredValue/MeasuredValue2 hold the UUT's own runs.
-            var referenceReading = reading.StandardValue ?? reading.ReferenceValue;
+            var referenceM1 = reading.StandardValue ?? reading.ReferenceValue;
+            var referenceReading = referenceM1 is null || reading.StandardValue2 is null
+                ? referenceM1
+                : Math.Round((referenceM1.Value + reading.StandardValue2.Value) / 2m, 6);
 
             // His filled instance settles the sign: 10.014 against 10 prints -0.014, so the deviation
             // is the UUT's mean minus the reference. The reference in that subtraction is the
@@ -933,6 +937,7 @@ public class InspectionService
                 AcceptancePercent = tolerance is null ? null : acceptancePercent,
                 MeasuredValue2 = reading.MeasuredValue2,
                 StandardValue = reading.StandardValue,
+                StandardValue2 = reading.StandardValue2,
                 MeanValue = mean,
                 HysteresisValue = hysteresis,
                 Unit = Trim(reading.Unit) ?? equipment.Unit,

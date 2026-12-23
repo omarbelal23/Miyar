@@ -34,6 +34,13 @@ public class InspectionReading : BaseEntity
     /// <summary>What the reference standard read at this nominal point.</summary>
     public decimal? StandardValue { get; set; }
 
+    /// <summary>
+    /// The reference standard read a second time at the same point. His accredited results sheet
+    /// prints M1 and M2 side by side and takes their mean, so a form that records only one reading
+    /// loses a number his procedure already takes.
+    /// </summary>
+    public decimal? StandardValue2 { get; set; }
+
     /// <summary>(M1 + M2) / 2, computed and stored at issue so the paper never recomputes.</summary>
     public decimal? MeanValue { get; set; }
 

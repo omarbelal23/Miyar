@@ -405,7 +405,9 @@ public sealed class CalibrationFormPdfService
                     ("Due Date :", D(data.Standard.DueDateUtc)),
                     // A range with no instrument named beside it is a number looking for a standard:
                     // it prints only when the description does.
-                    ("Range :", standardDescription == Empty ? Empty : OrEmpty(standardRange))));
+                    // A registered standard carries its range as a field; the typed name is only where
+                    // the old department text kept it.
+                    ("Range :", standardDescription == Empty ? Empty : OrEmpty(data.Standard.Range ?? standardRange))));
 
                 column.Item().PaddingTop(2).Element(c => SectionTitle(c, "TRACEABILITY STATEMENT"));
 
@@ -716,8 +718,12 @@ public sealed class CalibrationFormPdfService
                     // One reference reading is what the form asks for; the second is a second reading
                     // of the same standard, and when the lab has not taken one the column says so
                     // rather than borrowing the UUT's second run.
-                    var referenceM2 = (decimal?)null;
-                    var referenceMean = referenceM1;
+                    var referenceM2 = point.StandardReading2;
+                    // Miw is the mean of the reference readings: both when the lab took two, the one
+                    // it took when it took one.
+                    var referenceMean = referenceM1 is null || referenceM2 is null
+                        ? referenceM1
+                        : Math.Round((referenceM1.Value + referenceM2.Value) / 2m, 6);
                     var deviation = referenceMean is null || uut is null ? (decimal?)null : referenceMean - uut;
 
                     table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(point.Position.ToString()).FontSize(rowFont);

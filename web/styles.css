@@ -3085,6 +3085,14 @@ textarea.input {
 .readings-head.is-two-runs, .readings-row.is-two-runs {
   grid-template-columns: 1.5fr 1.4fr 1.2fr 1.1fr 1.1fr 84px;
 }
+/* The accredited sheet prints two reference readings per point: one more column than the
+   two-run grid, and it falls back to the same two-column stack on a phone. */
+.readings-head.is-two-reference, .readings-row.is-two-reference {
+  grid-template-columns: 1.4fr 1.3fr 1.2fr 1.1fr 1.1fr 84px;
+}
+.readings-head.is-two-reference.is-two-runs, .readings-row.is-two-reference.is-two-runs {
+  grid-template-columns: 1.3fr 1.2fr 1.1fr 1fr 1fr 1fr 84px;
+}
 .readings-row .input { width: 100%; }
 .readings-actions { display: flex; gap: 8px; margin-top: 8px; }
 @media (max-width: 720px) {

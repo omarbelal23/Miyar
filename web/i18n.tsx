@@ -622,6 +622,12 @@ const messages = {
   'wiz.passRefused': ['مقفول: فيه نقطة برّه الحد. السبب تحت هو اللي يفتحه', 'Locked: a point is outside its limit. The reason below is what unlocks it'],
   'wiz.passNeedReadings': ['لسه مفيش قراءات. ادخل القراءات الأول، وبعدها تنفتح ناجحة.', 'No readings yet. Enter the readings first, and pass opens.'],
   'wiz.overrideWhy': ['{n} نقطة برّه الحد. السبب يطبع على الشهادة، فاكتبه بجملة تتنشر.', '{n} point(s) outside the limit. The reason is printed on the certificate, so write it as a sentence you would sign.'],
+  'wiz.standardReading2': ['قراءة المعيار المرجعي M2', 'Reference standard reading M2'],
+  'wiz.hint.standardReading2': ['القراءة التانية للمعيار', 'the standard, read again'],
+  'wiz.hint.twoReadings': [
+    'عمودين للمعيار وعمود لجهازك: M1 و M2 هما قراءتين للمعيار المرجعي في نفس النقطة، واللي بينهم المتوسط، والانحراف بين المتوسط وقراءة جهازك.',
+    'Two columns for the standard and one for your device: M1 and M2 are the reference standard read twice at the same point, the mean sits between them, and the deviation is that mean against your device reading.'
+  ],
   'wiz.formRequired': ['نموذج الشهادة (مطلوب)', 'Certificate form (required)'],
   'wiz.blockNoForm': ['اختر نموذج الشهادة الأول', 'Choose the certificate form first'],
   'wiz.formRow': ['النموذج', 'Form'],
