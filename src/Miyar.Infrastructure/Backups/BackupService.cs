@@ -22,11 +22,13 @@ public class BackupOptions
     /// <summary>Folder for backup files. Relative paths resolve against the content root.</summary>
     public string Directory { get; set; } = "data/backups";
 
-    /// <summary>How many nightly files to keep. The oldest are deleted once there are more.</summary>
-    public int Retention { get; set; } = 14;
-
-    /// <summary>Local hour (0-23) the nightly backup runs.</summary>
-    public int HourLocal { get; set; } = 2;
+    /// <summary>
+    /// How many files to keep. The oldest are deleted once there are more, in the same call that
+    /// writes the newest, so the count and the write cannot drift apart. Thirty is about a week at
+    /// the cadence below (a write roughly every six hours, four or five a day) and about 1.5 MB at
+    /// today's file size; files named in KeepForever are never counted or pruned.
+    /// </summary>
+    public int Retention { get; set; } = 30;
 
     /// <summary>Set false to stop the nightly job (the manual endpoint keeps working).</summary>
     public bool Enabled { get; set; } = true;
@@ -421,6 +423,16 @@ public class BackupService
 /// <summary>The nightly job. The solution has no scheduler, so this is the scheduler.</summary>
 public class NightlyBackupService : BackgroundService
 {
+    /// <summary>
+    /// How old the newest file may be before another is written. The same figure drives the check
+    /// at startup and the hourly check in the loop, so there is one rule in the code rather than
+    /// two: a backup is never much more than an hour older than this.
+    /// </summary>
+    private static readonly TimeSpan MaxAge = TimeSpan.FromHours(6);
+
+    /// <summary>How often the loop asks whether a backup is due. Asking is not writing.</summary>
+    private static readonly TimeSpan CheckInterval = TimeSpan.FromHours(1);
+
     private readonly IServiceScopeFactory _scopes;
     private readonly IOptions<BackupOptions> _options;
     private readonly ILogger<NightlyBackupService> _logger;
@@ -445,21 +457,24 @@ public class NightlyBackupService : BackgroundService
         {
             using var catchUpScope = _scopes.CreateScope();
             var catchUp = catchUpScope.ServiceProvider.GetRequiredService<BackupService>();
-            await catchUp.CreateIfDueAsync(TimeSpan.FromHours(6), stoppingToken);
+            await catchUp.CreateIfDueAsync(MaxAge, stoppingToken);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Startup catch-up backup failed; the nightly loop continues");
         }
 
+        // The backup heals itself on staleness instead of waiting for a clock time. A fixed hour is
+        // a promise the process can silently break: restarted a minute after it - which is exactly
+        // what happened on 23 December, when the host recycled the app at 01:50 - the old loop
+        // worked out its next run as the same hour tomorrow and the night was gone. This loop asks
+        // once an hour whether the newest file is older than MaxAge, and writes only when it is, so
+        // any restart catches up on its first check and the file count stays where retention expects.
         while (!stoppingToken.IsCancellationRequested)
         {
-            var delay = TimeUntilNextRun();
-            _logger.LogInformation("Next automatic backup in {Hours:F1} hours", delay.TotalHours);
-
             try
             {
-                await Task.Delay(delay, stoppingToken);
+                await Task.Delay(CheckInterval, stoppingToken);
             }
             catch (TaskCanceledException)
             {
@@ -470,29 +485,14 @@ public class NightlyBackupService : BackgroundService
             {
                 using var scope = _scopes.CreateScope();
                 var service = scope.ServiceProvider.GetRequiredService<BackupService>();
-                var result = await service.CreateAsync(stoppingToken);
-                _logger.LogInformation(
-                    "Automatic backup {File} written ({Bytes} bytes): {Counts}",
-                    result.FileName, result.Bytes, JsonSerializer.Serialize(result.Counts));
+                await service.CreateIfDueAsync(MaxAge, stoppingToken);
             }
             catch (Exception ex)
             {
-                // Never let one failed night kill the job; log it and try again tomorrow.
-                _logger.LogError(ex, "Automatic backup failed");
+                // Never let one failed check kill the job; log it and look again in an hour.
+                _logger.LogError(ex, "Automatic backup check failed");
             }
         }
-    }
-
-    private TimeSpan TimeUntilNextRun()
-    {
-        var now = DateTime.Now;
-        var next = now.Date.AddHours(Math.Clamp(_options.Value.HourLocal, 0, 23));
-        if (next <= now)
-        {
-            next = next.AddDays(1);
-        }
-
-        return next - now;
     }
 }
 

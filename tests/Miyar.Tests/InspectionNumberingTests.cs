@@ -18,13 +18,17 @@ public class InspectionNumberingTests
         using var db = new TestDb();
         var seed = db.Seed();
         var device = db.AddDevice("ELEC-0001", "SN-1", seed.Electrical.Id, DateTime.UtcNow.AddDays(-10));
-        var service = new InspectionService(db.Context, Admin());
+        var service = new InspectionService(db.Context, Admin(), new StubAppLinkBuilder());
         var year = DateTime.UtcNow.Year;
 
         for (var i = 1; i <= 3; i++)
         {
+            // A job with no readings is refused now (inspection.needs_readings), so the numbering
+            // test records the one point a job needs before it can be issued.
             var created = await service.CreateAsync(
-                new CreateInspectionRequest(device.Id, DateTime.UtcNow, true, 365, null),
+                new CreateInspectionRequest(
+                    device.Id, DateTime.UtcNow, true, 365, null,
+                    Readings: new[] { new CreateReadingRequest("0", 0m, 0m, 1m, "bar") }),
                 CancellationToken.None);
 
             Assert.Equal($"MIYAR-{year}-{i:D6}", created.CertificateNumber);
