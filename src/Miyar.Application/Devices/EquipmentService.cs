@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Miyar.Application.Abstractions;
+using Miyar.Application.Certificates;
 using Miyar.Application.Common;
 using Miyar.Application.Localization;
 using Miyar.Domain.Common;
@@ -109,6 +110,95 @@ public class EquipmentService
             query.Page < 1 ? 1 : query.Page,
             query.PageSize is < 1 or > 200 ? 20 : query.PageSize,
             total);
+    }
+
+    /// <summary>
+    /// One device's record, ready to print: the old system's البيانات الأساسية fields, the lab that
+    /// issues the sheet, and its accreditation number when a template carries one.
+    /// </summary>
+    public async Task<DeviceRecordData> GetRecordAsync(int id, CancellationToken cancellationToken)
+    {
+        var equipment = await _db.Equipment
+            .AsNoTracking()
+            .Include(e => e.Department)
+            .FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
+
+        if (equipment is null || !CanSee(equipment.DepartmentId))
+        {
+            throw new NotFoundException(MessageKeys.EquipmentNotFound, id);
+        }
+
+        var labKeys = new[]
+        {
+            Miyar.Application.Settings.LabProfileService.NameArKey,
+            Miyar.Application.Settings.LabProfileService.NameEnKey,
+            Miyar.Application.Settings.LabProfileService.AddressArKey,
+            Miyar.Application.Settings.LabProfileService.AddressEnKey,
+            Miyar.Application.Settings.LabProfileService.TelephonesKey,
+            Miyar.Application.Settings.LabProfileService.FaxesKey
+        };
+
+        var lab = await _db.AppSettings
+            .AsNoTracking()
+            .Where(s => labKeys.Contains(s.Key))
+            .ToDictionaryAsync(s => s.Key, s => s.Value, cancellationToken);
+
+        string? Lab(string key) => lab.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value)
+            ? value.Trim()
+            : null;
+
+        // The number the letterhead carries: the accredited form's own accreditation, which is the
+        // lab's, not the device's.
+        var accreditation = await _db.CertificateTemplates
+            .AsNoTracking()
+            .Where(t => t.Code == "F/AD.P/11/03")
+            .Select(t => t.AccreditationNumber)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return new DeviceRecordData(
+            equipment.Label,
+            equipment.DeviceCode,
+            equipment.ClassificationCode,
+            equipment.DeviceType,
+            equipment.ActivityCode,
+            equipment.RankCode,
+            equipment.CentreCode,
+            equipment.ResponsibleName,
+            equipment.ResponsibleRegisterNumber,
+            equipment.CalibrationLocation,
+            equipment.CalibrationWeek,
+            equipment.CalibrationYear,
+            equipment.LastCalibrationDate,
+            equipment.CalibrationLocation2,
+            equipment.CalibrationWeek2,
+            equipment.CalibrationYear2,
+            equipment.LastCalibrationDate2,
+            equipment.LastReportDate,
+            equipment.SupplierName,
+            equipment.ItemName,
+            equipment.ModelType,
+            equipment.PartNumber,
+            equipment.SerialNumber,
+            equipment.Range,
+            equipment.Accuracy,
+            equipment.AcceptanceCriteria,
+            equipment.PurchaseDate,
+            equipment.ServiceStartDate,
+            equipment.RepairCode,
+            equipment.RepairState,
+            equipment.CalibratingEngineer,
+            equipment.Notes,
+            equipment.Workshop,
+            equipment.Department?.NameAr ?? string.Empty,
+            equipment.Department?.NameEn,
+            Lab(Miyar.Application.Settings.LabProfileService.NameArKey),
+            Lab(Miyar.Application.Settings.LabProfileService.NameEnKey),
+            Lab(Miyar.Application.Settings.LabProfileService.AddressArKey),
+            Lab(Miyar.Application.Settings.LabProfileService.AddressEnKey),
+            Lab(Miyar.Application.Settings.LabProfileService.TelephonesKey),
+            Lab(Miyar.Application.Settings.LabProfileService.FaxesKey),
+            accreditation,
+            DateTime.UtcNow);
     }
 
     public async Task<EquipmentDto> GetAsync(int id, CancellationToken cancellationToken)
@@ -610,6 +700,33 @@ public class EquipmentService
             e.DeviceType,
             e.ModelType,
             e.Manufacture,
-            e.ResolutionValue);
+            e.ResolutionValue,
+            // The rest of the device record the old system shows on its البيانات الأساسية screen.
+            DeviceCode: e.DeviceCode,
+            ClassificationCode: e.ClassificationCode,
+            ActivityCode: e.ActivityCode,
+            RankCode: e.RankCode,
+            CentreCode: e.CentreCode,
+            ResponsibleName: e.ResponsibleName,
+            ResponsibleRegisterNumber: e.ResponsibleRegisterNumber,
+            CalibrationLocation: e.CalibrationLocation,
+            CalibrationLocation2: e.CalibrationLocation2,
+            CalibrationWeek: e.CalibrationWeek,
+            CalibrationYear: e.CalibrationYear,
+            CalibrationWeek2: e.CalibrationWeek2,
+            CalibrationYear2: e.CalibrationYear2,
+            LastCalibrationDate: e.LastCalibrationDate,
+            LastCalibrationDate2: e.LastCalibrationDate2,
+            LastReportDate: e.LastReportDate,
+            PurchaseDate: e.PurchaseDate,
+            ServiceStartDate: e.ServiceStartDate,
+            RepairCode: e.RepairCode,
+            RepairState: e.RepairState,
+            CalibratingEngineer: e.CalibratingEngineer,
+            SupplierName: e.SupplierName,
+            ItemName: e.ItemName,
+            Notes: e.Notes,
+            Workshop: e.Workshop,
+            AcceptanceCriteria: e.AcceptanceCriteria);
     }
 }

@@ -212,6 +212,31 @@ public sealed class CalibrationFormPdfService
         page.Footer().Element(footer => Footer(footer, data));
     }
 
+    private static byte[]? _logo;
+    private static bool _logoLoaded;
+
+    /// <summary>
+    /// The organisation's mark, read once from the Certificates folder beside the fonts. It is the
+    /// same identity the screen carries, so a printed sheet and the app that filled it look like one
+    /// system rather than two.
+    /// </summary>
+    private static byte[]? LogoBytes()
+    {
+        if (_logoLoaded)
+        {
+            return _logo;
+        }
+
+        _logoLoaded = true;
+        var path = Path.Combine(AppContext.BaseDirectory, "Certificates", "aoi-logo.png");
+        if (File.Exists(path))
+        {
+            _logo = File.ReadAllBytes(path);
+        }
+
+        return _logo;
+    }
+
     private static void Letterhead(IContainer container, CalibrationFormData data, bool captioned = false)
     {
         container.Column(column =>
@@ -247,6 +272,13 @@ public sealed class CalibrationFormPdfService
                         right.Item().AlignRight().Text(LetterheadAr[i]).FontSize(8).Bold();
                     }
                 });
+
+                // The organisation's own mark, at the corner his paper carries it. Missing file is
+                // not an error: the letterhead is text, and the mark is an addition to it.
+                if (LogoBytes() is { } logo)
+                {
+                    row.AutoItem().PaddingLeft(6).Height(30).Image(logo).FitArea();
+                }
             });
 
             column.Item().PaddingTop(3).Row(row =>

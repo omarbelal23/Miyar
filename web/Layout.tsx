@@ -69,7 +69,10 @@ export default function Layout() {
       <header className="app-header">
         <div className="header-inner">
           <div className="header-start">
+            {/* The laboratory's own mark, beside the product's name: the sheet it prints and the
+                screen it is filled in on should carry the same identity. */}
             <NavLink to="/" className="brand" end>
+              <img className="brand-logo" src="/app/aoi-logo.png" alt="الهيئة العربية للتصنيع" />
               <span className="brand-ar">معيار</span>
               <span className="brand-en">Miyar</span>
             </NavLink>

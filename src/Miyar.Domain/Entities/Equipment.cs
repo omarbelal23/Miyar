@@ -109,6 +109,34 @@ public class Equipment : BaseEntity
     public string? CalibrationLocation { get; set; }
 
     /// <summary>
+    /// The second calibration place the old system records beside the first, with its own week,
+    /// year and last date. The lab reads them as "where it is calibrated" and "where it is
+    /// calibrated when the first is unavailable", so they are kept apart rather than merged.
+    /// </summary>
+    public string? CalibrationLocation2 { get; set; }
+
+    /// <summary>The week of the year the first calibration place plans for.</summary>
+    public int? CalibrationWeek { get; set; }
+
+    public int? CalibrationYear { get; set; }
+
+    public int? CalibrationWeek2 { get; set; }
+
+    public int? CalibrationYear2 { get; set; }
+
+    /// <summary>The last date recorded at the second calibration place.</summary>
+    public DateTime? LastCalibrationDate2 { get; set; }
+
+    /// <summary>Supplier the device was bought from (المورد), as the old system records it.</summary>
+    public string? SupplierName { get; set; }
+
+    /// <summary>Item class (الصنف): the kind of thing this is, in the store's own words.</summary>
+    public string? ItemName { get; set; }
+
+    /// <summary>Free notes the old system keeps beside the device (ملاحظات), e.g. a repair ticket.</summary>
+    public string? Notes { get; set; }
+
+    /// <summary>
     /// The workshop or administration the device belongs to, as the register prints it. Kept as
     /// text beside the lab, not as a department: a technician belongs to a lab, and a device comes
     /// from a workshop, and the two are different things.

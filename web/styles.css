@@ -148,6 +148,7 @@ a {
   flex: 0 0 auto;
 }
 
+.brand-logo { height: 34px; width: auto; display: block; }
 .brand-ar {
   font-size: 21px;
   font-weight: 700;

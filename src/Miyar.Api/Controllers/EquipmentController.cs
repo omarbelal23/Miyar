@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Miyar.Application.Abstractions;
 using Miyar.Application.Common;
 using Miyar.Application.Devices;
+using Miyar.Infrastructure.Certificates;
 using Miyar.Infrastructure.Backups;
 
 namespace Miyar.Api.Controllers;
@@ -17,11 +18,27 @@ public class EquipmentController : ControllerBase
 {
     private readonly EquipmentService _service;
     private readonly IApplicationDbContext _db;
+    private readonly DeviceRecordPdfService _recordPdf;
 
-    public EquipmentController(EquipmentService service, IApplicationDbContext db)
+    public EquipmentController(EquipmentService service, IApplicationDbContext db, DeviceRecordPdfService recordPdf)
     {
         _service = service;
         _db = db;
+        _recordPdf = recordPdf;
+    }
+
+    /// <summary>
+    /// One device's record as an A4 PDF, on the same sheet as the certificate: the organisation's
+    /// mark, the same letterhead and footer, and the old system's البيانات الأساسية fields in its own
+    /// order. This is the sheet the lab hands over when someone asks what the register holds about
+    /// a device.
+    /// </summary>
+    [HttpGet("{id:int}/record.pdf")]
+    public async Task<IActionResult> Record(int id, CancellationToken cancellationToken)
+    {
+        var data = await _service.GetRecordAsync(id, cancellationToken);
+        var pdf = _recordPdf.Render(data);
+        return File(pdf, "application/pdf", $"{data.DeviceCode ?? data.Label}-record.pdf");
     }
 
     /// <summary>

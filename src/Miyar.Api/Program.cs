@@ -46,6 +46,7 @@ builder.Services.AddScoped<DepartmentService>();
 builder.Services.AddScoped<Miyar.Application.Standards.ReferenceStandardService>();
 builder.Services.AddScoped<DeviceTypeService>();
 builder.Services.AddScoped<LabProfileService>();
+builder.Services.AddScoped<Miyar.Infrastructure.Certificates.DeviceRecordPdfService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<EquipmentService>();
 builder.Services.AddScoped<InspectionService>();

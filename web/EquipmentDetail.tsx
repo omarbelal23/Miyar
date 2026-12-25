@@ -4,7 +4,7 @@ import { api } from './client';
 import type { Equipment, QrPayload } from './types';
 import { useAuth } from './auth';
 import { useLanguage } from './i18n';
-import { formatDate, formatNumber } from './format';
+import { downloadBlob, formatDate, formatNumber } from './format';
 import { Card, ErrorNote, Loading, Modal, Notice, StateChip } from './ui';
 import { DueText } from './Due';
 import InspectionPanel from './InspectionPanel';
@@ -110,6 +110,70 @@ export default function EquipmentDetail() {
   if (error && !device) return <ErrorNote error={error} onRetry={() => void load()} />;
   if (!device) return null;
 
+  const printRecord = async () => {
+    const blob = await api.getDeviceRecordPdf(equipmentId);
+    downloadBlob(blob, `${device.deviceCode ?? device.label}-record.pdf`);
+  };
+
+  // A value that is not in the register prints as a dash, never as a blank that reads like a zero.
+  const dash = (value: string | number | null | undefined) =>
+    value === null || value === undefined || String(value).trim() === '' ? '—' : String(value);
+
+  const record: Array<{ label: string; value: React.ReactNode }> = [
+    { label: t('rec.deviceCode'), value: <span className="mono">{dash(device.deviceCode ?? device.label)}</span> },
+    { label: t('rec.classification'), value: <span className="mono">{dash(device.classificationCode)}</span> },
+    { label: t('rec.deviceType'), value: dash(device.deviceType) },
+    { label: t('rec.activityCode'), value: <span className="mono">{dash(device.activityCode)}</span> },
+    { label: t('rec.rankCode'), value: <span className="mono">{dash(device.rankCode)}</span> },
+    { label: t('rec.centre'), value: <span className="mono">{dash(device.centreCode)}</span> },
+    { label: t('rec.responsible'), value: dash(device.responsibleName) },
+    { label: t('rec.responsibleNumber'), value: <span className="mono">{dash(device.responsibleRegisterNumber)}</span> },
+    {
+      label: t('rec.place1'),
+      value: (
+        <span className="stack-start">
+          <span>{dash(device.calibrationLocation)}</span>
+          <span className="tiny muted">
+            {t('rec.week')} {dash(device.calibrationWeek)} · {t('rec.year')} {dash(device.calibrationYear)} ·{' '}
+            {t('rec.lastDate')} {device.lastCalibrationDate ? formatDate(device.lastCalibrationDate, lang) : '—'}
+          </span>
+        </span>
+      )
+    },
+    {
+      label: t('rec.place2'),
+      value: (
+        <span className="stack-start">
+          <span>{dash(device.calibrationLocation2)}</span>
+          <span className="tiny muted">
+            {t('rec.week')} {dash(device.calibrationWeek2)} · {t('rec.year')} {dash(device.calibrationYear2)} ·{' '}
+            {t('rec.lastDate')} {device.lastCalibrationDate2 ? formatDate(device.lastCalibrationDate2, lang) : '—'}
+          </span>
+        </span>
+      )
+    },
+    { label: t('rec.lastReport'), value: device.lastReportDate ? formatDate(device.lastReportDate, lang) : '—' },
+    { label: t('rec.supplier'), value: dash(device.supplierName) },
+    { label: t('rec.item'), value: dash(device.itemName) },
+    { label: t('rec.model'), value: dash(device.modelType) },
+    { label: t('rec.serial'), value: <span className="mono">{dash(device.serialNumber)}</span> },
+    { label: t('rec.purchase'), value: device.purchaseDate ? formatDate(device.purchaseDate, lang) : '—' },
+    { label: t('rec.serviceStart'), value: device.serviceStartDate ? formatDate(device.serviceStartDate, lang) : '—' },
+    {
+      label: t('rec.repair'),
+      value: (
+        <span className="stack-start">
+          <span className="mono">{dash(device.repairCode)}</span>
+          <span className="tiny muted">{dash(device.repairState)}</span>
+        </span>
+      )
+    },
+    { label: t('rec.calibrator'), value: dash(device.calibratingEngineer) },
+    { label: t('rec.acceptance'), value: <span className="mono">{dash(device.acceptanceCriteria)}</span> },
+    { label: t('rec.workshop'), value: dash(device.workshop) },
+    { label: t('rec.notes'), value: dash(device.notes) }
+  ];
+
   const fields: Array<{ label: string; value: React.ReactNode }> = [
     { label: t('equip.partNumber'), value: <span className="mono">{device.partNumber}</span> },
     { label: t('equip.serialNumber'), value: <span className="mono">{device.serialNumber}</span> },
@@ -207,6 +271,29 @@ export default function EquipmentDetail() {
           <Card title={t('equip.details')}>
             <dl className="field-grid">
               {fields.map((field) => (
+                <div className="field-row" key={field.label}>
+                  <dt>{field.label}</dt>
+                  <dd>{field.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
+
+          {/* The old system's البيانات الأساسية screen, field for field, in its own order: the
+              device and its classification, the centre and the person responsible for it, the two
+              calibration places with their week, year and last date, then the store and repair
+              details. A field the register never carried shows a dash rather than a guess. */}
+          <Card title={t('equip.record')}>
+            <p className="tiny muted" style={{ marginBottom: 10 }}>{t('equip.recordLead')}</p>
+            {/* The same sheet on paper: the certificate's letterhead, the organisation's mark, and
+                these fields in the old system's order. */}
+            <div className="readings-actions" style={{ marginBottom: 12 }}>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => void printRecord()}>
+                {t('equip.printRecord')}
+              </button>
+            </div>
+            <dl className="field-grid">
+              {record.map((field) => (
                 <div className="field-row" key={field.label}>
                   <dt>{field.label}</dt>
                   <dd>{field.value}</dd>

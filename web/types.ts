@@ -43,6 +43,33 @@ export interface Equipment {
   acceptancePercentFs?: number | null;
   currentCertificateNumber?: string | null;
   currentCertificateVerifyUrl?: string | null;
+  // ---- the old system's البيانات الأساسية screen ----
+  deviceCode?: string | null;
+  classificationCode?: string | null;
+  activityCode?: string | null;
+  rankCode?: string | null;
+  centreCode?: string | null;
+  responsibleName?: string | null;
+  responsibleRegisterNumber?: string | null;
+  calibrationLocation?: string | null;
+  calibrationLocation2?: string | null;
+  calibrationWeek?: number | null;
+  calibrationYear?: number | null;
+  calibrationWeek2?: number | null;
+  calibrationYear2?: number | null;
+  lastCalibrationDate?: string | null;
+  lastCalibrationDate2?: string | null;
+  lastReportDate?: string | null;
+  purchaseDate?: string | null;
+  serviceStartDate?: string | null;
+  repairCode?: string | null;
+  repairState?: string | null;
+  calibratingEngineer?: string | null;
+  supplierName?: string | null;
+  itemName?: string | null;
+  notes?: string | null;
+  workshop?: string | null;
+  acceptanceCriteria?: string | null;
 }
 
 export interface CertificateTemplateSlot {

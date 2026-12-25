@@ -518,6 +518,22 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CalibrationLocation2")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("CalibrationWeek")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CalibrationWeek2")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CalibrationYear")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CalibrationYear2")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("CentreCode")
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
@@ -564,6 +580,18 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsOutOfService")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("ItemName")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SupplierName")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Label")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -573,6 +601,9 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("LastCalibrationDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastCalibrationDate2")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("LastReportDate")

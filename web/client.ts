@@ -372,6 +372,7 @@ export const api = {
     request<Inspection>(`/inspections/certificate/${encodeURIComponent(certificateNumber)}`),
   inspectionStats: () => request<InspectionStats>('/inspections/stats'),
   getCertificatePdf: (id: number) => fetchBlob(`/inspections/${id}/certificate.pdf`),
+  getDeviceRecordPdf: (id: number) => fetchBlob(`/equipment/${id}/record.pdf`),
   /** The lab's own form for this job, printed from the template it was issued under. */
   inspectionFormPdf: (id: number) => fetchBlob(`/inspections/${id}/form.pdf`),
   exportInspections: (params: { equipmentId?: number; departmentId?: number; search?: string; result?: string; format: 'xlsx' | 'pdf' }) =>
