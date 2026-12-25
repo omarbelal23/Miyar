@@ -88,7 +88,8 @@ public sealed class DeviceRecordPdfService
 
                 row.RelativeItem().AlignCenter().Column(center =>
                 {
-                    center.Item().AlignCenter().Text("Device record").FontSize(8).Bold();
+                    center.Item().AlignCenter().Text("بيانات الجهاز").FontSize(9).Bold();
+                    center.Item().AlignCenter().Text("Device record").FontSize(7).FontColor(Muted);
                     if (!string.IsNullOrWhiteSpace(data.AccreditationNumber))
                     {
                         center.Item().AlignCenter().Text($"CAB # {data.AccreditationNumber}").FontSize(8).Bold();
@@ -113,12 +114,14 @@ public sealed class DeviceRecordPdfService
             {
                 row.RelativeItem().Text(text =>
                 {
-                    text.Span("Device : ").FontSize(9);
+                    text.Span("الجهاز").FontSize(9);
+                    text.Span("  Device : ").FontSize(8).FontColor(Muted);
                     text.Span(T(data.DeviceCode ?? data.Label)).FontSize(10).Bold();
                 });
                 row.RelativeItem().AlignRight().Text(text =>
                 {
-                    text.Span("Printed : ").FontSize(9).FontColor(Muted);
+                    text.Span("طُبع في").FontSize(9).FontColor(Muted);
+                    text.Span("  Printed : ").FontSize(8).FontColor(Muted);
                     text.Span(D(data.PrintedAtUtc)).FontSize(9);
                 });
             });
@@ -133,84 +136,97 @@ public sealed class DeviceRecordPdfService
         {
             column.Spacing(4);
 
-            column.Item().Element(c => Section(c, "IDENTIFICATION"));
+            column.Item().Element(c => Section(c, "التعريف", "IDENTIFICATION"));
             column.Item().Element(c => Pairs(c,
-                ("Device number", T(data.DeviceCode ?? data.Label)),
-                ("Device type", T(data.DeviceType))));
+                ("رقم الجهاز", "Device number", T(data.DeviceCode ?? data.Label)),
+                ("نوع الجهاز", "Device type", T(data.DeviceType))));
             column.Item().Element(c => Pairs(c,
-                ("Classification code", T(data.ClassificationCode)),
-                ("Activity code", T(data.ActivityCode))));
+                ("كود تصنيف الجهاز", "Classification code", T(data.ClassificationCode)),
+                ("كود النشاط", "Activity code", T(data.ActivityCode))));
             column.Item().Element(c => Pairs(c,
-                ("Rank code", T(data.RankCode)),
-                ("Centre", T(data.CentreCode))));
+                ("كود الترتيبة", "Rank code", T(data.RankCode)),
+                ("المركز", "Centre", T(data.CentreCode))));
             column.Item().Element(c => Pairs(c,
-                ("Responsible registrar", T(data.ResponsibleName)),
-                ("Registry number", T(data.ResponsibleRegisterNumber))));
+                ("مسجل المسئول", "Responsible registrar", T(data.ResponsibleName)),
+                ("رقم السجل", "Registry number", T(data.ResponsibleRegisterNumber))));
             column.Item().Element(c => Pairs(c,
-                ("Workshop / administration", T(data.Workshop)),
-                ("Department", T(data.DepartmentNameEn ?? data.DepartmentNameAr))));
+                ("الورشة / الإدارة", "Workshop / administration", T(data.Workshop)),
+                ("القسم", "Department", T(data.DepartmentNameAr ?? data.DepartmentNameEn))));
 
-            column.Item().Element(c => Section(c, "CALIBRATION PLACES"));
+            column.Item().Element(c => Section(c, "أماكن المعايرة", "CALIBRATION PLACES"));
             column.Item().Element(c => Pairs(c,
-                ("First place", T(data.CalibrationLocation)),
-                ("Second place", T(data.CalibrationLocation2))));
+                ("مكان المعايرة الأولى", "First place", T(data.CalibrationLocation)),
+                ("مكان المعايرة الثانية", "Second place", T(data.CalibrationLocation2))));
             column.Item().Element(c => Pairs(c,
-                ("First place week / year", $"{N(data.CalibrationWeek)} / {N(data.CalibrationYear)}"),
-                ("Second place week / year", $"{N(data.CalibrationWeek2)} / {N(data.CalibrationYear2)}")));
+                ("الأسبوع / السنة", "Week / year", $"{N(data.CalibrationWeek)} / {N(data.CalibrationYear)}"),
+                ("الأسبوع / السنة", "Week / year", $"{N(data.CalibrationWeek2)} / {N(data.CalibrationYear2)}")));
             column.Item().Element(c => Pairs(c,
-                ("First place last date", D(data.LastCalibrationDate)),
-                ("Second place last date", D(data.LastCalibrationDate2))));
+                ("آخر تاريخ", "Last date", D(data.LastCalibrationDate)),
+                ("آخر تاريخ", "Last date", D(data.LastCalibrationDate2))));
             column.Item().Element(c => Pairs(c,
-                ("Last report date", D(data.LastReportDate)),
-                ("", "")));
+                ("تاريخ آخر تقرير", "Last report date", D(data.LastReportDate)),
+                ("", "", "")));
 
-            column.Item().Element(c => Section(c, "INSTRUMENT"));
+            column.Item().Element(c => Section(c, "الجهاز", "INSTRUMENT"));
             column.Item().Element(c => Pairs(c,
-                ("Item", T(data.ItemName)),
-                ("Supplier", T(data.SupplierName))));
+                ("الصنف", "Item", T(data.ItemName)),
+                ("المورد", "Supplier", T(data.SupplierName))));
             column.Item().Element(c => Pairs(c,
-                ("Model / P.N", T(data.ModelType ?? data.PartNumber)),
-                ("Serial number", T(data.SerialNumber))));
+                ("الموديل / رقم القطعة", "Model / P.N", T(data.ModelType ?? data.PartNumber)),
+                ("الرقم المسلسل", "Serial number", T(data.SerialNumber))));
             column.Item().Element(c => Pairs(c,
-                ("Range", T(data.Range)),
-                ("Accuracy", T(data.Accuracy ?? data.AcceptanceCriteria))));
+                ("المدى", "Range", T(data.Range)),
+                ("الدقة", "Accuracy", T(data.Accuracy ?? data.AcceptanceCriteria))));
             column.Item().Element(c => Pairs(c,
-                ("Purchase date", D(data.PurchaseDate)),
-                ("Service start date", D(data.ServiceStartDate))));
+                ("تاريخ الشراء", "Purchase date", D(data.PurchaseDate)),
+                ("تاريخ بدء الخدمة", "Service start date", D(data.ServiceStartDate))));
 
-            column.Item().Element(c => Section(c, "SERVICE"));
+            column.Item().Element(c => Section(c, "الخدمة", "SERVICE"));
             column.Item().Element(c => Pairs(c,
-                ("Repair code", T(data.RepairCode)),
-                ("Repair state", T(data.RepairState))));
+                ("كود التصلحية", "Repair code", T(data.RepairCode)),
+                ("حالة التصليح", "Repair state", T(data.RepairState))));
             column.Item().Element(c => Pairs(c,
-                ("Calibrating engineer", T(data.CalibratingEngineer)),
-                ("Notes", T(data.Notes))));
+                ("كود القائم بالمعايرة", "Calibrating engineer", T(data.CalibratingEngineer)),
+                ("ملاحظات", "Notes", T(data.Notes))));
         });
     }
 
-    private static void Section(IContainer container, string title) =>
-        container.Background("#eef4f1").PaddingVertical(2).PaddingHorizontal(4)
-            .Text(title).FontSize(8).Bold().FontColor(Accent);
+    /// <summary>
+    /// A section band: the Arabic name the laboratory uses, with the English beneath it in small
+    /// type, so the sheet reads in the language of the screen it came from and still files as the
+    /// same document as the certificate.
+    /// </summary>
+    private static void Section(IContainer container, string arabic, string english) =>
+        container.Background("#eef4f1").PaddingVertical(2).PaddingHorizontal(4).Column(column =>
+        {
+            column.Item().Text(arabic).FontSize(8.5f).Bold().FontColor(Accent);
+            column.Item().Text(english).FontSize(6).FontColor(Muted);
+        });
 
     /// <summary>
     /// True when the value is written in Arabic. The register's values are Arabic words - a person's
     /// name, a workshop - and an Arabic run sharing a line with a Latin label reorders and loses its
-    /// shape, so each value sits on its own line, set in its own direction.
+    /// shape, so each value is set in its own direction.
     /// </summary>
     private static bool HasArabic(string value) =>
         value.Any(ch => ch is >= '\u0600' and <= '\u06FF');
 
-    private static void Field(IContainer container, (string Label, string Value) field)
+    private static void Field(IContainer container, (string Ar, string En, string Value) field)
     {
-        if (string.IsNullOrEmpty(field.Label))
+        if (string.IsNullOrEmpty(field.Ar))
         {
             return;
         }
 
-        container.Column(column =>
+        container.Row(row =>
         {
-            column.Item().Text(field.Label).FontSize(7).FontColor(Muted);
-            column.Item().PaddingTop(1).Text(text =>
+            row.AutoItem().Width(64).Column(label =>
+            {
+                label.Item().Text(field.Ar).FontSize(8).FontColor(Ink);
+                label.Item().Text(field.En).FontSize(6.5f).FontColor(Muted);
+            });
+
+            row.RelativeItem().PaddingLeft(10).Text(text =>
             {
                 var span = text.Span(field.Value).FontSize(9.5f).FontColor(Ink);
                 if (HasArabic(field.Value))
@@ -221,8 +237,11 @@ public sealed class DeviceRecordPdfService
         });
     }
 
-    private static void Pairs(IContainer container, (string Label, string Value) left, (string Label, string Value) right) =>
-        container.PaddingBottom(3).Row(row =>
+    private static void Pairs(
+        IContainer container,
+        (string Ar, string En, string Value) left,
+        (string Ar, string En, string Value) right) =>
+        container.PaddingBottom(5).Row(row =>
         {
             row.RelativeItem().PaddingRight(10).Element(c => Field(c, left));
             row.RelativeItem().Element(c => Field(c, right));
