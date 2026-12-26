@@ -32,6 +32,22 @@ public static class StartupRepairs
     private const string OldTemplateName = "شهادة معايرة غير معتمدة (ISO 17025)";
     private const string NewTemplateName = "شهادة معايرة غير معتمدة";
 
+    // The accredited sheet's footer, word for word from the lab's own workbook (cells 211-214 of
+    // F/AD.P/11/03): "This certificate is issued in accordance with the requirements of Egyptian
+    // Accreditation Council ( EGAC) ...". The seeded paragraph was ours, with British spellings and
+    // a clause his sheet does not have. His workbook wins on his paper.
+    private const string OurAccreditedFooter =
+        "This certificate is issued in accordance with the requirements of the Egyptian Accreditation Council (EGAC). " +
+        "It provides traceability of measurement to recognised national standards and to units of measurement realised at " +
+        "the national laboratories. This certificate may not be reproduced other than in full, except with the prior " +
+        "written approval of the issuing laboratory.";
+
+    private const string HisAccreditedFooter =
+        "This certificate is issued in accordance with the requirements of Egyptian Accreditation Council ( EGAC) " +
+        "It provides traceability of measurement to recognized national standards,Physical Laboratory or other " +
+        "recognized national standards and to units of measurement realized at the National laboratories " +
+        "This certificate may not be reproduced other in full, except with the prior written approval of the issuing laboratory";
+
     public static async Task ApplyAsync(MiyarDbContext db, CancellationToken cancellationToken = default)
     {
         var existing = await db.AppSettings
@@ -63,6 +79,14 @@ public static class StartupRepairs
         if (template is not null)
         {
             template.Name = NewTemplateName;
+        }
+
+        // The footer is replaced only where it is still exactly the paragraph we seeded: a footer the
+        // lab has edited itself is its own text and stays.
+        var accredited = await db.CertificateTemplates.FirstOrDefaultAsync(t => t.Code == "F/AD.P/11/03", cancellationToken);
+        if (accredited is not null && string.Equals(accredited.FooterText, OurAccreditedFooter, StringComparison.Ordinal))
+        {
+            accredited.FooterText = HisAccreditedFooter;
         }
 
         await db.SaveChangesAsync(cancellationToken);

@@ -375,9 +375,12 @@ public class InspectionService
         var template = await _db.CertificateTemplates
             .AsNoTracking()
             .Include(t => t.Signatures)
-            .FirstOrDefaultAsync(t => t.Code == (inspection.CertificateTemplateCode ?? "F/AD.P/11/03"), cancellationToken)
+            .FirstOrDefaultAsync(t => t.Code == (inspection.CertificateTemplateCode ?? "F/AD.P/11/01"), cancellationToken)
             ?? await _db.CertificateTemplates.AsNoTracking().Include(t => t.Signatures)
-                .FirstAsync(t => t.Code == "F/AD.P/11/03", cancellationToken);
+                // A record with no form recorded prints the NON-accredited sheet. It used to print the
+                // accredited one, which meant a laboratory that is not accredited could reprint an old
+                // record and get an EGAC header and an EGAC number it never earned.
+                .FirstAsync(t => t.Code == "F/AD.P/11/01", cancellationToken);
 
         // A record that carries a snapshot printed its capture above and never reaches this line, so
         // everything here is a record with no capture: one that has not been issued yet, or one whose
@@ -1025,6 +1028,25 @@ public class InspectionService
             .Select(u => u.FullName)
             .FirstOrDefaultAsync(cancellationToken) ?? _currentUser.Email ?? "—";
 
+        // A certificate is signed by a person. The name printed as the inspector is the account's own
+        // display name, and the seeded administrator ships as "System Administrator": a sheet signed by
+        // the system is a sheet nobody signed. The account is not renamed behind anyone's back - the
+        // refusal names the field and where to change it.
+        if (string.IsNullOrWhiteSpace(inspectorName)
+            || string.Equals(inspectorName.Trim(), "System Administrator", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ValidationException(MessageKeys.CertificateInspectorMissing);
+        }
+
+        // The register states its interval in months, so the due date is that many calendar months
+        // from the calibration, keeping the day of the month. Months x 30 days made a 12-month
+        // certificate come due five days early. An explicit validity in days still wins when the
+        // technician types one.
+        var intervalMonths = request.ValidityDays is null ? equipment.IntervalMonths : null;
+        var nextDueAtUtc = intervalMonths is > 0
+            ? inspectedAt.AddMonths(intervalMonths.Value)
+            : inspectedAt.AddDays(validityDays);
+
         var inspection = new Inspection
         {
             EquipmentId = equipment.Id,
@@ -1033,8 +1055,9 @@ public class InspectionService
             InspectorName = inspectorName,
             InspectedAtUtc = inspectedAt,
             Passed = request.Passed,
-            ValidityDays = validityDays,
-            NextDueAtUtc = inspectedAt.AddDays(validityDays),
+            // The stored interval is the one the sheet is printed from, so it agrees with the date.
+            ValidityDays = (nextDueAtUtc - inspectedAt).Days,
+            NextDueAtUtc = nextDueAtUtc,
             Notes = notes,
             DeviceWasOutOfService = equipment.IsOutOfService,
             CertificateNumber = await NextCertificateNumberAsync(inspectedAt, cancellationToken),

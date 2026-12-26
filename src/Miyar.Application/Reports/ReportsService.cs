@@ -318,7 +318,7 @@ public class ReportsService
                 continue;
             }
 
-            var dueDates = DueDatesIn(device.NextDueAtUtc, IntervalDays(device.IntervalMonths, device.CalibrationIntervalDays), startUtc, endUtc, now);
+            var dueDates = DueDatesIn(device.NextDueAtUtc, IntervalDays(device.IntervalMonths, device.CalibrationIntervalDays), device.IntervalMonths, startUtc, endUtc, now);
 
             if (dueDates.Count > 0)
             {
@@ -417,7 +417,7 @@ public class ReportsService
     /// date on, the due date that was current then is recovered by walking back by the device's
     /// own interval. No invented dates: only dates the device's own cycle produces.
     /// </summary>
-    private static List<DateTime> DueDatesIn(DateTime? nextDue, int intervalDays, DateTime startUtc, DateTime endUtc, DateTime now)
+    private static List<DateTime> DueDatesIn(DateTime? nextDue, int intervalDays, int? intervalMonths, DateTime startUtc, DateTime endUtc, DateTime now)
     {
         var dates = new List<DateTime>();
 
@@ -426,12 +426,19 @@ public class ReportsService
             return dates;
         }
 
+        // Walking back by the device's own interval. Where the register states months, the step is
+        // months too: stepping a 12-month cycle by 360 days walks the due date backwards off its own
+        // day of the month, and the further back the period goes the further it drifts.
+        DateTime Step(DateTime value) => intervalMonths is > 0
+            ? value.AddMonths(-intervalMonths.Value)
+            : value.AddDays(-Math.Clamp(intervalDays, 1, 3650));
+
         var cursor = due;
         var guard = 0;
 
         while (cursor >= endUtc && guard++ < 400)
         {
-            cursor = cursor.AddDays(-Math.Clamp(intervalDays, 1, 3650));
+            cursor = Step(cursor);
         }
 
         while (cursor >= startUtc && guard++ < 400)
@@ -441,7 +448,7 @@ public class ReportsService
                 dates.Add(cursor);
             }
 
-            cursor = cursor.AddDays(-Math.Clamp(intervalDays, 1, 3650));
+            cursor = Step(cursor);
         }
 
         return dates;

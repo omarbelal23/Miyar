@@ -429,7 +429,7 @@ public class EquipmentService
 
         if (request.LastCalibratedAtUtc is not null)
         {
-            equipment.ApplyCalibration(request.LastCalibratedAtUtc.Value, request.CalibrationIntervalDays);
+            equipment.ApplyCalibration(request.LastCalibratedAtUtc.Value, request.CalibrationIntervalDays, equipment.IntervalMonths);
         }
 
         _db.Equipment.Add(equipment);
@@ -482,7 +482,7 @@ public class EquipmentService
             }
             else
             {
-                equipment.ApplyCalibration(request.LastCalibratedAtUtc.Value, request.CalibrationIntervalDays);
+                equipment.ApplyCalibration(request.LastCalibratedAtUtc.Value, request.CalibrationIntervalDays, equipment.IntervalMonths);
             }
         }
 

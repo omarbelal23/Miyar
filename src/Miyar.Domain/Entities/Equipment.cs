@@ -249,11 +249,18 @@ public class Equipment : BaseEntity
     }
 
     /// <summary>Recomputes the due date after a calibration. The only place this rule lives.</summary>
-    public void ApplyCalibration(DateTime calibratedAtUtc, int intervalDays)
+    public void ApplyCalibration(DateTime calibratedAtUtc, int intervalDays, int? intervalMonths = null)
     {
         CalibrationIntervalDays = intervalDays;
         LastCalibratedAtUtc = calibratedAtUtc;
-        NextDueAtUtc = calibratedAtUtc.AddDays(intervalDays);
+
+        // The register states its interval in months; a due date computed as months x 30 days lands
+        // before the month it names. Where the register holds months, the due date is that many
+        // calendar months on, same day of the month.
+        NextDueAtUtc = intervalMonths is > 0
+            ? calibratedAtUtc.AddMonths(intervalMonths.Value)
+            : calibratedAtUtc.AddDays(intervalDays);
+
         UpdatedAtUtc = DateTime.UtcNow;
     }
 }
