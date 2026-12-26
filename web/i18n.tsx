@@ -177,6 +177,7 @@ const messages = {
   'nav.faults': ['الأعطال', 'Faults'],
   'nav.alerts': ['التنبيهات', 'Alerts'],
   'alerts.title': ['ما يحتاج إجراء', 'What needs action'],
+  'alerts.windowRule': ['بينبّه قبل الاستحقاق بـ {n} يوم.', 'A device is listed {n} days before its due date.'],
   'alerts.lead': ['{n} بندًا ينتظر اليوم: شهادات منتهية، وأعطال مفتوحة، وأجهزة تستحق قريبًا.', '{n} items waiting today: lapsed certificates, open faults and devices due soon.'],
   'alerts.lead.one': ['بند واحد ينتظر اليوم: ', 'One item is waiting today: '],
   'alerts.lead.two': ['بندان ينتظران اليوم: ', 'Two items are waiting today: '],
@@ -605,7 +606,7 @@ const messages = {
     'تاريخ الاستحقاق عدّى ومافيش معايرة جديدة، فالجهاز لا يجوز استخدامه في معايرة معتمدة.',
     'The due date has passed with no new calibration, so the device cannot be used for accredited work.'
   ],
-  'dash2.dueSoon': ['تنتهي خلال ٣٠ يوم', 'expire within 30 days'],
+  'dash2.dueSoon': ['تنتهي خلال {n} يوم', 'expire within {n} days'],
   'dash2.dueSoonWhy': [
     'لازم تتحجز في خطة الشهر ده قبل ما تنتهي.',
     'These need booking into this month plan before the date passes.'
@@ -638,8 +639,17 @@ const messages = {
   'dash2.deptName': ['القسم', 'Department'],
   'dash2.deptDevices': ['أجهزة', 'Devices'],
   'dash2.deptCalibrated': ['لها شهادة', 'Calibrated'],
+  'dash2.deptLead': ['من الخطة: لكل جهاز تاريخ استحقاق من الحصر. مسجّل: له معايرة في السجل. متأخر: فات استحقاقه. والمستحق يُنبَّه عليه قبل {n} يوم.', 'From the plan: the register gives the device a due date. Recorded: a calibration exists. Overdue: its date has passed. Due soon: inside the {n}-day warning window.'],
+  'dash2.deptPlanned': ['من الخطة', 'In the plan'],
+  'dash2.deptRecorded': ['مسجّل', 'Recorded'],
+  'dash2.deptNotRecorded': ['بلا معايرة', 'Never calibrated'],
+  'dash2.zeroPlanned': ['لا استحقاق في الخطة', 'no due date'],
+  'dash2.zeroRecorded': ['لا سجل', 'none recorded'],
+  'dash2.zeroNotRecorded': ['الكل مسجّل', 'all recorded'],
+  'dash2.zeroOverdue': ['لا شيء متأخر', 'nothing late'],
+  'dash2.zeroDueSoon': ['لا شيء قريب', 'none due soon'],
   'dash2.deptOverdue': ['متأخرة', 'Overdue'],
-  'dash2.deptDueSoon': ['تنتهي خلال ٣٠ يوم', 'Due in 30 days'],
+  'dash2.deptDueSoon': ['خلال {n} يوم', 'Within {n} days'],
   'dash2.deptTotal': ['الإجمالي', 'Total'],
   'equip.forms': ['طباعة الشهادة', 'Print the certificate'],
   'equip.formsLead': [

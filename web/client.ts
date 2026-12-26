@@ -385,6 +385,8 @@ export const api = {
     }),
 
   // ---- equipment ----
+  /** The rule behind the queue: how many days before its due date a device is listed. */
+  equipmentRules: () => request<{ dueSoonWindowDays: number }>('/equipment/rules'),
   listEquipment: (params: EquipmentQuery) =>
     request<Paged<Equipment>>(`/equipment${query({ ...params })}`),
   getEquipment: (id: number) => request<Equipment>(`/equipment/${id}`),

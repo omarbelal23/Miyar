@@ -84,6 +84,15 @@ public class EquipmentController : ControllerBase
     /// The whole register as one CSV, uncapped. This is the second copy of the devices that does
     /// not depend on the database surviving: no paging, no row limit, every column in the file.
     /// </summary>
+    /// <summary>
+    /// The rule behind the queue, so a screen can print it instead of hard-coding a number that
+    /// then drifts from the code that decides it. The window is what makes a device appear before
+    /// its due date; it is one constant, and this is how the pages read it.
+    /// </summary>
+    [HttpGet("rules")]
+    public IActionResult Rules() =>
+        Ok(new { dueSoonWindowDays = Miyar.Domain.Entities.Equipment.DueSoonWindowDays });
+
     [HttpGet("export")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Export(CancellationToken cancellationToken)

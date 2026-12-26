@@ -17,7 +17,10 @@ public sealed record DepartmentBreakdownDto(
     // it is a question the register cannot answer yet.
     double? ComplianceRate,
     // Devices in this lab with no calibration record at all: not in service, not overdue.
-    int NotRecorded = 0);
+    int NotRecorded = 0,
+    // Devices the plan gives a due date. The denominator behind every date in this row: a
+    // department with no planned device cannot be "on time", it is simply not scheduled.
+    int Planned = 0);
 
 /// <summary>A device in a list that is about a date: due this week, or already out of service.</summary>
 public sealed record DashboardDeviceDto(
@@ -74,6 +77,9 @@ public sealed record DashboardDto(
     int PlannedTotal = 0,
     // Calibrations recorded inside PlanYear.
     int ExecutedTotal = 0,
+    // How many days before its due date a device enters the queue. The screen prints it, so the
+    // rule behind a row is never something the reader has to guess.
+    int DueSoonWindowDays = 60,
     // PlanYear month by month: planned against executed.
     IReadOnlyList<PlanMonthDto>? PlanByMonth = null,
     // The register's devices by type, largest first.

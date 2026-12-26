@@ -33,7 +33,9 @@ public class DashboardService
         var utcNow = DateTime.UtcNow;
         var labNow = LabClock.Local(utcNow);
         var now = LabClock.StartOfTodayUtc(utcNow);
-        var weekAhead = now.AddDays(7);
+        // The attention list uses the same window as the queue. A card that says nothing needs
+        // action while the queue lists sixty-two devices is two answers to one question.
+        var weekAhead = now.AddDays(Equipment.DueSoonWindowDays);
         var dueSoonLimit = now.AddDays(Equipment.DueSoonWindowDays);
 
         // Counted in the database, not by loading every device and counting in memory: the
@@ -51,22 +53,30 @@ public class DashboardService
             e => !e.IsOutOfService && e.LastCalibratedAtUtc == null, cancellationToken);
         var recorded = visibleDevices.Where(e => e.LastCalibratedAtUtc != null);
 
-        var overdue = await recorded.CountAsync(
+        // The same rule the queue uses, and for the same reason: the register's plan gives a device
+        // a due date, and a device that has never been calibrated is exactly the one whose date
+        // matters. Counting only devices that already hold a record reported zero due and zero
+        // late in a lab where nothing has been calibrated at all.
+        var overdue = await visibleDevices.CountAsync(
             // Due today is due, not late: overdue starts the day after the due date, on the lab's
             // calendar, which is the same line the report draws.
             e => !e.IsOutOfService && e.NextDueAtUtc != null && e.NextDueAtUtc < now, cancellationToken);
-        var dueSoon = await recorded.CountAsync(
+        var dueSoon = await visibleDevices.CountAsync(
             e => !e.IsOutOfService && e.NextDueAtUtc != null && e.NextDueAtUtc > now && e.NextDueAtUtc <= dueSoonLimit,
             cancellationToken);
-        var inService = total - outOfService - notRecorded - overdue - dueSoon;
+        // In service is what is left once the three stated states are taken out, so the four figures
+        // on the page always add up to the register. "Never calibrated" is counted on its own as a
+        // fact about the record, and it overlaps these: a device with no record can still be due.
+        var inService = total - outOfService - overdue - dueSoon;
 
         // Compliance: a device counts while its calibration is valid, over the devices that hold a
         // record. A register imported from a plan sheet is not 100% compliant because nothing has
         // been calibrated yet; it is a register with almost nothing recorded, which is a different
         // sentence and a true one.
-        var compliant = inService + dueSoon;
         var recordedTotal = total - notRecorded;
-        var complianceRate = recordedTotal <= 0 ? 100d : Math.Round(compliant * 100d / recordedTotal, 1);
+        var recordedInService = await recorded.CountAsync(
+            e => !e.IsOutOfService && (e.NextDueAtUtc == null || e.NextDueAtUtc > dueSoonLimit), cancellationToken);
+        var complianceRate = recordedTotal <= 0 ? 100d : Math.Round(recordedInService * 100d / recordedTotal, 1);
 
         var departmentRows = await visibleDevices
             .GroupBy(e => new { e.DepartmentId, e.Department!.Code, e.Department!.NameAr, e.Department!.NameEn })
@@ -79,6 +89,7 @@ public class DashboardService
                 Total = g.Count(),
                 Out = g.Count(d => d.IsOutOfService),
                 NotRecorded = g.Count(d => !d.IsOutOfService && d.LastCalibratedAtUtc == null),
+                Planned = g.Count(d => d.NextDueAtUtc != null),
                 // Same rule as the queue: a due date the plan set is a due date whether or not a
                 // calibration was ever recorded against the device.
                 Overdue = g.Count(d => !d.IsOutOfService && d.NextDueAtUtc != null && d.NextDueAtUtc < now),
@@ -103,7 +114,8 @@ public class DashboardService
                     g.Overdue,
                     g.Out,
                     deptRecorded <= 0 ? null : Math.Round((deptIn + g.DueSoon) * 100d / deptRecorded, 1),
-                    g.NotRecorded);
+                    g.NotRecorded,
+                    g.Planned);
             })
             .ToList();
 
@@ -278,6 +290,7 @@ public class DashboardService
             planYear,
             plannedTotal,
             executedTotal,
+            Equipment.DueSoonWindowDays,
             planByMonth,
             byType,
             planLoaded);

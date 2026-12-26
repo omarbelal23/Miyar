@@ -203,8 +203,14 @@ public class Equipment : BaseEntity
     /// <summary>Every inspection ever recorded for this device.</summary>
     public List<Inspection> Inspections { get; set; } = new();
 
-    /// <summary>How many days before the due date a device counts as "due soon".</summary>
-    public const int DueSoonWindowDays = 30;
+    /// <summary>
+    /// How many days before the due date a device counts as "due soon", and therefore appears in
+    /// the queue. Sixty, not thirty: a calibration has to be booked, a technician assigned and a
+    /// standard set aside, and a warning that arrives with thirty days left arrives after the work
+    /// was already scheduled without it. The register dates a device to the end of a month, so the
+    /// window also decides whether a batch due at the end of next month is visible today.
+    /// </summary>
+    public const int DueSoonWindowDays = 60;
 
     /// <summary>
     /// The state is calculated, not stored: one place decides what "overdue" means,

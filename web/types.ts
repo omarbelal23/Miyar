@@ -370,6 +370,8 @@ export interface DepartmentBreakdown {
   outOfService: number;
   complianceRate: number | null;
   notRecorded?: number;
+  // Devices the plan gives a due date: the denominator behind the department's dates.
+  planned?: number;
 }
 
 export interface DashboardDevice {
@@ -417,6 +419,8 @@ export interface Dashboard {
   planByMonth?: PlanMonth[];
   byType?: DeviceTypeCount[];
   planLoaded?: boolean;
+  // How many days before its due date a device enters the queue: the rule printed on the page.
+  dueSoonWindowDays?: number;
 }
 
 export interface PlanMonth {

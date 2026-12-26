@@ -23,21 +23,25 @@ export default function Alerts() {
   // The list on the page is one page of the queue. The number beside it is how many there really
   // are: a count that stops at fifty says the lab has fifty problems when it has three hundred.
   const [notRecordedTotal, setNotRecordedTotal] = useState(0);
+  // The warning window, read from the one constant that decides it rather than repeated here.
+  const [windowDays, setWindowDays] = useState(60);
   const [faults, setFaults] = useState<Fault[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [late, soon, out, open, never] = await Promise.all([
+      const [late, soon, out, open, never, rules] = await Promise.all([
         api.listEquipment({ state: 'Overdue', page: 1, pageSize: 50 } as never),
         api.listEquipment({ state: 'DueSoon', page: 1, pageSize: 50 } as never),
         api.listEquipment({ state: 'OutOfService', page: 1, pageSize: 50 } as never),
         api.listFaults({ status: 'open', page: 1, pageSize: 50 }),
         // The plan can give a device a due date while the register holds no calibration for it at
         // all. That device is work, not silence: it is listed, and it is not counted twice.
-        api.listEquipment({ state: 'NotRecorded', page: 1, pageSize: 50 } as never)
+        api.listEquipment({ state: 'NotRecorded', page: 1, pageSize: 50 } as never),
+        api.equipmentRules()
       ]);
+      setWindowDays(rules.dueSoonWindowDays);
       const shown = new Set<number>();
       [...late.items, ...soon.items, ...out.items].forEach((device) => shown.add(device.id));
       setOverdue(late.items);
@@ -118,6 +122,10 @@ export default function Alerts() {
           </button>
         }
       />
+
+      {/* The rule that put these rows here, in one line, so nobody has to guess why a device
+          with a future date is on a page called "what needs action". */}
+      <p className="muted small page-rule" dir="auto">{t('alerts.windowRule', { n: windowDays })}</p>
 
       {total === 0 ? (
         <Card>

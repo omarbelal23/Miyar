@@ -318,34 +318,61 @@ export default function Dashboard() {
             </Card>
           </div>
 
+          {/* Every number in this table answers a different question, and a zero in one of them
+              is not the same fact as a zero in another: nothing planned is not nothing overdue, and
+              nothing recorded is not nothing due. A bare 0 let all three look identical, so each
+              zero carries the sentence that explains it. */}
           <Card title={t('dash2.deptTitle')} style={{ marginTop: 18 }}>
+            <p className="muted small" dir="auto">
+              {t('dash2.deptLead', { n: data.dueSoonWindowDays ?? 60 })}
+            </p>
             <div className="dept-table" role="table">
               <div className="dept-table-head" role="row">
                 <span role="columnheader">{t('dash2.deptName')}</span>
                 <span role="columnheader">{t('dash2.deptDevices')}</span>
-                <span role="columnheader">{t('dash2.deptCalibrated')}</span>
+                <span role="columnheader">{t('dash2.deptPlanned')}</span>
+                <span role="columnheader">{t('dash2.deptRecorded')}</span>
+                <span role="columnheader">{t('dash2.deptNotRecorded')}</span>
                 <span role="columnheader">{t('dash2.deptOverdue')}</span>
-                <span role="columnheader">{t('dash2.deptDueSoon')}</span>
+                <span role="columnheader">{t('dash2.deptDueSoon', { n: data.dueSoonWindowDays ?? 60 })}</span>
               </div>
-              {data.departments.map((department) => (
-                <div className="dept-table-row" role="row" key={department.departmentId}>
-                  <span role="cell">{pick(department.nameAr, department.nameEn)}</span>
-                  <span role="cell" className="mono" data-label={t('dash2.deptDevices')}>{department.total.toLocaleString()}</span>
-                  <span role="cell" className="mono" data-label={t('dash2.deptCalibrated')}>
-                    {(department.total - (department.notRecorded ?? 0)).toLocaleString()}
-                  </span>
-                  <span role="cell" className={`mono${department.overdue > 0 ? ' is-late' : ''}`} data-label={t('dash2.deptOverdue')}>
-                    {department.overdue.toLocaleString()}
-                  </span>
-                  <span role="cell" className="mono" data-label={t('dash2.deptDueSoon')}>{department.dueSoon.toLocaleString()}</span>
-                </div>
-              ))}
+              {data.departments.map((department) => {
+                const recorded = department.total - (department.notRecorded ?? 0);
+                const inPlan = department.planned ?? 0;
+                return (
+                  <div className="dept-table-row" role="row" key={department.departmentId}>
+                    <span role="cell">{pick(department.nameAr, department.nameEn)}</span>
+                    <span role="cell" className="mono" data-label={t('dash2.deptDevices')}>{department.total.toLocaleString()}</span>
+                    <span role="cell" className="mono" data-label={t('dash2.deptPlanned')}>
+                      {inPlan > 0 ? inPlan.toLocaleString() : <span className="dept-zero">{t('dash2.zeroPlanned')}</span>}
+                    </span>
+                    <span role="cell" className="mono" data-label={t('dash2.deptRecorded')}>
+                      {recorded > 0 ? recorded.toLocaleString() : <span className="dept-zero">{t('dash2.zeroRecorded')}</span>}
+                    </span>
+                    <span role="cell" className="mono" data-label={t('dash2.deptNotRecorded')}>
+                      {(department.notRecorded ?? 0) > 0 ? (department.notRecorded ?? 0).toLocaleString() : <span className="dept-zero">{t('dash2.zeroNotRecorded')}</span>}
+                    </span>
+                    <span role="cell" className={`mono${department.overdue > 0 ? ' is-late' : ''}`} data-label={t('dash2.deptOverdue')}>
+                      {department.overdue > 0 ? department.overdue.toLocaleString() : <span className="dept-zero">{t('dash2.zeroOverdue')}</span>}
+                    </span>
+                    <span role="cell" className="mono" data-label={t('dash2.deptDueSoon', { n: data.dueSoonWindowDays ?? 60 })}>
+                      {department.dueSoon > 0 ? department.dueSoon.toLocaleString() : <span className="dept-zero">{t('dash2.zeroDueSoon')}</span>}
+                    </span>
+                  </div>
+                );
+              })}
               <div className="dept-table-row is-total" role="row">
                 <span role="cell">{t('dash2.deptTotal')}</span>
                 <span role="cell" className="mono" data-label={t('dash2.deptDevices')}>{total.toLocaleString()}</span>
-                <span role="cell" className="mono" data-label={t('dash2.deptCalibrated')}>{calibrated.toLocaleString()}</span>
-                <span role="cell" className="mono" data-label={t('dash2.deptOverdue')}>{data.overdue.toLocaleString()}</span>
-                <span role="cell" className="mono" data-label={t('dash2.deptDueSoon')}>{data.dueSoon.toLocaleString()}</span>
+                <span role="cell" className="mono" data-label={t('dash2.deptPlanned')}>{planned.toLocaleString()}</span>
+                <span role="cell" className="mono" data-label={t('dash2.deptRecorded')}>{calibrated.toLocaleString()}</span>
+                <span role="cell" className="mono" data-label={t('dash2.deptNotRecorded')}>{notRecorded.toLocaleString()}</span>
+                <span role="cell" className="mono" data-label={t('dash2.deptOverdue')}>
+                  {data.overdue > 0 ? data.overdue.toLocaleString() : <span className="dept-zero">{t('dash2.zeroOverdue')}</span>}
+                </span>
+                <span role="cell" className="mono" data-label={t('dash2.deptDueSoon', { n: data.dueSoonWindowDays ?? 60 })}>
+                  {data.dueSoon > 0 ? data.dueSoon.toLocaleString() : <span className="dept-zero">{t('dash2.zeroDueSoon')}</span>}
+                </span>
               </div>
             </div>
           </Card>
