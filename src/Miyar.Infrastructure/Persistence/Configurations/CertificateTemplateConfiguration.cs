@@ -46,8 +46,11 @@ public sealed class CertificateTemplateConfiguration : IEntityTypeConfiguration<
                 Id = 2,
                 Code = "F/AD.P/11/01",
                 // The ISO suffix is not the lab's own: its sheet is titled "Certificate of Calibration".
-                // The seed keeps the historic name so the model snapshot and the migration chain stay
-                // untouched; StartupRepairs renames it on the first start, for a fresh database too.
+                // DEBT: the seed still carries the historic name because this value is part of the model
+                // snapshot, and changing it without a migration makes EF refuse to start ("pending model
+                // changes"). StartupRepairs renames it on every start, a fresh database included. The day a
+                // database is created with the startup repairs skipped, the suffix comes back - clear the
+                // debt by folding the new name into a migration when the next schema change is made.
                 Name = "شهادة معايرة غير معتمدة (ISO 17025)",
                 AccreditationBody = "ISO 17025",
                 AccreditationNumber = null,

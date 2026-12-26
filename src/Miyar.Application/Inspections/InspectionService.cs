@@ -445,11 +445,18 @@ public class InspectionService
 
         // The certificate's LABORATORY DATA block is the lab's own identity, typed once in settings,
         // not a department's: the same lab prints on every sheet whichever section did the work.
-        // The customer block is not the lab, so it prints its placeholder until the lab decides what
-        // a customer is - falling through to the lab record would have the sheet claim the lab
-        // calibrated for itself.
+        // The customer block is the department that owns the instrument and receives the sheet - a
+        // department is the customer of a calibration, and its record already carries the address,
+        // telephone and fax the block asks for. It used to print null, so every certificate came off
+        // the printer with no customer on it; a sheet nobody is named on cannot be filed against
+        // anything. Where the department holds no address or telephone the block prints its
+        // placeholder, exactly as the paper does.
         var lab = await LabPartyAsync(cancellationToken);
-        var customer = new FormParty(null, null, null, null);
+        var customer = new FormParty(
+            department?.NameEn ?? department?.NameAr,
+            department?.Address,
+            department?.Telephones,
+            department?.Faxes);
 
         return new CalibrationFormData(
             template.Code,
@@ -954,6 +961,15 @@ public class InspectionService
             || !Filled(lab, LabProfileService.AddressArKey, LabProfileService.AddressEnKey))
         {
             throw new ValidationException(MessageKeys.CertificateLabBlockEmpty);
+        }
+
+        // The customer block is the department that owns the instrument, so a department with no
+        // name is the only way it can come out blank. Refusing here keeps a nameless sheet off the
+        // printer: the blank one gets signed and filed just the same, and nobody can say whose it is.
+        if (string.IsNullOrWhiteSpace(equipment.Department?.NameAr)
+            && string.IsNullOrWhiteSpace(equipment.Department?.NameEn))
+        {
+            throw new ValidationException(MessageKeys.CertificateCustomerMissing);
         }
 
         var now = DateTime.UtcNow;

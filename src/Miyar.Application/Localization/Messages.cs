@@ -37,6 +37,7 @@ public static class Messages
         [MessageKeys.DepartmentCodeTaken] = ("فيه قسم تاني بالكود «{0}».", "A department with code '{0}' already exists."),
         [MessageKeys.InspectionNeedsReadings] = ("مفيش قراءة واحدة مسجّلة. الشهادة لازم تحمل قياسًا.", "No reading recorded. A certificate has to carry a measurement."),
         [MessageKeys.CertificateLabBlockEmpty] = ("بيانات المعمل ناقصة: الاسم أو العنوان مش مسجّل في بيانات المعمل، والشهادة ما ينفعش تُصدر وفيها خانة المعمل فاضية. سجّل بيانات المعمل الأول من صفحة بيانات المعمل.", "The laboratory details are incomplete: the lab name or address is not filled in, and a certificate cannot be issued with an empty laboratory block. Fill in the laboratory details first."),
+        [MessageKeys.CertificateCustomerMissing] = ("الشهادة ما ينفعش تُصدر وخانة العميل فاضية: القسم اللي الجهاز تابع له مالوش اسم مسجّل. سجّل اسم القسم الأول من صفحة الأقسام.", "A certificate cannot be issued with an empty customer block: the department that owns this device has no name recorded. Fill in the department name first."),
         [MessageKeys.InspectionIncompleteReading] = ("في نقطة فيها قيمة واحدة بس. اكتب المرجع والقراءة مع بعض.", "A point has only one of its two values. Fill both."),
         [MessageKeys.StandardNameRequired] = ("المعيار المرجعي لازم يكون له اسم.", "A reference standard needs a name."),
         [MessageKeys.DepartmentNotFound] = ("القسم رقم {0} غير موجود.", "Department {0} was not found."),
