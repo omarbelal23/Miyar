@@ -3288,3 +3288,158 @@ textarea.input {
 .plan-done { position: absolute; bottom: 0; width: 26%; background: var(--accent); border-radius: 4px 4px 0 0; }
 .plan-month { font-size: 10px; color: var(--muted); }
 @media (max-width: 900px) { .plan-chart { height: 110px; } .gap-num { font-size: 34px; } }
+
+/* =======================================================================================
+   Phone widths. The rule behind all of this: nothing may be wider than the viewport, and
+   nothing may push the page sideways. A horizontal scrollbar on a phone is a bug, and in an
+   RTL document it is worse than a bug: the page opens already scrolled to the right, so the
+   reader sees a strip of content against blank paper.
+
+   The cause of that was a flex row of buttons with `white-space: nowrap` (the certificate
+   buttons) and a flex item whose automatic minimum width let the nav strip size itself to
+   its content. Both are fixed here rather than on the one screen that showed it.
+   ======================================================================================= */
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+@media (max-width: 900px) {
+  /* A flex or grid child's automatic minimum width is its content, which is how a long row
+     of links or buttons widens the whole page. Zero it everywhere it can bite. */
+  .shell, .app-header, .header-inner, .header-start, .header-end, .app-main,
+  .card, .nav, .dash-actions, .readings-actions, .field-grid, .fig-grid,
+  .dept-table, .dept-table-row, .detail-columns, .dash-columns, .row-main, .row-side {
+    min-width: 0;
+  }
+
+  .readings-actions, .dash-actions, .card-actions, .list-actions, .toolbar, .filters, .page-actions {
+    flex-wrap: wrap;
+  }
+
+  .btn { max-width: 100%; }
+}
+
+@media (max-width: 560px) {
+  /* A button's label wraps instead of running off the edge. */
+  .btn {
+    white-space: normal;
+    height: auto;
+    min-height: 36px;
+    padding: 7px 12px;
+    line-height: 1.35;
+  }
+
+  /* The certificate row: one button per line, label on the start, form number on the end. */
+  .readings-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .readings-actions > .btn {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    text-align: start;
+  }
+
+  .fig-grid { grid-template-columns: minmax(0, 1fr); }
+  .fig-num { font-size: 26px; }
+
+  /* The department table becomes one card per department, each cell named. */
+  .dept-table-head { display: none; }
+  .dept-table-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .dept-table-row > span:first-child { font-weight: 600; margin-bottom: 4px; }
+  .dept-table-row > span[data-label] {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px dashed var(--line);
+    padding: 3px 0;
+  }
+  .dept-table-row > span[data-label]:last-child { border-bottom: 0; }
+  .dept-table-row > span[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .dept-table-row.is-total { border-color: var(--accent); }
+
+  /* The plan keeps its twelve columns but scrolls inside its own card, not the page. */
+  .plan-chart { overflow-x: auto; gap: 4px; }
+  .plan-col { min-width: 42px; }
+}
+
+/* =======================================================================================
+   The phone bar. Below 560px the strip in the header is replaced by a bar fixed to the
+   bottom of the screen: four places he opens every day and المزيد for the rest. It is the
+   only navigation at this width, it never scrolls sideways, and it sits inside the thumb's
+   reach instead of at the top of a tall phone.
+   ======================================================================================= */
+.bottom-nav { display: none; }
+
+@media (max-width: 560px) {
+  .nav { display: none; }
+  .nav-more-toggle { display: none; }
+
+  .bottom-nav {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 60;
+    background: var(--surface, #fff);
+    border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -6px 20px rgba(12, 26, 23, 0.06);
+  }
+
+  .bottom-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 50px;
+    padding: 8px 2px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .bottom-link.is-active { color: var(--accent-ink); font-weight: 700; }
+
+  .bottom-link.is-active::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    inset-inline: 26%;
+    height: 2.5px;
+    border-radius: 0 0 3px 3px;
+    background: var(--accent);
+  }
+
+  /* The page must end above the bar, not under it. */
+  .app-main { padding-bottom: 74px; }
+
+  /* المزيد opens upward from the bar instead of downward from a header that is now empty. */
+  .nav-more.is-open {
+    position: fixed;
+    top: auto;
+    bottom: calc(54px + env(safe-area-inset-bottom));
+    inset-inline: 10px;
+    max-height: 62vh;
+    overflow-y: auto;
+  }
+}

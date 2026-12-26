@@ -130,6 +130,17 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, title, detail, correlationId);
 }
 
+/** A host that unloaded an idle process answers 502/503/504 while it starts it again, and a
+ *  phone that just woke up can lose the first connection outright. Neither means the page failed;
+ *  both mean "ask again in a moment". */
+const TRANSIENT_STATUS = new Set([502, 503, 504]);
+
+/** How many times a read is tried before the screen is allowed to show a failure. A GET can be
+ *  repeated safely, so it is; a write never is, because sending it twice is worse than one error. */
+const READ_ATTEMPTS = 3;
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers = new Headers();
   headers.set('Accept', 'application/json');
@@ -146,36 +157,78 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     body = JSON.stringify(options.body);
   }
 
-  let response: Response;
-  try {
-    response = await fetch(`/api${path}`, {
-      method: options.method ?? (body ? 'POST' : 'GET'),
-      headers,
-      body
-    });
-  } catch {
-    throw new ApiError(
+  const method = options.method ?? (body ? 'POST' : 'GET');
+  const attempts = method === 'GET' ? READ_ATTEMPTS : 1;
+
+  const offline = () =>
+    new ApiError(
       0,
       lang === 'ar' ? 'تعذّر الاتصال' : 'Cannot reach the server',
       lang === 'ar' ? 'تحقق من اتصالك بالإنترنت ثم أعد المحاولة.' : 'Check your connection and try again.'
     );
+
+  let failure: ApiError = offline();
+
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    let response: Response;
+    try {
+      response = await fetch(`/api${path}`, { method, headers, body });
+    } catch {
+      // The connection never opened: the phone was still waking up, or the host was restarting.
+      failure = offline();
+      if (attempt < attempts) await wait(attempt * 500);
+      continue;
+    }
+
+    if (response.status === 401 && !options.skipAuthRedirect) {
+      clearToken();
+      unauthorizedHandler?.();
+      throw new ApiError(
+        401,
+        lang === 'ar' ? 'انتهت الجلسة' : 'Session ended',
+        lang === 'ar' ? 'سجّل الدخول مرة أخرى.' : 'Sign in again.'
+      );
+    }
+
+    if (!response.ok && !TRANSIENT_STATUS.has(response.status) && response.status < 500) {
+      throw await toApiError(response);
+    }
+
+    if (response.ok) {
+      if (response.status === 204) return undefined as unknown as T;
+
+      let text = '';
+      try {
+        text = await response.text();
+      } catch {
+        text = '';
+      }
+
+      if (text) {
+        try {
+          return JSON.parse(text) as T;
+        } catch {
+          // A body that stops halfway is a connection that dropped, not a bad answer.
+          failure = new ApiError(
+            response.status,
+            lang === 'ar' ? 'وصل الرد ناقصًا' : 'The reply arrived incomplete',
+            lang === 'ar' ? 'أعد المحاولة بعد لحظة.' : 'Try again in a moment.'
+          );
+        }
+      } else {
+        failure = offline();
+      }
+
+      if (attempt < attempts) await wait(attempt * 500);
+      continue;
+    }
+
+    // 5xx: the host answered, but not with an answer. Worth one more ask.
+    failure = await toApiError(response);
+    if (attempt < attempts) await wait(attempt * 500);
   }
 
-  if (response.status === 401 && !options.skipAuthRedirect) {
-    clearToken();
-    unauthorizedHandler?.();
-    throw new ApiError(
-      401,
-      lang === 'ar' ? 'انتهت الجلسة' : 'Session ended',
-      lang === 'ar' ? 'سجّل الدخول مرة أخرى.' : 'Sign in again.'
-    );
-  }
-
-  if (!response.ok) throw await toApiError(response);
-  if (response.status === 204) return undefined as unknown as T;
-
-  const text = await response.text();
-  return (text ? JSON.parse(text) : undefined) as T;
+  throw failure;
 }
 
 async function fetchBlob(path: string): Promise<Blob> {
@@ -184,9 +237,30 @@ async function fetchBlob(path: string): Promise<Blob> {
   const token = getToken();
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
-  const response = await fetch(`/api${path}`, { headers });
-  if (!response.ok) throw await toApiError(response);
-  return response.blob();
+  // A file is a read, so the same three tries apply: a certificate that fails to download because
+  // the host was starting a process is not a certificate that cannot be printed.
+  let last: unknown = null;
+
+  for (let attempt = 1; attempt <= READ_ATTEMPTS; attempt += 1) {
+    try {
+      const response = await fetch(`/api${path}`, { headers });
+      if (!response.ok && !TRANSIENT_STATUS.has(response.status) && response.status < 500) {
+        throw await toApiError(response);
+      }
+      if (!response.ok) {
+        last = await toApiError(response);
+      } else {
+        return await response.blob();
+      }
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status !== 0 && caught.status < 500) throw caught;
+      last = caught;
+    }
+
+    if (attempt < READ_ATTEMPTS) await wait(attempt * 500);
+  }
+
+  throw last instanceof ApiError ? last : new ApiError(0, 'Cannot reach the server', 'Check your connection and try again.');
 }
 
 function query(params: Record<string, string | number | boolean | null | undefined>): string {

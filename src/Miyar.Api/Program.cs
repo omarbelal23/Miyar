@@ -324,7 +324,29 @@ app.Use(async (context, next) =>
 // The React app lives in wwwroot/app. UseDefaultFiles must run before UseStaticFiles: it rewrites
 // a directory request such as /app/ to /app/index.html, and UseStaticFiles is what then serves it.
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    // A phone that opens the app from its own cache can hold an index.html from before a deploy,
+    // and that shell points at a bundle whose name has changed, so the app opens to nothing until
+    // somebody reloads. The shell is therefore never stored, and the hashed files never expire:
+    // a name that carries its own hash cannot go stale.
+    OnPrepareResponse = context =>
+    {
+        var path = context.Context.Request.Path.Value ?? string.Empty;
+        var headers = context.Context.Response.Headers;
+
+        if (path.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+        {
+            headers.CacheControl = "no-cache, no-store, must-revalidate";
+            headers.Pragma = "no-cache";
+            headers.Expires = "0";
+        }
+        else if (path.Contains("/assets/", StringComparison.OrdinalIgnoreCase))
+        {
+            headers.CacheControl = "public, max-age=31536000, immutable";
+        }
+    }
+});
 app.UseAuthentication();
 app.UseMiddleware<Miyar.Api.Middleware.SecurityStampMiddleware>();
 app.UseAuthorization();

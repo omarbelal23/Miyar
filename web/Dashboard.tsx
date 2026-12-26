@@ -330,22 +330,22 @@ export default function Dashboard() {
               {data.departments.map((department) => (
                 <div className="dept-table-row" role="row" key={department.departmentId}>
                   <span role="cell">{pick(department.nameAr, department.nameEn)}</span>
-                  <span role="cell" className="mono">{department.total.toLocaleString()}</span>
-                  <span role="cell" className="mono">
+                  <span role="cell" className="mono" data-label={t('dash2.deptDevices')}>{department.total.toLocaleString()}</span>
+                  <span role="cell" className="mono" data-label={t('dash2.deptCalibrated')}>
                     {(department.total - (department.notRecorded ?? 0)).toLocaleString()}
                   </span>
-                  <span role="cell" className={`mono${department.overdue > 0 ? ' is-late' : ''}`}>
+                  <span role="cell" className={`mono${department.overdue > 0 ? ' is-late' : ''}`} data-label={t('dash2.deptOverdue')}>
                     {department.overdue.toLocaleString()}
                   </span>
-                  <span role="cell" className="mono">{department.dueSoon.toLocaleString()}</span>
+                  <span role="cell" className="mono" data-label={t('dash2.deptDueSoon')}>{department.dueSoon.toLocaleString()}</span>
                 </div>
               ))}
               <div className="dept-table-row is-total" role="row">
                 <span role="cell">{t('dash2.deptTotal')}</span>
-                <span role="cell" className="mono">{total.toLocaleString()}</span>
-                <span role="cell" className="mono">{calibrated.toLocaleString()}</span>
-                <span role="cell" className="mono">{data.overdue.toLocaleString()}</span>
-                <span role="cell" className="mono">{data.dueSoon.toLocaleString()}</span>
+                <span role="cell" className="mono" data-label={t('dash2.deptDevices')}>{total.toLocaleString()}</span>
+                <span role="cell" className="mono" data-label={t('dash2.deptCalibrated')}>{calibrated.toLocaleString()}</span>
+                <span role="cell" className="mono" data-label={t('dash2.deptOverdue')}>{data.overdue.toLocaleString()}</span>
+                <span role="cell" className="mono" data-label={t('dash2.deptDueSoon')}>{data.dueSoon.toLocaleString()}</span>
               </div>
             </div>
           </Card>

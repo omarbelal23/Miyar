@@ -40,6 +40,12 @@ export default function Layout() {
     ...(isAdmin ? [{ to: '/data', label: t('nav.data') }] : []),
   ];
 
+  // The bar at the bottom of a phone screen: the four he opens every day. Everything else is
+  // behind المزيد, so the bar stays four words wide at 360px.
+  const phoneLinks = links.filter((link) =>
+    ['/', '/equipment', '/inspections', '/alerts'].includes(link.to)
+  );
+
   const moreIsActive = moreLinks.some((link) => location.pathname === link.to);
 
   useEffect(() => {
@@ -166,6 +172,33 @@ export default function Layout() {
       <main className="app-main">
         <Outlet />
       </main>
+
+      {/* A phone gets a bar at the bottom of the screen instead of the strip in the header: the
+          four places he opens every day, and المزيد for the rest, all within reach of a thumb.
+          The strip is hidden at this width so there is one navigation, not two. */}
+      <nav className="bottom-nav" aria-label={t('nav.main')}>
+        {phoneLinks.map((link) => (
+          <NavLink
+            key={link.to}
+            to={link.to}
+            end={link.end}
+            className={({ isActive }) => (isActive ? 'bottom-link is-active' : 'bottom-link')}
+          >
+            {link.label}
+          </NavLink>
+        ))}
+        {moreLinks.length > 0 ? (
+          <button
+            type="button"
+            className={moreIsActive || moreOpen ? 'bottom-link is-active' : 'bottom-link'}
+            aria-expanded={moreOpen}
+            aria-haspopup="true"
+            onClick={() => setMoreOpen((open) => !open)}
+          >
+            {t('nav.more')}
+          </button>
+        ) : null}
+      </nav>
 
       {/* The footer carries the organisation the way the header does, so a page printed from the
           app and a page read on screen carry the same four lines. */}

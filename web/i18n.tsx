@@ -86,6 +86,7 @@ const messages = {
   'nav.departments': ['الأقسام', 'Departments'],
   'nav.users': ['المستخدمون', 'Users'],
   'nav.more': ['المزيد', 'More'],
+  'nav.main': ['التنقل بين الصفحات', 'Pages'],
   'nav.account': ['حسابي', 'My account'],
 
   'settings.title': ['إعدادات البريد', 'Mail settings'],
