@@ -169,9 +169,6 @@ const messages = {
   'login.email': ['البريد الإلكتروني', 'Email'],
   'login.username': ['اسم المستخدم', 'Username'],
   'login.password': ['كلمة المرور', 'Password'],
-  'login.demo': ['حساب تجريبي', 'Demo account'],
-  'login.demoNote': ['للاستعراض فقط.', 'For a look around only.'],
-  'login.useDemo': ['استخدام الحساب التجريبي', 'Use this account'],
 
   'nav.inspections': ['الفحوصات', 'Inspections'],
   'nav.faults': ['الأعطال', 'Faults'],

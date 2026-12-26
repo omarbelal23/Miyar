@@ -64,7 +64,10 @@ function Gauge() {
 
 
 /**
- * The seal: an engraved instrument plate, drawn as hairlines.
+ * The seal: an engraved instrument plate, drawn as hairlines. It is decoration and carries no
+ * standard number: the register holds accreditation per certificate, not per laboratory, so a
+ * 17025 engraved here would be a claim this system cannot back - on the sign-in screen of a
+ * government laboratory, where that number means exactly one thing.
  * The outer scale turns continuously, the needle breathes, so the mark is alive
  * even when the page is at rest. Two transform animations, no filters, no library.
  */
@@ -119,10 +122,6 @@ function BrandSeal() {
 
       <circle cx="60" cy="60" r="4.6" fill="#041a17" stroke="rgba(94,234,190,.9)" strokeWidth="1.3" />
       <circle cx="60" cy="60" r="1.5" fill="rgba(94,234,190,.95)" />
-
-      <text x="60" y="86" textAnchor="middle" fontSize="6.6" letterSpacing="1.6" fill="rgba(233,242,238,.42)">
-        17025
-      </text>
     </svg>
   );
 }
