@@ -99,12 +99,12 @@ public static class LandingPage
     </header>
 
     <section class="hero">
-      <span class="tag">{{T("الواجهة البرمجية · الإصدار الأول", "Backend API · first release")}}</span>
-      <h1>{{T("نظام معايرة أجهزة لجهة صيانة حكومية", "Calibration management for a government device-maintenance department")}}</h1>
+      <span class="tag">{{T("نظام إدارة المعايرة", "Calibration management")}}</span>
+      <h1>{{T("معيار: معمل لا يضيع فيه جهاز، ولا تنتهي فيه شهادة بلا تنبيه", "Miyar: no device goes missing, and no certificate lapses unnoticed")}}</h1>
       <p>
         {{T(
-          "يسجّل معايرة كل جهاز، ويحسب الميعاد القادم تلقائياً، ويُظهر ما تأخر عن المعايرة، ويمنع كل قسم من رؤية أجهزة غيره، ويطبع كود QR على الجهاز يفتح بطاقته على الموبايل.",
-          "It records each device's calibration, calculates the next due date, shows what is overdue, keeps every department to its own devices, and prints a QR code on each device that opens its card on a phone.")}}
+          "معيار يمسك دورة المعايرة كاملة: الجهاز في الحصر، ومعايرته، وشهادته، وتاريخ الاستحقاق القادم، وأثر كل تعديل باسم صاحبه. يطبع سجل الحصر وخطة المعايرة والشهادات، وينبّه قبل انتهاء الشهادة لا بعده.",
+          "Miyar holds the whole calibration cycle: the device on the register, its calibration, its certificate, the next due date, and every edit with the name behind it. It prints the register, the plan and the certificates, and warns before a certificate lapses, not after.")}}
       </p>
     </section>
 
@@ -123,18 +123,17 @@ public static class LandingPage
         <span class="card-go">{{T("افتح التطبيق", "Open the app")}} →</span>
       </a>
       {{docsCards}}
-      <a class="card" href="/health">
-        <span class="card-title">{{T("حالة الخدمة", "Service health")}}</span>
-        <span class="card-text">{{T("فحص سريع أن الخدمة تعمل.", "A quick check that the service is up.")}}</span>
-        <span class="card-go">/health →</span>
-      </a>
 {{sampleLink}}
     </div>
 
     <footer>
+      <div class="org-line" style="justify-content:center">
+        <img class="org-mark" src="/aoi-logo.png" alt="الهيئة العربية للتصنيع" />
+        <span class="org-name"><b>الهيئة العربية للتصنيع</b>مصنع الطائرات · قطاع الجودة · الإدارة العامة للمعامل</span>
+      </div>
       {{T(
-        "الواجهة (React) في المرحلة القادمة. هذه النسخة هي الـ API الكامل: الأقسام، المستخدمون، الأجهزة، والمعايرة القادمة.",
-        "The React frontend is the next phase. This release is the API itself: departments, users, devices and calibration due dates.")}}
+        "معيار · كل رقم في هذه الشاشة وفي المطبوعات من سجل الحصر وخطة المعايرة نفسيهما.",
+        "Miyar · every figure on this page and on the printed forms comes from the register and the plan themselves.")}}
     </footer>
   </div>
 </body>
