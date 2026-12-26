@@ -22,7 +22,11 @@ public sealed record PrintableDevice(
     string? Unit,
     string? RegisterNumber,
     string? DeviceType,
-    int? PlanWeek);
+    int? PlanWeek,
+    // The months of the plan year in which this device was actually calibrated, so the printed
+    // plan carries what was done as well as what is planned. A plan sheet that shows only the
+    // intention is the sheet the client already has; the one they sign must show both.
+    IReadOnlyList<int>? ExecutedMonths = null);
 
 /// <summary>What is printed around the rows: the issue date, the lab and the plan year.</summary>
 /// <summary>

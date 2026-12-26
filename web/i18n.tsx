@@ -269,6 +269,7 @@ const messages = {
   'month.10': ['أكتوبر', 'October'],
   'month.11': ['نوفمبر', 'November'],
   'month.12': ['ديسمبر', 'December'],
+  'reports.paperUsePlanYear': ['اطبع خطة {year}', 'Print the {year} plan'],
   'reports.paper': ['التقارير المطبوعة', 'Printed reports'],
   'reports.paperLead': ['نموذجا المعمل الرسميان، مطبوعان من السجل نفسه لا من نموذج فارغ.', 'The lab’s two official forms, printed from the register itself, never from a blank template.'],
   'reports.formRegister': ['سجل حصر المعدات', 'Equipment register'],

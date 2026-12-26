@@ -111,6 +111,15 @@ public class LabFormPdfService : ILabFormPdf
 
             if (annualPlan)
             {
+                // The marks have to explain themselves on the paper: a grid of X and تم with no key
+                // is a sheet the client has to ask about.
+                column.Item().AlignLeft().PaddingTop(1)
+                    .Text("X = مخطط · تم = تم تنفيذه في هذا الشهر")
+                    .FontSize(5.4f);
+            }
+
+            if (annualPlan)
+            {
                 column.Item().AlignCenter().Text($"{LabFormTemplate.PlanEnglishTitle} (  {context.Year}  )")
                     .FontSize(8).Bold();
 
@@ -251,9 +260,24 @@ public class LabFormPdfService : ILabFormPdf
                 // empty rather than repeating a heading down every row.
                 Row(table, Cell, "", 5.4f, center: true);
 
-                foreach (var mark in PlannedMonths(device, planYear))
+                var executed = device.ExecutedMonths ?? Array.Empty<int>();
+
+                for (var month = 1; month <= 12; month++)
                 {
-                    Row(table, Cell, mark, 5.4f, center: true);
+                    var planned = PlannedMonths(device, planYear).ElementAt(month - 1) == "X";
+                    var done = executed.Contains(month);
+
+                    if (done)
+                    {
+                        // The executed mark is the Arabic word, not a tick: Amiri carries no tick
+                        // glyph and a missing glyph prints as an empty cell, which on this sheet
+                        // would read as "nothing happened" - the opposite of the truth.
+                        Row(table, Cell, "تم", 5.2f, center: true, bold: true);
+                    }
+                    else
+                    {
+                        Row(table, Cell, planned ? "X" : "", 5.4f, center: true);
+                    }
                 }
 
                 // One line per device. The workbook's block carried a second line under each device
@@ -338,11 +362,30 @@ public class LabFormPdfService : ILabFormPdf
 
     // ---------- cell helpers ----------
 
-    private static void Row(TableDescriptor table, Func<IContainer, IContainer> style, string text, float size, bool center = false)
+    private static void Row(
+        TableDescriptor table,
+        Func<IContainer, IContainer> style,
+        string text,
+        float size,
+        bool center = false,
+        string? font = null,
+        bool bold = false)
     {
         var cell = table.Cell().Element(style);
         var target = center ? cell.AlignCenter() : cell;
-        target.Text(text).FontSize(size);
+        var textBlock = target.Text(text).FontSize(size);
+
+        // Only where a glyph does not exist in Amiri: the tick that marks an executed month is in
+        // DejaVu, so it is named explicitly rather than printed as an empty cell.
+        if (font is not null)
+        {
+            textBlock.FontFamily(font);
+        }
+
+        if (bold)
+        {
+            textBlock.Bold();
+        }
     }
 
     private static IContainer Cell(IContainer container) =>

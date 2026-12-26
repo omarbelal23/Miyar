@@ -37,6 +37,9 @@ export default function Reports() {
   const paperYear = paperPeriod.year;
   const paperMonth = paperPeriod.mode === 'month' ? paperPeriod.month : null;
   const [paperYears, setPaperYears] = useState<number[]>([]);
+  // The year the register's due dates point at, as the API works it out: the plan year, which is
+  // the sheet the client signs. Not guessed from the list of years here.
+  const [planYear, setPlanYear] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -45,6 +48,7 @@ export default function Reports() {
       .then((payload) => {
         if (!live) return;
         setPaperYears(payload.years);
+        setPlanYear(payload.defaultYear ?? 0);
         // The forms open on the same year the page above is on. Opening them on the register's due
         // year put the panel on 2027 while the page said 2026, and the two blocks then told two
         // different stories about the same year.
@@ -285,6 +289,19 @@ export default function Reports() {
                   month: MONTH_KEYS[paperMonth - 1] ? t(MONTH_KEYS[paperMonth - 1]) : String(paperMonth),
                   year: effectivePaperYear
                 })}
+            {/* The register's own plan year, one press away. A year with nothing in it is not a
+                dead end: the lab's plan is for a different year, and the sheet it signs is that
+                one. Naming the year here beats making somebody work out which year to pick. */}
+            {planYear && planYear !== effectivePaperYear ? (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                style={{ marginInlineStart: 8 }}
+                onClick={() => setPaperPeriod(periodFor(planYear, null))}
+              >
+                {t('reports.paperUsePlanYear', { year: planYear })}
+              </button>
+            ) : null}
           </p>
         ) : paperCount !== null ? (
           <p className="tiny muted">{t('reports.paperCount', { n: paperCount })}</p>

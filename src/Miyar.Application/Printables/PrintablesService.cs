@@ -70,7 +70,7 @@ public class PrintablesService
         RequireAdmin();
 
         var planYear = year ?? DateTime.UtcNow.Year;
-        var all = await LoadAsync(cancellationToken);
+        var all = await LoadAsync(cancellationToken, planYear);
         var (scoped, label) = Scope(all, planYear, month);
         var devices = scoped.Select((device, index) => device with { No = index + 1 }).ToList();
         // The sheet carries every device in the lab, so its header names the administration and no
@@ -141,7 +141,9 @@ public class PrintablesService
         }
     }
 
-    private async Task<IReadOnlyList<PrintableDevice>> LoadAsync(CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<PrintableDevice>> LoadAsync(
+        CancellationToken cancellationToken,
+        int? executedYear = null)
     {
         var rows = await _db.Equipment
             .AsNoTracking()
@@ -171,9 +173,32 @@ public class PrintablesService
                 e.ResponsibleRegisterNumber,
                 e.DeviceType,
                 e.CalibrationIntervalDays,
+                e.Id,
                 DepartmentNameAr = e.Department!.NameAr
             })
             .ToListAsync(cancellationToken);
+
+        // What the plan year actually executed, per device. Read from the inspections, which are
+        // the only record of a calibration that happened.
+        var executed = new Dictionary<int, List<int>>();
+
+        if (executedYear is not null)
+        {
+            var from = new DateTime(executedYear.Value, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            var to = from.AddYears(1);
+
+            var marks = await _db.Inspections
+                .AsNoTracking()
+                .Where(i => i.InspectedAtUtc >= from && i.InspectedAtUtc < to)
+                .Select(i => new { i.EquipmentId, i.InspectedAtUtc })
+                .ToListAsync(cancellationToken);
+
+            executed = marks
+                .GroupBy(m => m.EquipmentId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Select(m => m.InspectedAtUtc.Month).Distinct().OrderBy(m => m).ToList());
+        }
 
         return rows.Select((e, index) => new PrintableDevice(
                 index + 1,
@@ -202,7 +227,8 @@ public class PrintablesService
                 e.Unit,
                 e.ResponsibleRegisterNumber,
                 e.DeviceType,
-                e.PlanWeek))
+                e.PlanWeek,
+                executed.TryGetValue(e.Id, out var months) ? months : null))
             .ToList();
     }
 
