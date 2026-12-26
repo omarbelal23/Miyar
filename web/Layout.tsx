@@ -28,6 +28,7 @@ export default function Layout() {
     { to: '/faults', label: t('nav.faults') },
     { to: '/alerts', label: t('nav.alerts') },
     { to: '/reports', label: t('nav.reports') },
+    { to: '/forms', label: t('nav.forms') },
   ];
 
   const moreLinks: Array<{ to: string; label: string }> = [
@@ -46,7 +47,13 @@ export default function Layout() {
     ['/', '/equipment', '/inspections', '/alerts'].includes(link.to)
   );
 
-  const moreIsActive = moreLinks.some((link) => location.pathname === link.to);
+  // المزيد is the phone's overflow: the pages that have a strip link on a desk and no room in the
+  // bar, then the administration pages. Before this, التقارير والنماذج had no door at all at phone
+  // width: they were in a strip that is hidden there.
+  const overflowLinks = links.filter((link) => !phoneLinks.includes(link));
+  const menuLinks = [...overflowLinks, ...moreLinks];
+
+  const moreIsActive = menuLinks.some((link) => location.pathname === link.to);
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -119,9 +126,9 @@ export default function Layout() {
               ) : null}
             </nav>
 
-            {moreLinks.length > 0 ? (
+            {menuLinks.length > 0 ? (
               <div className={moreOpen ? 'nav-more is-open' : 'nav-more'}>
-                {moreLinks.map((link) => (
+                {menuLinks.map((link) => (
                   <NavLink
                     key={link.to}
                     to={link.to}
@@ -187,7 +194,7 @@ export default function Layout() {
             {link.label}
           </NavLink>
         ))}
-        {moreLinks.length > 0 ? (
+        {menuLinks.length > 0 ? (
           <button
             type="button"
             className={moreIsActive || moreOpen ? 'bottom-link is-active' : 'bottom-link'}

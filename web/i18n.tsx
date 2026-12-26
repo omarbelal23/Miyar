@@ -242,7 +242,7 @@ const messages = {
   'period.missedRule': ['"بلا تسجيل" تعني: استحق داخل الفترة، ولا توجد له معايرة مسجّلة داخل الفترة نفسها.', '"Nothing recorded" means: due inside the period, with no inspection of it recorded inside that same period.'],
   'period.reconcile': ['مجموع الشهادات في هذه الفترة يُطابق ما يقوله تقرير السنة أعلاه عن أشهرها، لأن الرقمين من نفس السجلات.', 'The certificates in this period match what the year report above says for its months, because both read the same records.'],
   'reports.title': ['التقارير', 'Reports'],
-  'reports.lead': ['حاصل السنة: ما وُقّع، وكيف خرج، وأين يقف المعمل الآن. والتقارير المطبوعة اللي يحتاجها المعمل جاهزة هنا.', 'The year so far: what was signed, how it came out, and where the lab stands now. The printed reports the lab needs are here too.'],
+  'reports.lead': ['حاصل السنة: ما وُقّع، وكيف خرج، وأين يقف المعمل الآن.', 'The year so far: what was signed, how it came out, and where the lab stands now.'],
   'reports.year': ['السنة', 'Year'],
   'reports.anyYear': ['سنة أخرى', 'Another year'],
   'reports.paperYear': ['السنة', 'Year'],
@@ -272,6 +272,19 @@ const messages = {
   'month.12': ['ديسمبر', 'December'],
   'reports.paperUsePlanYear': ['اطبع خطة {year}', 'Print the {year} plan'],
   'reports.paper': ['التقارير المطبوعة', 'Printed reports'],
+  'forms.title': ['النماذج المطبوعة', 'Printed forms'],
+  'forms.toReports': ['تقرير السنة', 'The year report'],
+  'reports.toForms': ['النماذج المطبوعة', 'Printed forms'],
+  'forms.lead': [
+    'الأوراق اللي المعمل بيوقّعها، مطبوعة من السجل نفسه لا من نموذج فارغ. سجل الحصر وخطة المعايرة هنا؛ والشهادات الثلاث من صفحة الجهاز.',
+    'The paper the lab signs, printed from the register itself rather than a blank template. The register and the plan are here; the three certificates print from the device page.'
+  ],
+  'forms.certs': ['الشهادات الثلاث', 'The three certificates'],
+  'forms.certsLead': [
+    'الشهادة بتتطبع من صفحة الجهاز بعد الفحص، لأن أرقامها قراءات الجهاز ده في اليوم ده. اختار الجهاز وافتحه.',
+    'A certificate prints from the device page after its inspection, because its numbers are that device’s readings on that day. Pick the device and open it.'
+  ],
+  'forms.certsGo': ['من الأجهزة: افتح الجهاز، وهتلاقي الشهادات الثلاث فوق.', 'From الأجهزة: open the device and the three certificates are at the top.'],
   'reports.paperLead': ['نموذجا المعمل الرسميان، مطبوعان من السجل نفسه لا من نموذج فارغ.', 'The lab’s two official forms, printed from the register itself, never from a blank template.'],
   'reports.formRegister': ['سجل حصر المعدات', 'Equipment register'],
   'reports.formRegisterSub': ['نموذج ن/202/52', 'Form N/202/52'],
@@ -362,6 +375,7 @@ const messages = {
   'nav.settings': ['الإعدادات', 'Settings'],
   'nav.data': ['البيانات', 'Data'],
   'nav.reports': ['التقارير', 'Reports'],
+  'nav.forms': ['النماذج', 'Forms'],
 
   'audit.title': ['سجل التغييرات', 'Audit log'],
   'audit.lead': ['كل تغيير على سجلات النظام، الأحدث أولًا. {n} سجلًا.', 'Every change to a record, newest first. {n} entries.'],

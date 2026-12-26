@@ -7,12 +7,11 @@ import { Card, EmptyState, ErrorNote, Loading, PageHeader } from './ui';
 import PeriodPicker, { periodFor, type Period } from './PeriodPicker';
 
 /**
- * The year report, and the paper.
+ * The year report.
  *
  * The overview answers "how is the lab today". This answers "how did the year go", which is what
- * an auditor asks, and it hands out the sheets the lab signs: the equipment register (ن/202/52),
- * the annual plan (ن/200/52), and the plan for the chosen year. One screen for the numbers and
- * the paper, because that is one errand for the person using it.
+ * an auditor asks, and it carries the period report with its own export. The sheets the lab signs
+ * live on النماذج, which is a separate errand: one screen for the numbers, one for the paper.
  *
  * Every number here comes from the server, computed with the overview's own rules, so the two
  * screens cannot disagree. Where a figure is a judgement, the rule is printed under it.
@@ -29,42 +28,6 @@ export default function Reports() {
     periodFor(new Date().getFullYear(), new Date().getMonth() + 1)
   );
   const year = pagePeriod.year;
-  // The period the two forms are printed for. Empty month means the whole year; empty year means
-  // the whole register, which is what the form was always printed for.
-  // The two forms print for any month or year, chosen with the same control as the page period.
-  const [paperPeriod, setPaperPeriod] = useState<Period>(() => periodFor(new Date().getFullYear(), null));
-  const [paperCount, setPaperCount] = useState<number | null>(null);
-  const paperYear = paperPeriod.year;
-  const paperMonth = paperPeriod.mode === 'month' ? paperPeriod.month : null;
-  const [paperYears, setPaperYears] = useState<number[]>([]);
-  // The year the register's due dates point at, as the API works it out: the plan year, which is
-  // the sheet the client signs. Not guessed from the list of years here.
-  const [planYear, setPlanYear] = useState(0);
-
-  useEffect(() => {
-    let live = true;
-    api
-      .getPaperYears()
-      .then((payload) => {
-        if (!live) return;
-        setPaperYears(payload.years);
-        setPlanYear(payload.defaultYear ?? 0);
-        // The forms open on the same year the page above is on. Opening them on the register's due
-        // year put the panel on 2027 while the page said 2026, and the two blocks then told two
-        // different stories about the same year.
-        setPaperPeriod((current) => current);
-      })
-      .catch(() => setPaperYears([]));
-    return () => {
-      live = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const MONTH_KEYS = [
-    'month.1', 'month.2', 'month.3', 'month.4', 'month.5', 'month.6',
-    'month.7', 'month.8', 'month.9', 'month.10', 'month.11', 'month.12'
-  ] as const;
   const [data, setData] = useState<ReportPayload | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -97,20 +60,6 @@ export default function Reports() {
     void loadPeriod();
   }, [loadPeriod]);
 
-  const effectivePaperYear = paperYear;
-
-  useEffect(() => {
-    let live = true;
-    setPaperCount(null);
-    api
-      .printCount(effectivePaperYear, paperMonth)
-      .then((payload) => live && setPaperCount(payload.count))
-      .catch(() => live && setPaperCount(null));
-    return () => {
-      live = false;
-    };
-  }, [effectivePaperYear, paperMonth]);
-
   const download = async (key: string, file: Promise<Blob>, name: string) => {
     setBusy(key);
     try {
@@ -125,7 +74,11 @@ export default function Reports() {
       <PageHeader
         title={t('reports.title')}
         lead={t('reports.lead')}
-
+        actions={
+          <Link className="btn btn-ghost btn-sm" to="/forms">
+            {t('reports.toForms')}
+          </Link>
+        }
       />
 
       <Card title={t('period.title')} actions={<PeriodPicker value={pagePeriod} onChange={setPagePeriod} />}>
@@ -270,74 +223,6 @@ export default function Reports() {
         <p className="card-foot">{t('period.rule')}</p>
         <p className="card-foot">{t('period.missedRule')}</p>
         <p className="card-foot">{t('period.reconcile')}</p>
-      </Card>
-
-      <Card
-        title={t('reports.paper')}
-        actions={<PeriodPicker value={paperPeriod} onChange={setPaperPeriod} allowDays={false} />}
-      >
-        <p className="card-lead">{t('reports.paperLead')}</p>
-        <div className="paper-period">
-          <p className="tiny muted">{t('reports.paperPeriodHint')}</p>
-        </div>
-
-        {paperCount === 0 ? (
-          <p className="paper-empty">
-            {paperMonth === null
-              ? t('reports.paperEmptyYear', { year: effectivePaperYear })
-              : t('reports.paperEmptyMonth', {
-                  month: MONTH_KEYS[paperMonth - 1] ? t(MONTH_KEYS[paperMonth - 1]) : String(paperMonth),
-                  year: effectivePaperYear
-                })}
-            {/* The register's own plan year, one press away. A year with nothing in it is not a
-                dead end: the lab's plan is for a different year, and the sheet it signs is that
-                one. Naming the year here beats making somebody work out which year to pick. */}
-            {planYear && planYear !== effectivePaperYear ? (
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                style={{ marginInlineStart: 8 }}
-                onClick={() => setPaperPeriod(periodFor(planYear, null))}
-              >
-                {t('reports.paperUsePlanYear', { year: planYear })}
-              </button>
-            ) : null}
-          </p>
-        ) : paperCount !== null ? (
-          <p className="tiny muted">{t('reports.paperCount', { n: paperCount })}</p>
-        ) : null}
-        <div className="paper-row">
-          <button
-            type="button"
-            className="paper-btn"
-            disabled={busy !== null || paperCount === 0}
-            onClick={() =>
-              void download(
-                'register',
-                api.printRegister(undefined, effectivePaperYear, paperMonth),
-                `miyar-register-${paperMonth === null ? effectivePaperYear : `${effectivePaperYear}-${String(paperMonth).padStart(2, '0')}`}.pdf`
-              )
-            }
-          >
-            <span className="paper-title">{t('reports.formRegister')}</span>
-            <span className="paper-sub">{t('reports.formRegisterSub')}</span>
-          </button>
-          <button
-            type="button"
-            className="paper-btn"
-            disabled={busy !== null || paperCount === 0}
-            onClick={() =>
-              void download(
-                'plan',
-                api.printAnnualPlan(effectivePaperYear, paperMonth),
-                `miyar-plan-${paperMonth === null ? effectivePaperYear : `${effectivePaperYear}-${String(paperMonth).padStart(2, '0')}`}.pdf`
-              )
-            }
-          >
-            <span className="paper-title">{t('reports.formPlan')}</span>
-            <span className="paper-sub">{t('reports.formPlanSub')}</span>
-          </button>
-        </div>
       </Card>
 
       {error ? <ErrorNote error={error} onRetry={() => void load()} /> : null}

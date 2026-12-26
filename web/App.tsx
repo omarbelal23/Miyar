@@ -13,6 +13,7 @@ import Inspections from './Inspections';
 import Faults from './Faults';
 import Alerts from './Alerts';
 import Reports from './Reports';
+import Forms from './Forms';
 import Data from './Data';
 import LabSettings from './LabSettings';
 import Departments from './Departments';
@@ -81,6 +82,7 @@ export default function App() {
         <Route path="faults" element={<Faults />} />
         <Route path="alerts" element={<Alerts />} />
         <Route path="reports" element={<Reports />} />
+        <Route path="forms" element={<Forms />} />
         <Route path="settings/lab" element={<LabSettings />} />
         <Route
           path="data"
