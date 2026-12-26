@@ -338,12 +338,15 @@ export interface ReportPayload {
   devicesCalibratedThisYear: number;
   overdueNow: number;
   outOfServiceNow: number;
-  complianceRate: number;
+  complianceRate: number | null;
+  recordedDevices?: number;
   months: Array<{ month: number; monthAr: string; monthEn: string; issued: number; passed: number; failed: number }>;
   departments: Array<{
     departmentId: number; code: string; nameAr: string; nameEn: string; devices: number;
     issuedThisYear: number; failedThisYear: number; overdueNow: number; outOfServiceNow: number;
-    complianceRate: number;
+    // Null when the department holds no calibration record: the figure has no denominator.
+    complianceRate: number | null;
+    recordedDevices?: number;
   }>;
   failingDevices: Array<{
     equipmentId: number; label: string; serialNumber: string; departmentNameAr: string;

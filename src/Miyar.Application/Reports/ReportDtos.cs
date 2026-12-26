@@ -14,7 +14,12 @@ public sealed record ReportDepartmentDto(
     int FailedThisYear,
     int OverdueNow,
     int OutOfServiceNow,
-    double ComplianceRate);
+    // Null when the department holds no calibration record at all. A department with nothing
+    // recorded is not 100% in force: it is a department the figure cannot speak about, and a
+    // green bar over it says the opposite of the truth.
+    double? ComplianceRate,
+    // The devices the figure is a percentage of, so the screen can print the denominator.
+    int RecordedDevices = 0);
 
 /// <summary>
 /// A device that kept failing this year. "Kept failing" has one definition, written here and
@@ -49,7 +54,9 @@ public sealed record ReportDto(
     int DevicesCalibratedThisYear,
     int OverdueNow,
     int OutOfServiceNow,
-    double ComplianceRate,
+    double? ComplianceRate,
+    // The devices the compliance figure is a percentage of: those holding a calibration record.
+    int RecordedDevices,
     IReadOnlyList<ReportMonthDto> Months,
     IReadOnlyList<ReportDepartmentDto> Departments,
     IReadOnlyList<ReportFailingDeviceDto> FailingDevices,

@@ -366,10 +366,18 @@ export default function Reports() {
               <span className="report-kpi-note">{t('reports.ofDevices', { n: data.devices })}</span>
             </div>
             <div className="report-kpi">
-              <span className="report-kpi-value mono">{data.complianceRate}%</span>
+              {/* A percentage needs something to be a percentage of. With nothing recorded the
+                  figure is not 100%, it is a question the register cannot answer yet. */}
+              <span className="report-kpi-value mono">
+                {data.complianceRate === null || data.complianceRate === undefined
+                  ? '—'
+                  : `${data.complianceRate}%`}
+              </span>
               <span className="report-kpi-label">{t('reports.compliance')}</span>
               <span className="report-kpi-note">
-                {t('reports.complianceNote', { o: data.overdueNow, s: data.outOfServiceNow })}
+                {data.complianceRate === null || data.complianceRate === undefined
+                  ? t('reports.complianceNothing')
+                  : t('reports.complianceNote', { o: data.overdueNow, s: data.outOfServiceNow, n: data.recordedDevices ?? 0 })}
               </span>
             </div>
           </div>
@@ -464,10 +472,17 @@ export default function Reports() {
                     {row.failedThisYear}
                   </span>
                   <span data-label={t('reports.complianceShort')} className="report-bar-cell">
-                    <span className="report-bar">
-                      <span style={{ width: `${row.complianceRate}%` }} />
-                    </span>
-                    <span className="mono">{row.complianceRate}%</span>
+                    {row.complianceRate === null || row.complianceRate === undefined ? (
+                      <span className="tiny muted">{t('reports.complianceNothing')}</span>
+                    ) : (
+                      <>
+                        <span className="report-bar">
+                          <span style={{ width: `${row.complianceRate}%` }} />
+                        </span>
+                        <span className="mono">{row.complianceRate}%</span>
+                        <span className="tiny muted">{t('reports.complianceOf', { n: row.recordedDevices ?? 0 })}</span>
+                      </>
+                    )}
                   </span>
                 </div>
               ))}

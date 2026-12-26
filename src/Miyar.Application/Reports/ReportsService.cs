@@ -146,10 +146,13 @@ public class ReportsService
                 // The overview's rule, exactly: a device with no calibration record is neither
                 // compliant nor overdue, and it is not in the denominator of the compliance figure.
                 var notRecordedNow = g.Count(d => !d.IsOutOfService && d.LastCalibratedAtUtc == null);
-                var overdueNow = g.Count(d => !d.IsOutOfService && d.LastCalibratedAtUtc != null && d.NextDueAtUtc != null && d.NextDueAtUtc <= now);
-                var dueSoonNow = g.Count(d => !d.IsOutOfService && d.LastCalibratedAtUtc != null && d.NextDueAtUtc != null && d.NextDueAtUtc > now && d.NextDueAtUtc <= dueSoonLimit);
+                // The queue's rule, not a second one: a due date the plan set counts whether or not
+                // a calibration was ever recorded against the device.
+                var overdueNow = g.Count(d => !d.IsOutOfService && d.NextDueAtUtc != null && d.NextDueAtUtc <= now);
+                var dueSoonNow = g.Count(d => !d.IsOutOfService && d.NextDueAtUtc != null && d.NextDueAtUtc > now && d.NextDueAtUtc <= dueSoonLimit);
                 var recordedTotal = total - notRecordedNow;
-                var compliant = recordedTotal - overdueNow;
+                var recordedOverdue = g.Count(d => !d.IsOutOfService && d.LastCalibratedAtUtc != null && d.NextDueAtUtc != null && d.NextDueAtUtc <= now);
+                var compliant = recordedTotal - recordedOverdue;
                 var ids = g.Select(d => d.Id).ToHashSet();
                 var deptRows = yearRows.Where(r => ids.Contains(r.EquipmentId)).ToList();
 
@@ -163,7 +166,8 @@ public class ReportsService
                     deptRows.Count(r => !r.Passed),
                     overdueNow,
                     outNow,
-                    recordedTotal <= 0 ? 100d : Math.Round(compliant * 100d / recordedTotal, 1));
+                    recordedTotal <= 0 ? null : Math.Round(compliant * 100d / recordedTotal, 1),
+                    recordedTotal);
             })
             .ToList();
 
@@ -199,7 +203,11 @@ public class ReportsService
         var totalDevices = devices.Count;
         var outOfService = devices.Count(d => d.IsOutOfService);
         var notRecorded = devices.Count(d => !d.IsOutOfService && d.LastCalibratedAtUtc == null);
-        var overdue = devices.Count(d => !d.IsOutOfService && d.LastCalibratedAtUtc != null && d.NextDueAtUtc != null && d.NextDueAtUtc <= now);
+        // The queue's rule again: overdue is about the plan's date, not about whether a record exists.
+        var overdue = devices.Count(d => !d.IsOutOfService && d.NextDueAtUtc != null && d.NextDueAtUtc <= now);
+        // Of the devices that hold a record, how many have lapsed: the numerator the compliance
+        // figure is about. Devices with no record are outside that denominator on purpose.
+        var recordedOverdueTotal = devices.Count(d => !d.IsOutOfService && d.LastCalibratedAtUtc != null && d.NextDueAtUtc != null && d.NextDueAtUtc <= now);
         var recordedDevices = totalDevices - notRecorded;
         var calibratedThisYear = yearRows.Select(r => r.EquipmentId).Distinct().Count();
 
@@ -214,7 +222,8 @@ public class ReportsService
             calibratedThisYear,
             overdue,
             outOfService,
-            recordedDevices <= 0 ? 100d : Math.Round((recordedDevices - overdue) * 100d / recordedDevices, 1),
+            recordedDevices <= 0 ? null : Math.Round((recordedDevices - recordedOverdueTotal) * 100d / recordedDevices, 1),
+            recordedDevices,
             months,
             departments,
             failing,
