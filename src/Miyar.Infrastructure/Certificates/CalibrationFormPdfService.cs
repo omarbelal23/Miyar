@@ -367,7 +367,7 @@ public sealed class CalibrationFormPdfService
                     row.RelativeItem().Element(c => PartyBlock(c, "CUSTOMER DATA", data.Customer));
                 });
 
-                column.Item().PaddingTop(2).Element(c => SectionTitle(c, "Calibration information"));
+                column.Item().PaddingTop(2).Element(c => SectionTitle(c, data.TemplateCode == "F/AD.P/11/01" ? "CALIBRATION INFORMATION" : "Calibration information"));
                 column.Item().Element(c => Pairs(c,
                     ("Calibration Procedure :", OrEmpty(data.Procedure)),
                     ("Receiving date :", D(data.ReceivingDateUtc))));
@@ -388,7 +388,9 @@ public sealed class CalibrationFormPdfService
                     ("Calibration date :", D(data.CalibrationDateUtc))));
                 column.Item().Element(c => Pairs(c,
                     internalForm ? ("R. Humidity :", OrEmpty(data.HumidityLimits)) : ("", ""),
-                    ("Calibration due date :", D(data.DueDateUtc))));
+                    ("Calibration due date :", data.TemplateCode == "F/AD.P/11/01"
+                        ? $"{D(data.DueDateUtc)}   As requested by the customer"
+                        : D(data.DueDateUtc))));
                 column.Item().Element(c => Pairs(c,
                     ("Place of Calibration :", OrEmpty(data.Place)),
                     ("", "")));
@@ -403,39 +405,67 @@ public sealed class CalibrationFormPdfService
                 column.Item().PaddingTop(2).Element(c => SectionTitle(c, "UNIT UNDER TEST ( UUT ) DATA"));
             }
 
-            column.Item().Element(c => Pairs(c,
-                ("Description :", DeviceDescription(data)),
-                ("ID.Number / Cod :", OrEmpty(data.Device.Code))));
-            // His internal form carries no Manufacture row and calls the model row "Model Number".
-            column.Item().Element(c => Pairs(c,
-                ("Serial Number :", OrEmpty(data.Device.SerialNumber)),
-                internalForm ? ("", "") : ("Manufacture :", OrEmpty(data.Device.Manufacture))));
-            // His accredited cell pairs the model/type with the range (B17 "Model Number / Type",
-            // E17 "Range"); his internal sheet pairs the range with the model number.
-            column.Item().Element(c => Pairs(c,
-                internalForm ? ("Range :", OrEmpty(data.Device.Range)) : ("Type :", OrEmpty(data.Device.ModelType)),
-                internalForm ? ("Model Number :", OrEmpty(data.Device.ModelType)) : ("Range :", OrEmpty(data.Device.Range))));
-            // His page 1 has no resolution cell in the UUT block; the internal form keeps it,
-            // because that is where the reader works with the instrument.
-            column.Item().Element(c => Pairs(c,
-                ("Accuracy :", data.AccuracyClassPercent is null ? Empty : $"± {N(data.AccuracyClassPercent)} % FS"),
-                internalForm ? ("resolution :", OrEmpty(data.Device.Resolution)) : ("", "")));
+            var accuracyCell = data.AccuracyClassPercent is null
+                ? Empty
+                : $"± {N(data.AccuracyClassPercent)} % FS";
 
-            // Only the internal form carries the conditions as measured values in its UUT block.
-            // His unaccredited form has no such cells, and the accredited one states the permitted
-            // limits up in its calibration-information block.
+            // The UUT block in the order each of his three sheets carries it. The fields are the same
+            // three ways; only the reading order and the labels change, and his paper decides both.
             if (internalForm)
             {
+                // His internal cells: Description, Model Number, ID, Serial, Temperature, Range,
+                // Humidity, resolution, Calibration date, Accuracy, Calibration due date.
+                column.Item().Element(c => Pairs(c,
+                    ("Description :", DeviceDescription(data)),
+                    ("Model Number :", OrEmpty(data.Device.ModelType))));
+                column.Item().Element(c => Pairs(c,
+                    ("ID.Number / Cod :", OrEmpty(data.Device.Code)),
+                    ("Serial Number :", OrEmpty(data.Device.SerialNumber))));
                 column.Item().Element(c => Pairs(c,
                     ("Temperature :", data.TemperatureC is null ? Empty : $"{N(data.TemperatureC)} °C"),
-                    ("Humidity :", data.HumidityPercent is null ? Empty : $"{N(data.HumidityPercent)} % RH")));
-            }
-
-            if (internalForm)
-            {
+                    ("Range :", OrEmpty(data.Device.Range))));
+                column.Item().Element(c => Pairs(c,
+                    ("Humidity :", data.HumidityPercent is null ? Empty : $"{N(data.HumidityPercent)} % RH"),
+                    ("resolution :", OrEmpty(data.Device.Resolution))));
                 column.Item().Element(c => Pairs(c,
                     ("Calibration date :", D(data.CalibrationDateUtc)),
+                    ("Accuracy :", accuracyCell)));
+                column.Item().Element(c => Pairs(c,
+                    ("", ""),
                     ("Calibration due date :", D(data.DueDateUtc))));
+            }
+            else if (data.TemplateCode == "F/AD.P/11/01")
+            {
+                // His unaccredited cells: ID, Description, Manufacture, Type, Serial, Range, Accuracy.
+                column.Item().Element(c => Pairs(c,
+                    ("ID.Number / Cod :", OrEmpty(data.Device.Code)),
+                    ("Description :", DeviceDescription(data))));
+                column.Item().Element(c => Pairs(c,
+                    ("Manufacture :", OrEmpty(data.Device.Manufacture)),
+                    ("Type :", OrEmpty(data.Device.ModelType))));
+                column.Item().Element(c => Pairs(c,
+                    ("Serial Number :", OrEmpty(data.Device.SerialNumber)),
+                    ("Range :", OrEmpty(data.Device.Range))));
+                column.Item().Element(c => Pairs(c,
+                    ("Accuracy :", accuracyCell),
+                    ("", "")));
+            }
+            else
+            {
+                // His accredited cells: Description | ID, Serial | Manufacture,
+                // Model Number / Type | Range, Accuracy.
+                column.Item().Element(c => Pairs(c,
+                    ("Description :", DeviceDescription(data)),
+                    ("ID.Number / Cod :", OrEmpty(data.Device.Code))));
+                column.Item().Element(c => Pairs(c,
+                    ("Serial Number :", OrEmpty(data.Device.SerialNumber)),
+                    ("Manufacture :", OrEmpty(data.Device.Manufacture))));
+                column.Item().Element(c => Pairs(c,
+                    ("Model Number / Type :", OrEmpty(data.Device.ModelType)),
+                    ("Range :", OrEmpty(data.Device.Range))));
+                column.Item().Element(c => Pairs(c,
+                    ("Accuracy :", accuracyCell),
+                    ("", "")));
             }
 
             column.Item().PaddingTop(2).Element(c => SectionTitle(c, internalForm ? "Stander Used Calibration" : "USED STANDARDS DATA"));
@@ -513,8 +543,12 @@ public sealed class CalibrationFormPdfService
                 }
 
                 column.Item().PaddingTop(2).Element(c => SectionTitle(c, "CALIBRATION Method"));
-                column.Item().Text($"The calibration takes place according to {OrEmpty(data.Procedure)}. By the direct comparison of the measured values of the object with those of the reference or working standard.")
-                    .FontSize(7.5f);
+                // His three lines, broken where he breaks them.
+                column.Item().Text($"The calibration takes place according to {OrEmpty(data.Procedure)}. By the direct comparison").FontSize(7.5f);
+                column.Item().Text("of the measured values object with those of reference or working standard").FontSize(7.5f);
+                column.Item().Text(data.TemplateCode == "F/AD.P/11/01"
+                    ? "Calibration method based on DKD-R6.1 (2014)"
+                    : "Calibration method based on DKD-R6.1 (2012)").FontSize(7.5f);
                 // No second method line: his sheet carries the procedure once, in the cell above,
                 // and a hard-coded year here contradicted the year that cell holds. The year is his
                 // decision, so the sheet says what the register says and nothing more.
@@ -682,6 +716,12 @@ public sealed class CalibrationFormPdfService
                     ? "*" + signature.Role
                     : signature.Role;
 
+                // His internal cell reads "Calibrated by :" with the colon.
+                if (data.TemplateCode == "N/523/4-A")
+                {
+                    role += " :";
+                }
+
                 row.RelativeItem().PaddingRight(8).Column(column =>
                 {
                     column.Item().Text(role).FontSize(7.5f).FontColor(Muted);
@@ -816,10 +856,22 @@ public sealed class CalibrationFormPdfService
                 table.Cell().Background("#eef4f1").PaddingVertical(1).PaddingHorizontal(2)
                     .Text("Expanded").FontSize(headFont - 0.6f).Bold().FontColor(Accent);
 
-                foreach (var header in new[] { "Nominal Reading", "M1", "M2", "Miw", "Deviation", "Uncertainint" })
+                // His second row, and the third line his cells carry under the last three.
+                foreach (var (header, formula) in new[]
                 {
-                    table.Cell().Background("#eef4f1").PaddingVertical(1).PaddingHorizontal(2)
-                        .Text(header).FontSize(headFont - 1.1f).Bold().FontColor(Accent);
+                    ("Nominal Reading", ""), ("M1", ""), ("M2", ""),
+                    ("Miw", "∑M/2"), ("Deviation", "ΔP Miw − pe"), ("Uncertainint", "U")
+                })
+                {
+                    table.Cell().Background("#eef4f1").PaddingVertical(1).PaddingHorizontal(2).Column(cell =>
+                    {
+                        cell.Item().Text(header).FontSize(headFont - 1.1f).Bold().FontColor(Accent);
+
+                        if (formula.Length > 0)
+                        {
+                            cell.Item().Text(formula).FontSize(headFont - 1.9f).FontColor(Muted);
+                        }
+                    });
                 }
 
                 // The unit row his sheet carries under the headings: one unit per column.
@@ -1007,9 +1059,10 @@ public sealed class CalibrationFormPdfService
                 });
             });
 
-            column.Item().PaddingTop(6).Text(
-                    "The reported expanded uncertainty is based on a standard uncertainty multiplied by a coverage factor K = 2, providing a level of confidence of approximately 95%.")
-                .FontSize(7).FontColor(Muted);
+            // His three lines, in his words, including "in based on" - his controlled cell.
+            column.Item().PaddingTop(6).Text("The reported expanded uncertainty in based on a standard").FontSize(7).FontColor(Muted);
+            column.Item().Text("uncertainty multiplied by a coverage factor K=2").FontSize(7).FontColor(Muted);
+            column.Item().Text("providing a level of confidence of approximately 95%").FontSize(7).FontColor(Muted);
 
             // His second closing sentence, in his order: the uncertainty evaluation's basis, not a
             // repeat of the certificate-issue sentence that page 1 already carries.
