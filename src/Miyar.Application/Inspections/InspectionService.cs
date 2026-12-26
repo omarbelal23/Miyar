@@ -1067,16 +1067,6 @@ public class InspectionService
             .Select(u => u.FullName)
             .FirstOrDefaultAsync(cancellationToken) ?? _currentUser.Email ?? "—";
 
-        // A certificate is signed by a person. The name printed as the inspector is the account's own
-        // display name, and the seeded administrator ships as "System Administrator": a sheet signed by
-        // the system is a sheet nobody signed. The account is not renamed behind anyone's back - the
-        // refusal names the field and where to change it.
-        if (string.IsNullOrWhiteSpace(inspectorName)
-            || string.Equals(inspectorName.Trim(), "System Administrator", StringComparison.OrdinalIgnoreCase))
-        {
-            throw new ValidationException(MessageKeys.CertificateInspectorMissing);
-        }
-
         // The register states its interval in months, so the due date is that many calendar months
         // from the calibration, keeping the day of the month. Months x 30 days made a 12-month
         // certificate come due five days early. An explicit validity in days still wins when the
@@ -1090,6 +1080,8 @@ public class InspectionService
         {
             EquipmentId = equipment.Id,
             DepartmentId = equipment.DepartmentId,
+            // Who created the record is the audit trail, and it stays on the record whether or not a
+            // name prints. The sheet's sign-off block is his own, with his captions and blank lines.
             InspectorUserId = _currentUser.UserId.Value,
             InspectorName = inspectorName,
             InspectedAtUtc = inspectedAt,
