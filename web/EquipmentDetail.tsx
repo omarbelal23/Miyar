@@ -256,6 +256,25 @@ export default function EquipmentDetail() {
 
       <div className="detail-columns">
         <div className="detail-main">
+          {/* The three certificate forms come first, above the device's own data: a person opens a
+              device to print its certificate far more often than to read its record, and on a
+              phone anything below the photo and the field list is a scroll away from being found. */}
+          <Card title={t('equip.forms')}>
+            <p className="tiny muted" style={{ marginBottom: 10 }}>{t('equip.formsLead')}</p>
+            <div className="readings-actions">
+              {certificateForms.map((form) => (
+                <button
+                  key={form.key}
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => void printForm(form.key)}
+                >
+                  <span>{t(form.label)}</span>
+                  <span className="mono tiny muted" dir="ltr">{form.code}</span>
+                </button>
+              ))}
+            </div>
+          </Card>
           <Card title={t('equip.photo')}>
             {device.imagePath ? (
               <img
@@ -293,22 +312,6 @@ export default function EquipmentDetail() {
             </dl>
           </Card>
 
-          <Card title={t('equip.forms')}>
-            <p className="tiny muted" style={{ marginBottom: 10 }}>{t('equip.formsLead')}</p>
-            <div className="readings-actions">
-              {certificateForms.map((form) => (
-                <button
-                  key={form.key}
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => void printForm(form.key)}
-                >
-                  <span>{t(form.label)}</span>
-                  <span className="mono tiny muted" dir="ltr">{form.code}</span>
-                </button>
-              ))}
-            </div>
-          </Card>
 
           {/* The old system's البيانات الأساسية screen, field for field, in its own order: the
               device and its classification, the centre and the person responsible for it, the two
