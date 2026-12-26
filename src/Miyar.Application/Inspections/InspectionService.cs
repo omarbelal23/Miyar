@@ -177,6 +177,44 @@ public class InspectionService
         return ToDto(inspection, DateTime.UtcNow);
     }
 
+    /// <summary>
+    /// Records the form an already-issued certificate printed on, for the records that predate the
+    /// rule that a form must be chosen. It changes what the record says about itself and what a
+    /// reprint will use from now on; it never re-renders a sheet that is already signed, and it never
+    /// touches the readings, the result or the due date.
+    /// </summary>
+    public async Task<InspectionDto> SetFormAsync(int id, string? templateCode, CancellationToken cancellationToken)
+    {
+        if (!_currentUser.IsAuthenticated || _currentUser.UserId is null)
+        {
+            throw new UnauthorizedException(MessageKeys.AuthInvalidCredentials);
+        }
+
+        var code = Trim(templateCode);
+        if (code is null)
+        {
+            throw new ValidationException(MessageKeys.InspectionFormRequired);
+        }
+
+        var template = await _db.CertificateTemplates
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Code == code, cancellationToken)
+            ?? throw new ValidationException(MessageKeys.InspectionFormUnknown);
+
+        var inspection = await _db.Inspections.FirstOrDefaultAsync(i => i.Id == id, cancellationToken);
+
+        if (inspection is null || !CanSee(inspection.DepartmentId))
+        {
+            throw new NotFoundException(MessageKeys.InspectionNotFound, id);
+        }
+
+        inspection.CertificateTemplateCode = template.Code;
+        inspection.CertificateTemplateId = template.Id;
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return await GetAsync(id, cancellationToken);
+    }
+
     public async Task<InspectionDto> GetByCertificateAsync(string certificateNumber, CancellationToken cancellationToken)
     {
         // The device is loaded on its own, not through the navigation: a required navigation joins
@@ -375,12 +413,13 @@ public class InspectionService
         var template = await _db.CertificateTemplates
             .AsNoTracking()
             .Include(t => t.Signatures)
-            .FirstOrDefaultAsync(t => t.Code == (inspection.CertificateTemplateCode ?? "F/AD.P/11/01"), cancellationToken)
+            .FirstOrDefaultAsync(t => t.Code == (inspection.CertificateTemplateCode ?? "F/AD.P/11/03"), cancellationToken)
             ?? await _db.CertificateTemplates.AsNoTracking().Include(t => t.Signatures)
-                // A record with no form recorded prints the NON-accredited sheet. It used to print the
-                // accredited one, which meant a laboratory that is not accredited could reprint an old
-                // record and get an EGAC header and an EGAC number it never earned.
-                .FirstAsync(t => t.Code == "F/AD.P/11/01", cancellationToken);
+                // A record that never recorded a form keeps printing the sheet it printed: the paper may
+                // be signed, filed and in a client's hands, and the QR page has to show the same sheet the
+                // paper shows. The forward fix is the one-press form choice on the record itself, which
+                // stamps the template so it can never be ambiguous again.
+                .FirstAsync(t => t.Code == "F/AD.P/11/03", cancellationToken);
 
         // A record that carries a snapshot printed its capture above and never reaches this line, so
         // everything here is a record with no capture: one that has not been issued yet, or one whose

@@ -42,6 +42,18 @@ public static class StartupRepairs
         "the national laboratories. This certificate may not be reproduced other than in full, except with the prior " +
         "written approval of the issuing laboratory.";
 
+    private const string OurUnaccreditedFooter =
+        "This certificate is issued in accordance with the requirements of ISO 17025. It provides traceability of measurement " +
+        "to recognised national standards and to units of measurement realised at the national laboratories. This certificate " +
+        "may not be reproduced other than in full, except with the prior written approval of the issuing laboratory.";
+
+    // Cells 75-78 of his own F/AD.P/11/01. His sentence reads as it reads on his sheet; it is his
+    // controlled document and the system prints his words, not a tidied version of them.
+    private const string HisUnaccreditedFooter =
+        "This certificate is issued in accordance with the requirements of ISO 17025. It provides traceability of measurement " +
+        "recognized national standards laboratories. This certificate may not be reproduced other in full, except with the prior " +
+        "written approval of the issuing laboratory";
+
     private const string HisAccreditedFooter =
         "This certificate is issued in accordance with the requirements of Egyptian Accreditation Council ( EGAC) " +
         "It provides traceability of measurement to recognized national standards,Physical Laboratory or other " +
@@ -87,6 +99,12 @@ public static class StartupRepairs
         if (accredited is not null && string.Equals(accredited.FooterText, OurAccreditedFooter, StringComparison.Ordinal))
         {
             accredited.FooterText = HisAccreditedFooter;
+        }
+
+        var unaccredited = await db.CertificateTemplates.FirstOrDefaultAsync(t => t.Code == "F/AD.P/11/01", cancellationToken);
+        if (unaccredited is not null && string.Equals(unaccredited.FooterText, OurUnaccreditedFooter, StringComparison.Ordinal))
+        {
+            unaccredited.FooterText = HisUnaccreditedFooter;
         }
 
         await db.SaveChangesAsync(cancellationToken);

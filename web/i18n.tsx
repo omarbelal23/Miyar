@@ -456,6 +456,12 @@ const messages = {
   'inspection.time': ['وقت المعايرة', 'Time'],
   'inspection.form': ['النموذج', 'Form'],
   // The three sheets, named the way the lab names them: accredited, unaccredited, internal.
+  'inspection.formMissing': ['الفورم مش مسجّل', 'No form recorded'],
+  'inspection.formMissingHint': [
+    'الشهادة دي اتصدرت قبل ما النظام يطلب اختيار الفورم، فمفيش فورم مسجّل عليها. اختار الفورم اللي اطبع عليه، وهيتسجّل على السجل من غير ما يتغيّر أي رقم فيه.',
+    'This certificate was issued before the system required a form, so none is recorded on it. Choose the form it printed on and the record will carry it; nothing else on the record changes.'
+  ],
+  'inspection.formChoose': ['اختار الفورم', 'Choose the form'],
   'inspection.form.accredited': ['معتمد', 'Accredited'],
   'inspection.form.unaccredited': ['غير معتمد', 'Unaccredited'],
   'inspection.form.internal': ['داخلي', 'Internal'],

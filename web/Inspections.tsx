@@ -56,6 +56,24 @@ export default function Inspections() {
     }
   };
 
+  const [savingForm, setSavingForm] = useState<number | null>(null);
+
+  // One press records the form an already-issued certificate printed on. The server stores the
+  // template, and the list reloads from the record itself rather than trusting the screen.
+  const recordForm = async (row: Inspection, form: string) => {
+    if (!form) return;
+    setSavingForm(row.id);
+    setError(null);
+    try {
+      await api.setInspectionForm(row.id, form);
+      await load();
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setSavingForm(null);
+    }
+  };
+
   const [wizardOpen, setWizardOpen] = useState(false);
   const [rows, setRows] = useState<Inspection[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -185,7 +203,32 @@ export default function Inspections() {
                     <tr key={row.id}>
                       <td className="mono" data-label={t('inspection.certificate')}>{row.certificateNumber}</td>
                       <td data-label={t('inspection.form')}>
-                        {row.certificateForm ? t(FORM_LABEL[row.certificateForm]) : '—'}
+                        {row.certificateForm ? (
+                          t(FORM_LABEL[row.certificateForm])
+                        ) : (
+                          /* A record issued before the form was required says so here rather than
+                             printing a dash: a dash reads as "not applicable", and this is a form
+                             nobody chose. One press records it, and the record stops being ambiguous. */
+                          <span className="form-missing">
+                            <span className="pill pill-warn">{t('inspection.formMissing')}</span>
+                            <select
+                              className="input form-missing-select"
+                              value=""
+                              disabled={savingForm === row.id}
+                              title={t('inspection.formMissingHint')}
+                              onChange={(event) => void recordForm(row, event.target.value)}
+                            >
+                              <option value="" disabled>
+                                {t('inspection.formChoose')}
+                              </option>
+                              {Object.entries(FORM_LABEL).map(([key, label]) => (
+                                <option key={key} value={key}>
+                                  {t(label)}
+                                </option>
+                              ))}
+                            </select>
+                          </span>
+                        )}
                       </td>
                       <td data-label={t('inspection.device')}>
                         <Link to={`/equipment/${row.equipmentId}`} className="table-link">

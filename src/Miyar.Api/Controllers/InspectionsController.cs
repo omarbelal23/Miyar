@@ -127,4 +127,18 @@ public class InspectionsController : ControllerBase
         var created = await _service.CreateAsync(request, cancellationToken);
         return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
     }
+
+    /// <summary>
+    /// Records which form an already-issued certificate printed on. For the records that predate the
+    /// rule that a form must be chosen: one press, and the record stops being ambiguous.
+    /// </summary>
+    [HttpPost("{id:int}/form")]
+    public async Task<ActionResult<InspectionDto>> SetForm(
+        int id,
+        [FromBody] SetInspectionFormRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(await _service.SetFormAsync(id, request.Code, cancellationToken));
 }
+
+/// <summary>The form a record's certificate printed on, named by its template code.</summary>
+public sealed record SetInspectionFormRequest(string? Code);

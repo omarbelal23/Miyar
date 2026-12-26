@@ -461,6 +461,9 @@ export const api = {
     fetchBlob(`/equipment/${id}/form.pdf?form=${form}`),
   /** The lab's own form for this job, printed from the template it was issued under. */
   inspectionFormPdf: (id: number) => fetchBlob(`/inspections/${id}/form.pdf`),
+  /** Records which form an already-issued certificate printed on. */
+  setInspectionForm: (id: number, code: string) =>
+    request<Inspection>(`/inspections/${id}/form`, { method: 'POST', body: { code } }),
   exportInspections: (params: { equipmentId?: number; departmentId?: number; search?: string; result?: string; format: 'xlsx' | 'pdf' }) =>
     fetchBlob(`/inspections/export${query({ ...params })}`),
   createInspection: (payload: CreateInspectionRequest) =>
