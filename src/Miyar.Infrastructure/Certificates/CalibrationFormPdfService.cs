@@ -24,7 +24,10 @@ public sealed class CalibrationFormPdfService
     private const string Danger = "#9a2723";
     // The certificate's fields are labelled in English, so a value that is not there is filled in
     // English too: an Arabic placeholder inside an English row reads as a fault to an inspector.
-    private const string Empty = "—  (to be completed)";
+    // A cell the register cannot fill is left blank, the way his paper leaves it. An app's note
+    // printed on a certificate ("to be completed") is not part of his form and reads as our
+    // comment on his document.
+    private const string Empty = "";
 
     private static readonly object FontLock = new();
     private static bool _fontsLoaded;
@@ -414,9 +417,10 @@ public sealed class CalibrationFormPdfService
             // description prints English or not at all. The Arabic stays in the record and on the
             // Arabic sheet.
             var (standardText, standardRange) = SplitStandardRange(data.Standard.Description);
-            var standardDescription = internalForm || HasLatin(standardText)
-                ? OrEmpty(standardText)
-                : Empty;
+            // Every one of his three forms labels its cells in English, so an Arabic standard name
+            // stays off the paper whatever the form: the range below still prints, and the name
+            // remains in the record.
+            var standardDescription = HasLatin(standardText) ? OrEmpty(standardText) : Empty;
             column.Item().Element(c => Pairs(c,
                 (internalForm ? "Noun :" : "Description :", standardDescription),
                 (internalForm ? "Model Number :" : "Type :", OrEmpty(data.Standard.Type))));
@@ -496,23 +500,9 @@ public sealed class CalibrationFormPdfService
                 column.Item().PaddingTop(2).Element(c => PointsTable(c, data));
             }
 
-            if (data.TraceabilityIncomplete || !data.DecisionPossible)
-            {
-                column.Item().PaddingTop(2).Border(1).BorderColor(Danger).Padding(5).Text(text =>
-                {
-                    if (!data.DecisionPossible)
-                    {
-                        text.Span("No decision: ").FontSize(8).Bold().FontColor(Danger);
-                        text.Span("the acceptance limit is not set for this device. ").FontSize(8).FontColor(Danger);
-                    }
-
-                    if (data.TraceabilityIncomplete)
-                    {
-                        text.Span("Traceability incomplete: ").FontSize(8).Bold().FontColor(Danger);
-                        text.Span("no reference standard is recorded for this lab.").FontSize(8).FontColor(Danger);
-                    }
-                });
-            }
+            // No warning box here. None of his three forms carries one, and a red band on a
+            // certificate is our note, not his form: an incomplete traceability or a missing
+            // acceptance limit is reported in the app, not printed over his layout.
 
             column.Item().PaddingTop(6).ShowEntire().Element(c => Signatures(c, data));
         });
@@ -590,8 +580,31 @@ public sealed class CalibrationFormPdfService
                     .Text(header).FontSize(dense ? 6.4f : 7).Bold().FontColor(Accent);
             }
 
-            foreach (var point in data.Points)
+            // His internal sheet is ruled for ten measurements and stays ruled when the lab prints
+            // it to fill by hand, so the rows are drawn to ten and filled where the record has one.
+            var rows = data.Points.ToList();
+            if (internalForm && rows.Count < 10)
             {
+                rows = Enumerable.Range(1, 10)
+                    .Select(i => i <= data.Points.Count ? data.Points[i - 1] : null)
+                    .ToList();
+            }
+
+            for (var r = 0; r < rows.Count; r++)
+            {
+                var point = rows[r];
+
+                if (point is null)
+                {
+                    for (var i = 0; i < columnCount; i++)
+                    {
+                        table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3)
+                            .Text(i == 0 ? (r + 1).ToString() : string.Empty).FontSize(rowFont);
+                    }
+
+                    continue;
+                }
+
                 table.Cell().BorderBottom(1).BorderColor(Line).PaddingVertical(rowPad).PaddingHorizontal(3).Text(point.Position.ToString()).FontSize(rowFont);
 
                 // His unaccredited column is the UUT's own reading, which is what his deviation is
