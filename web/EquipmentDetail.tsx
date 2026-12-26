@@ -170,6 +170,8 @@ export default function EquipmentDetail() {
     { label: t('rec.supplier'), value: dash(device.supplierName) },
     { label: t('rec.item'), value: dash(device.itemName) },
     { label: t('rec.model'), value: dash(device.modelType) },
+    { label: t('equip.manufacture'), value: dash(device.manufacture) },
+    { label: t('equip.resolution'), value: dash(device.resolution) },
     { label: t('rec.serial'), value: <span className="mono">{dash(device.serialNumber)}</span> },
     { label: t('rec.purchase'), value: device.purchaseDate ? formatDate(device.purchaseDate, lang) : '—' },
     { label: t('rec.serviceStart'), value: device.serviceStartDate ? formatDate(device.serviceStartDate, lang) : '—' },
