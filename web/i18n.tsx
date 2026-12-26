@@ -493,6 +493,7 @@ const messages = {
     'نفس الحقول اللي كانت في النظام القديم. اللي مش موجود في الملفات بيتطبع «—» وبيتعبي من هنا.',
     'The same fields the old system kept. A field with no source value shows "—" and is filled in here.'
   ],
+  'equip.recordFormLead': ['سجل الجهاز كما هو في النظام القديم. أي خانة تُترك فارغة تُطبع شرطة، لا صفرًا.', 'The device record as the old system keeps it. A field left empty prints a dash, not a zero.'],
   'rec.deviceCode': ['رقم الجهاز', 'Device number'],
   'rec.classification': ['كود تصنيف الجهاز', 'Device classification code'],
   'rec.deviceType': ['نوع الجهاز', 'Device type'],
@@ -514,6 +515,7 @@ const messages = {
   'rec.purchase': ['تاريخ الشراء', 'Purchase date'],
   'rec.serviceStart': ['تاريخ بدء الخدمة', 'Service start date'],
   'rec.repair': ['كود التصلحية', 'Repair code'],
+  'rec.repairState': ['حالة التصلحية', 'Repair state'],
   'rec.calibrator': ['كود القائم بالمعايرة', 'Calibrating engineer'],
   'rec.notes': ['ملاحظات', 'Notes'],
   'rec.workshop': ['الورشة', 'Workshop'],

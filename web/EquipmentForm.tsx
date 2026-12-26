@@ -25,6 +25,33 @@ interface FormState {
   standardName: string;
   standardCert: string;
   standardDue: string;
+  // ---- البيانات الأساسية: the device's own record, as his old system keeps it ----
+  deviceCode: string;
+  classificationCode: string;
+  activityCode: string;
+  rankCode: string;
+  centreCode: string;
+  responsibleName: string;
+  responsibleRegisterNumber: string;
+  calibrationLocation: string;
+  calibrationLocation2: string;
+  calibrationWeek: string;
+  calibrationYear: string;
+  calibrationWeek2: string;
+  calibrationYear2: string;
+  lastCalibrationDate: string;
+  lastCalibrationDate2: string;
+  lastReportDate: string;
+  purchaseDate: string;
+  serviceStartDate: string;
+  repairCode: string;
+  repairState: string;
+  calibratingEngineer: string;
+  supplierName: string;
+  itemName: string;
+  notes: string;
+  workshop: string;
+  acceptanceCriteria: string;
 }
 
 const EMPTY: FormState = {
@@ -43,7 +70,33 @@ const EMPTY: FormState = {
   acceptancePercent: '',
   standardName: '',
   standardCert: '',
-  standardDue: ''
+  standardDue: '',
+  deviceCode: '',
+  classificationCode: '',
+  activityCode: '',
+  rankCode: '',
+  centreCode: '',
+  responsibleName: '',
+  responsibleRegisterNumber: '',
+  calibrationLocation: '',
+  calibrationLocation2: '',
+  calibrationWeek: '',
+  calibrationYear: '',
+  calibrationWeek2: '',
+  calibrationYear2: '',
+  lastCalibrationDate: '',
+  lastCalibrationDate2: '',
+  lastReportDate: '',
+  purchaseDate: '',
+  serviceStartDate: '',
+  repairCode: '',
+  repairState: '',
+  calibratingEngineer: '',
+  supplierName: '',
+  itemName: '',
+  notes: '',
+  workshop: '',
+  acceptanceCriteria: ''
 };
 
 export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
@@ -110,7 +163,33 @@ export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
           : String(device.acceptancePercentFs),
         standardName: device.referenceStandardName ?? '',
         standardCert: device.referenceStandardCertificate ?? '',
-        standardDue: device.referenceStandardDueAtUtc ? device.referenceStandardDueAtUtc.slice(0, 10) : ''
+        standardDue: device.referenceStandardDueAtUtc ? device.referenceStandardDueAtUtc.slice(0, 10) : '',
+        deviceCode: device.deviceCode ?? '',
+        classificationCode: device.classificationCode ?? '',
+        activityCode: device.activityCode ?? '',
+        rankCode: device.rankCode ?? '',
+        centreCode: device.centreCode ?? '',
+        responsibleName: device.responsibleName ?? '',
+        responsibleRegisterNumber: device.responsibleRegisterNumber ?? '',
+        calibrationLocation: device.calibrationLocation ?? '',
+        calibrationLocation2: device.calibrationLocation2 ?? '',
+        calibrationWeek: device.calibrationWeek === null || device.calibrationWeek === undefined ? '' : String(device.calibrationWeek),
+        calibrationYear: device.calibrationYear === null || device.calibrationYear === undefined ? '' : String(device.calibrationYear),
+        calibrationWeek2: device.calibrationWeek2 === null || device.calibrationWeek2 === undefined ? '' : String(device.calibrationWeek2),
+        calibrationYear2: device.calibrationYear2 === null || device.calibrationYear2 === undefined ? '' : String(device.calibrationYear2),
+        lastCalibrationDate: toDateInputValue(device.lastCalibrationDate ?? null),
+        lastCalibrationDate2: toDateInputValue(device.lastCalibrationDate2 ?? null),
+        lastReportDate: toDateInputValue(device.lastReportDate ?? null),
+        purchaseDate: toDateInputValue(device.purchaseDate ?? null),
+        serviceStartDate: toDateInputValue(device.serviceStartDate ?? null),
+        repairCode: device.repairCode ?? '',
+        repairState: device.repairState ?? '',
+        calibratingEngineer: device.calibratingEngineer ?? '',
+        supplierName: device.supplierName ?? '',
+        itemName: device.itemName ?? '',
+        notes: device.notes ?? '',
+        workshop: device.workshop ?? '',
+        acceptanceCriteria: device.acceptanceCriteria ?? ''
       });
       setVersion(device.version);
       setDepartmentLabel(pick(device.departmentNameAr, device.departmentNameEn));
@@ -164,6 +243,34 @@ export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
         referenceStandardName: form.standardName.trim() || null,
         referenceStandardCertificate: form.standardCert.trim() || null,
         referenceStandardDueAtUtc: form.standardDue ? new Date(`${form.standardDue}T12:00:00Z`).toISOString() : null,
+        // البيانات الأساسية. Empty stays null: the register leaves these blank and the page prints
+        // a dash, which is the truth about the field rather than a zero dressed as a value.
+        deviceCode: form.deviceCode.trim() || null,
+        classificationCode: form.classificationCode.trim() || null,
+        activityCode: form.activityCode.trim() || null,
+        rankCode: form.rankCode.trim() || null,
+        centreCode: form.centreCode.trim() || null,
+        responsibleName: form.responsibleName.trim() || null,
+        responsibleRegisterNumber: form.responsibleRegisterNumber.trim() || null,
+        calibrationLocation: form.calibrationLocation.trim() || null,
+        calibrationLocation2: form.calibrationLocation2.trim() || null,
+        calibrationWeek: form.calibrationWeek.trim() ? Number(form.calibrationWeek) : null,
+        calibrationYear: form.calibrationYear.trim() ? Number(form.calibrationYear) : null,
+        calibrationWeek2: form.calibrationWeek2.trim() ? Number(form.calibrationWeek2) : null,
+        calibrationYear2: form.calibrationYear2.trim() ? Number(form.calibrationYear2) : null,
+        lastCalibrationDate: form.lastCalibrationDate ? fromDateInputValue(form.lastCalibrationDate) : null,
+        lastCalibrationDate2: form.lastCalibrationDate2 ? fromDateInputValue(form.lastCalibrationDate2) : null,
+        lastReportDate: form.lastReportDate ? fromDateInputValue(form.lastReportDate) : null,
+        purchaseDate: form.purchaseDate ? fromDateInputValue(form.purchaseDate) : null,
+        serviceStartDate: form.serviceStartDate ? fromDateInputValue(form.serviceStartDate) : null,
+        repairCode: form.repairCode.trim() || null,
+        repairState: form.repairState.trim() || null,
+        calibratingEngineer: form.calibratingEngineer.trim() || null,
+        supplierName: form.supplierName.trim() || null,
+        itemName: form.itemName.trim() || null,
+        notes: form.notes.trim() || null,
+        workshop: form.workshop.trim() || null,
+        acceptanceCriteria: form.acceptanceCriteria.trim() || null,
         ...(mode === 'edit' && version !== undefined ? { version } : {})
       };
 
@@ -316,6 +423,104 @@ export default function EquipmentForm({ mode }: { mode: 'create' | 'edit' }) {
           {touched && missing ? (
             <p className="form-error">{t('common.required')}</p>
           ) : null}
+
+
+        {/* البيانات الأساسية: every field the device page prints, now fillable here. A field a
+            person can read but cannot type is a field that only ever arrives by import, and the
+            lab has to be able to complete a device from this screen. */}
+        <Card title={t('equip.record')} style={{ marginTop: 18 }}>
+          <p className="tiny muted" style={{ marginBottom: 12 }}>{t('equip.recordFormLead')}</p>
+          <div className="form-grid">
+            <Field label={t('rec.deviceCode')}>
+              <input className="input mono" dir="ltr" value={form.deviceCode} onChange={set('deviceCode')} />
+            </Field>
+            <Field label={t('rec.classification')}>
+              <input className="input mono" dir="ltr" value={form.classificationCode} onChange={set('classificationCode')} />
+            </Field>
+            <Field label={t('rec.activityCode')}>
+              <input className="input mono" dir="ltr" value={form.activityCode} onChange={set('activityCode')} />
+            </Field>
+            <Field label={t('rec.rankCode')}>
+              <input className="input mono" dir="ltr" value={form.rankCode} onChange={set('rankCode')} />
+            </Field>
+            <Field label={t('rec.centre')}>
+              <input className="input mono" dir="ltr" value={form.centreCode} onChange={set('centreCode')} />
+            </Field>
+            <Field label={t('rec.responsible')}>
+              <input className="input" value={form.responsibleName} onChange={set('responsibleName')} />
+            </Field>
+            <Field label={t('rec.responsibleNumber')}>
+              <input className="input mono" dir="ltr" value={form.responsibleRegisterNumber} onChange={set('responsibleRegisterNumber')} />
+            </Field>
+            <Field label={t('rec.place1')}>
+              <input className="input" value={form.calibrationLocation} onChange={set('calibrationLocation')} />
+            </Field>
+            <Field label={t('rec.week')}>
+              <input className="input mono" dir="ltr" inputMode="numeric" value={form.calibrationWeek} onChange={set('calibrationWeek')} />
+            </Field>
+            <Field label={t('rec.year')}>
+              <input className="input mono" dir="ltr" inputMode="numeric" value={form.calibrationYear} onChange={set('calibrationYear')} />
+            </Field>
+            <DateField
+              label={`${t('rec.place1')} · ${t('rec.lastDate')}`}
+              value={form.lastCalibrationDate}
+              onChange={(value) => setForm((current) => ({ ...current, lastCalibrationDate: value }))}
+            />
+            <Field label={t('rec.place2')}>
+              <input className="input" value={form.calibrationLocation2} onChange={set('calibrationLocation2')} />
+            </Field>
+            <Field label={t('rec.week')}>
+              <input className="input mono" dir="ltr" inputMode="numeric" value={form.calibrationWeek2} onChange={set('calibrationWeek2')} />
+            </Field>
+            <Field label={t('rec.year')}>
+              <input className="input mono" dir="ltr" inputMode="numeric" value={form.calibrationYear2} onChange={set('calibrationYear2')} />
+            </Field>
+            <DateField
+              label={`${t('rec.place2')} · ${t('rec.lastDate')}`}
+              value={form.lastCalibrationDate2}
+              onChange={(value) => setForm((current) => ({ ...current, lastCalibrationDate2: value }))}
+            />
+            <DateField
+              label={t('rec.lastReport')}
+              value={form.lastReportDate}
+              onChange={(value) => setForm((current) => ({ ...current, lastReportDate: value }))}
+            />
+            <Field label={t('rec.supplier')}>
+              <input className="input" value={form.supplierName} onChange={set('supplierName')} />
+            </Field>
+            <Field label={t('rec.item')}>
+              <input className="input" value={form.itemName} onChange={set('itemName')} />
+            </Field>
+            <DateField
+              label={t('rec.purchase')}
+              value={form.purchaseDate}
+              onChange={(value) => setForm((current) => ({ ...current, purchaseDate: value }))}
+            />
+            <DateField
+              label={t('rec.serviceStart')}
+              value={form.serviceStartDate}
+              onChange={(value) => setForm((current) => ({ ...current, serviceStartDate: value }))}
+            />
+            <Field label={t('rec.repair')}>
+              <input className="input mono" dir="ltr" value={form.repairCode} onChange={set('repairCode')} />
+            </Field>
+            <Field label={t('rec.repairState')}>
+              <input className="input" value={form.repairState} onChange={set('repairState')} />
+            </Field>
+            <Field label={t('rec.calibrator')}>
+              <input className="input" value={form.calibratingEngineer} onChange={set('calibratingEngineer')} />
+            </Field>
+            <Field label={t('rec.acceptance')}>
+              <input className="input mono" dir="ltr" value={form.acceptanceCriteria} onChange={set('acceptanceCriteria')} />
+            </Field>
+            <Field label={t('rec.workshop')}>
+              <input className="input" value={form.workshop} onChange={set('workshop')} />
+            </Field>
+            <Field label={t('rec.notes')}>
+              <input className="input" value={form.notes} onChange={set('notes')} />
+            </Field>
+          </div>
+        </Card>
 
           <div className="form-actions">
             <button type="submit" className="btn btn-primary" disabled={saving}>

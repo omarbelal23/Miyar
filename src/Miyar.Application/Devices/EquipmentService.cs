@@ -329,6 +329,72 @@ public class EquipmentService
         return _qrCodeService.CreatePng(payload.ScanUrl);
     }
 
+
+    /// <summary>
+    /// Copies the البيانات الأساسية fields from a request onto the device. One place, because the
+    /// create form and the edit form carry the same record and must not drift apart: a field the
+    /// form sends and this method forgets is a field that silently does nothing.
+    /// </summary>
+    private static void ApplyRecord(Equipment equipment, CreateEquipmentRequest request)
+    {
+        equipment.DeviceCode = Trim(request.DeviceCode) ?? equipment.DeviceCode;
+        equipment.ClassificationCode = Trim(request.ClassificationCode);
+        equipment.ActivityCode = Trim(request.ActivityCode);
+        equipment.RankCode = Trim(request.RankCode);
+        equipment.CentreCode = Trim(request.CentreCode);
+        equipment.ResponsibleName = Trim(request.ResponsibleName);
+        equipment.ResponsibleRegisterNumber = Trim(request.ResponsibleRegisterNumber);
+        equipment.CalibrationLocation = Trim(request.CalibrationLocation);
+        equipment.CalibrationLocation2 = Trim(request.CalibrationLocation2);
+        equipment.CalibrationWeek = request.CalibrationWeek;
+        equipment.CalibrationYear = request.CalibrationYear;
+        equipment.CalibrationWeek2 = request.CalibrationWeek2;
+        equipment.CalibrationYear2 = request.CalibrationYear2;
+        equipment.LastCalibrationDate = request.LastCalibrationDate?.ToUniversalTime();
+        equipment.LastCalibrationDate2 = request.LastCalibrationDate2?.ToUniversalTime();
+        equipment.LastReportDate = request.LastReportDate?.ToUniversalTime();
+        equipment.PurchaseDate = request.PurchaseDate?.ToUniversalTime();
+        equipment.ServiceStartDate = request.ServiceStartDate?.ToUniversalTime();
+        equipment.RepairCode = Trim(request.RepairCode);
+        equipment.RepairState = Trim(request.RepairState);
+        equipment.CalibratingEngineer = Trim(request.CalibratingEngineer);
+        equipment.SupplierName = Trim(request.SupplierName);
+        equipment.ItemName = Trim(request.ItemName);
+        equipment.Notes = Trim(request.Notes);
+        equipment.Workshop = Trim(request.Workshop);
+        equipment.AcceptanceCriteria = Trim(request.AcceptanceCriteria);
+    }
+
+    private static void ApplyRecord(Equipment equipment, UpdateEquipmentRequest request)
+    {
+        equipment.DeviceCode = Trim(request.DeviceCode) ?? equipment.DeviceCode;
+        equipment.ClassificationCode = Trim(request.ClassificationCode);
+        equipment.ActivityCode = Trim(request.ActivityCode);
+        equipment.RankCode = Trim(request.RankCode);
+        equipment.CentreCode = Trim(request.CentreCode);
+        equipment.ResponsibleName = Trim(request.ResponsibleName);
+        equipment.ResponsibleRegisterNumber = Trim(request.ResponsibleRegisterNumber);
+        equipment.CalibrationLocation = Trim(request.CalibrationLocation);
+        equipment.CalibrationLocation2 = Trim(request.CalibrationLocation2);
+        equipment.CalibrationWeek = request.CalibrationWeek;
+        equipment.CalibrationYear = request.CalibrationYear;
+        equipment.CalibrationWeek2 = request.CalibrationWeek2;
+        equipment.CalibrationYear2 = request.CalibrationYear2;
+        equipment.LastCalibrationDate = request.LastCalibrationDate?.ToUniversalTime();
+        equipment.LastCalibrationDate2 = request.LastCalibrationDate2?.ToUniversalTime();
+        equipment.LastReportDate = request.LastReportDate?.ToUniversalTime();
+        equipment.PurchaseDate = request.PurchaseDate?.ToUniversalTime();
+        equipment.ServiceStartDate = request.ServiceStartDate?.ToUniversalTime();
+        equipment.RepairCode = Trim(request.RepairCode);
+        equipment.RepairState = Trim(request.RepairState);
+        equipment.CalibratingEngineer = Trim(request.CalibratingEngineer);
+        equipment.SupplierName = Trim(request.SupplierName);
+        equipment.ItemName = Trim(request.ItemName);
+        equipment.Notes = Trim(request.Notes);
+        equipment.Workshop = Trim(request.Workshop);
+        equipment.AcceptanceCriteria = Trim(request.AcceptanceCriteria);
+    }
+
     public async Task<EquipmentDto> CreateAsync(CreateEquipmentRequest request, CancellationToken cancellationToken)
     {
         Validate(request.Label, request.PartNumber, request.SerialNumber, request.Range, request.Accuracy, request.CalibrationIntervalDays);
@@ -358,6 +424,8 @@ public class EquipmentService
             RangeTo = ParseRangeEnds(request.Range).To,
             QrToken = Guid.NewGuid().ToString("N")
         };
+
+        ApplyRecord(equipment, request);
 
         if (request.LastCalibratedAtUtc is not null)
         {
@@ -399,6 +467,7 @@ public class EquipmentService
         equipment.ModelType = Trim(request.ModelType);
         equipment.Manufacture = Trim(request.Manufacture);
         equipment.ResolutionValue = Trim(request.Resolution);
+        ApplyRecord(equipment, request);
         var ends = ParseRangeEnds(equipment.Range);
         equipment.RangeFrom = ends.From ?? equipment.RangeFrom;
         equipment.RangeTo = ends.To ?? equipment.RangeTo;

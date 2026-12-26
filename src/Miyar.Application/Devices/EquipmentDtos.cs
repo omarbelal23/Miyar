@@ -78,7 +78,38 @@ public sealed record CreateEquipmentRequest(
     string? DeviceType = null,
     string? ModelType = null,
     string? Manufacture = null,
-    string? Resolution = null);
+    string? Resolution = null,
+    // ---- البيانات الأساسية ----
+    // The device's full record, as the old system keeps it and as his paper prints it. These are
+    // the same fields the device page displays: a field a person can see but cannot fill is a
+    // field that can only ever arrive by import, and the lab has to be able to complete a device
+    // from the screen without opening a spreadsheet.
+    string? DeviceCode = null,
+    string? ClassificationCode = null,
+    string? ActivityCode = null,
+    string? RankCode = null,
+    string? CentreCode = null,
+    string? ResponsibleName = null,
+    string? ResponsibleRegisterNumber = null,
+    string? CalibrationLocation = null,
+    string? CalibrationLocation2 = null,
+    int? CalibrationWeek = null,
+    int? CalibrationYear = null,
+    int? CalibrationWeek2 = null,
+    int? CalibrationYear2 = null,
+    DateTime? LastCalibrationDate = null,
+    DateTime? LastCalibrationDate2 = null,
+    DateTime? LastReportDate = null,
+    DateTime? PurchaseDate = null,
+    DateTime? ServiceStartDate = null,
+    string? RepairCode = null,
+    string? RepairState = null,
+    string? CalibratingEngineer = null,
+    string? SupplierName = null,
+    string? ItemName = null,
+    string? Notes = null,
+    string? Workshop = null,
+    string? AcceptanceCriteria = null);
 
 public sealed record UpdateEquipmentRequest(
     string Label,
@@ -96,7 +127,33 @@ public sealed record UpdateEquipmentRequest(
     string? DeviceType = null,
     string? ModelType = null,
     string? Manufacture = null,
-    string? Resolution = null);
+    string? Resolution = null,
+    string? DeviceCode = null,
+    string? ClassificationCode = null,
+    string? ActivityCode = null,
+    string? RankCode = null,
+    string? CentreCode = null,
+    string? ResponsibleName = null,
+    string? ResponsibleRegisterNumber = null,
+    string? CalibrationLocation = null,
+    string? CalibrationLocation2 = null,
+    int? CalibrationWeek = null,
+    int? CalibrationYear = null,
+    int? CalibrationWeek2 = null,
+    int? CalibrationYear2 = null,
+    DateTime? LastCalibrationDate = null,
+    DateTime? LastCalibrationDate2 = null,
+    DateTime? LastReportDate = null,
+    DateTime? PurchaseDate = null,
+    DateTime? ServiceStartDate = null,
+    string? RepairCode = null,
+    string? RepairState = null,
+    string? CalibratingEngineer = null,
+    string? SupplierName = null,
+    string? ItemName = null,
+    string? Notes = null,
+    string? Workshop = null,
+    string? AcceptanceCriteria = null);
 
 public sealed record EquipmentQuery(
     int? DepartmentId,
