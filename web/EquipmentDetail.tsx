@@ -185,7 +185,16 @@ export default function EquipmentDetail() {
       )
     },
     { label: t('rec.calibrator'), value: dash(device.calibratingEngineer) },
-    { label: t('rec.acceptance'), value: <span className="mono">{dash(device.acceptanceCriteria)}</span> },
+    {
+      label: t('rec.acceptance'),
+      value: (
+        <span className="mono">
+          {device.acceptancePercentFs && device.acceptancePercentFs > 0
+            ? `${formatNumber(device.acceptancePercentFs, lang)} % FS`
+            : dash(device.acceptanceCriteria)}
+        </span>
+      )
+    },
     { label: t('rec.workshop'), value: dash(device.workshop) },
     { label: t('rec.notes'), value: dash(device.notes) }
   ];
@@ -303,7 +312,20 @@ export default function EquipmentDetail() {
             </div>
           </Card>
 
-          <Card title={t('equip.details')}>
+          {/* One record, not two. The page used to show بيانات الجهاز and البيانات الأساسية as
+              separate cards with nothing saying why the fields were split, and a person reading it
+              could not tell which card was which. This is the device's whole record in his own
+              order: what it measures, where it is and who holds it, then the paperwork he keeps on
+              it. Every field from both cards is here. */}
+          <Card title={t('equip.recordFull')}>
+            <p className="tiny muted" style={{ marginBottom: 10 }}>{t('equip.recordLead')}</p>
+            <div className="readings-actions" style={{ marginBottom: 12 }}>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => void printRecord()}>
+                {t('equip.printRecord')}
+              </button>
+            </div>
+
+            <h3 className="record-section">{t('equip.recordMeasure')}</h3>
             <dl className="field-grid">
               {fields.map((field) => (
                 <div className="field-row" key={field.label}>
@@ -312,29 +334,17 @@ export default function EquipmentDetail() {
                 </div>
               ))}
             </dl>
-          </Card>
 
-
-          {/* The old system's البيانات الأساسية screen, field for field, in its own order: the
-              device and its classification, the centre and the person responsible for it, the two
-              calibration places with their week, year and last date, then the store and repair
-              details. A field the register never carried shows a dash rather than a guess. */}
-          <Card title={t('equip.record')}>
-            <p className="tiny muted" style={{ marginBottom: 10 }}>{t('equip.recordLead')}</p>
-            {/* The same sheet on paper: the certificate's letterhead, the organisation's mark, and
-                these fields in the old system's order. */}
-            <div className="readings-actions" style={{ marginBottom: 12 }}>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => void printRecord()}>
-                {t('equip.printRecord')}
-              </button>
-            </div>
+            <h3 className="record-section">{t('equip.recordPaper')}</h3>
             <dl className="field-grid">
-              {record.map((field) => (
-                <div className="field-row" key={field.label}>
-                  <dt>{field.label}</dt>
-                  <dd>{field.value}</dd>
-                </div>
-              ))}
+              {record
+                .filter((field) => field.label !== t('rec.serial'))
+                .map((field) => (
+                  <div className="field-row" key={field.label}>
+                    <dt>{field.label}</dt>
+                    <dd>{field.value}</dd>
+                  </div>
+                ))}
             </dl>
           </Card>
 

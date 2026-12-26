@@ -497,6 +497,9 @@ const messages = {
 
   'equip.title': ['الأجهزة', 'Equipment'],
   'equip.details': ['بيانات الجهاز', 'Device details'],
+  'equip.recordFull': ['بيانات الجهاز وسجله', 'The device and its record'],
+  'equip.recordMeasure': ['الجهاز والمعايرة', 'The device and its calibration'],
+  'equip.recordPaper': ['البيانات الأساسية', 'The register record'],
   'equip.record': ['البيانات الأساسية', 'Device record'],
   'equip.printRecord': ['طباعة البيانات (PDF)', 'Print the record (PDF)'],
   'equip.recordLead': [
