@@ -79,8 +79,10 @@ public class DashboardService
                 Total = g.Count(),
                 Out = g.Count(d => d.IsOutOfService),
                 NotRecorded = g.Count(d => !d.IsOutOfService && d.LastCalibratedAtUtc == null),
-                Overdue = g.Count(d => !d.IsOutOfService && d.LastCalibratedAtUtc != null && d.NextDueAtUtc != null && d.NextDueAtUtc < now),
-                DueSoon = g.Count(d => !d.IsOutOfService && d.LastCalibratedAtUtc != null && d.NextDueAtUtc != null && d.NextDueAtUtc > now && d.NextDueAtUtc <= dueSoonLimit)
+                // Same rule as the queue: a due date the plan set is a due date whether or not a
+                // calibration was ever recorded against the device.
+                Overdue = g.Count(d => !d.IsOutOfService && d.NextDueAtUtc != null && d.NextDueAtUtc < now),
+                DueSoon = g.Count(d => !d.IsOutOfService && d.NextDueAtUtc != null && d.NextDueAtUtc > now && d.NextDueAtUtc <= dueSoonLimit)
             })
             .OrderBy(g => g.Code)
             .ToListAsync(cancellationToken);

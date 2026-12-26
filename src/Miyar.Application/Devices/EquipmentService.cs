@@ -80,8 +80,12 @@ public class EquipmentService
             dbQuery = state switch
             {
                 CalibrationState.OutOfService => dbQuery.Where(e => e.IsOutOfService),
-                CalibrationState.Overdue => dbQuery.Where(e => !e.IsOutOfService && e.LastCalibratedAtUtc != null && e.NextDueAtUtc != null && e.NextDueAtUtc < now),
-                CalibrationState.DueSoon => dbQuery.Where(e => !e.IsOutOfService && e.LastCalibratedAtUtc != null && e.NextDueAtUtc != null && e.NextDueAtUtc > now && e.NextDueAtUtc <= dueSoonLimit),
+                // A device the plan gives a due date and nobody has ever calibrated is the most
+                // overdue thing in the lab, not an exclusion. Requiring a past calibration here hid
+                // all 444 of them: the plan dates them, the register has no record, and the queue
+                // that exists to show that said nothing at all.
+                CalibrationState.Overdue => dbQuery.Where(e => !e.IsOutOfService && e.NextDueAtUtc != null && e.NextDueAtUtc < now),
+                CalibrationState.DueSoon => dbQuery.Where(e => !e.IsOutOfService && e.NextDueAtUtc != null && e.NextDueAtUtc > now && e.NextDueAtUtc <= dueSoonLimit),
                 CalibrationState.NotRecorded => dbQuery.Where(e => !e.IsOutOfService && e.LastCalibratedAtUtc == null),
                 _ => dbQuery.Where(e => !e.IsOutOfService && (e.NextDueAtUtc == null || e.NextDueAtUtc > dueSoonLimit))
             };

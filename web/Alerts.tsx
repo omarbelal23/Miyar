@@ -19,21 +19,32 @@ export default function Alerts() {
   const [overdue, setOverdue] = useState<Equipment[] | null>(null);
   const [dueSoon, setDueSoon] = useState<Equipment[] | null>(null);
   const [outOfService, setOutOfService] = useState<Equipment[] | null>(null);
+  const [notRecorded, setNotRecorded] = useState<Equipment[] | null>(null);
+  // The list on the page is one page of the queue. The number beside it is how many there really
+  // are: a count that stops at fifty says the lab has fifty problems when it has three hundred.
+  const [notRecordedTotal, setNotRecordedTotal] = useState(0);
   const [faults, setFaults] = useState<Fault[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [late, soon, out, open] = await Promise.all([
+      const [late, soon, out, open, never] = await Promise.all([
         api.listEquipment({ state: 'Overdue', page: 1, pageSize: 50 } as never),
         api.listEquipment({ state: 'DueSoon', page: 1, pageSize: 50 } as never),
         api.listEquipment({ state: 'OutOfService', page: 1, pageSize: 50 } as never),
-        api.listFaults({ status: 'open', page: 1, pageSize: 50 })
+        api.listFaults({ status: 'open', page: 1, pageSize: 50 }),
+        // The plan can give a device a due date while the register holds no calibration for it at
+        // all. That device is work, not silence: it is listed, and it is not counted twice.
+        api.listEquipment({ state: 'NotRecorded', page: 1, pageSize: 50 } as never)
       ]);
+      const shown = new Set<number>();
+      [...late.items, ...soon.items, ...out.items].forEach((device) => shown.add(device.id));
       setOverdue(late.items);
       setDueSoon(soon.items);
       setOutOfService(out.items);
+      setNotRecorded(never.items.filter((device) => !shown.has(device.id)));
+      setNotRecordedTotal(Math.max(0, never.totalCount - shown.size));
       setFaults(open.items);
       setError(null);
     } catch (caught) {
@@ -46,9 +57,9 @@ export default function Alerts() {
   }, [load]);
 
   if (error) return <ErrorNote error={error} onRetry={() => void load()} />;
-  if (!overdue || !dueSoon || !outOfService || !faults) return <Loading label={t('common.loading')} />;
+  if (!overdue || !dueSoon || !outOfService || !faults || !notRecorded) return <Loading label={t('common.loading')} />;
 
-  const total = overdue.length + dueSoon.length + outOfService.length + faults.length;
+  const total = overdue.length + dueSoon.length + outOfService.length + faults.length + notRecordedTotal;
 
   // The line above the list names only what is actually on the page. Promising an open-faults
   // section that is not there reads as a missing section, not as good news.
@@ -56,7 +67,8 @@ export default function Alerts() {
     overdue.length > 0 ? t('alerts.cat.overdue') : '',
     faults.length > 0 ? t('alerts.cat.faults') : '',
     dueSoon.length > 0 ? t('alerts.cat.dueSoon') : '',
-    outOfService.length > 0 ? t('alerts.cat.outOfService') : ''
+    outOfService.length > 0 ? t('alerts.cat.outOfService') : '',
+    notRecordedTotal > 0 ? t('alerts.cat.notRecorded') : ''
   ].filter(Boolean);
 
   const joined = present.length <= 1
@@ -147,6 +159,19 @@ export default function Alerts() {
           {outOfService.length > 0 ? (
             <Card title={t('alerts.outOfService', { n: outOfService.length })}>
               <div className="row-list">{outOfService.map(deviceRow)}</div>
+            </Card>
+          ) : null}
+
+          {/* The plan's dates come from الحصر, so a device can carry a due date with nothing ever
+              recorded against it. That is the largest group in this lab and the one the screen used
+              to hide. */}
+          {notRecorded.length > 0 ? (
+            <Card title={t('alerts.notRecorded', { n: notRecordedTotal })}>
+              <p className="muted small" dir="auto">{t('alerts.notRecordedHint')}</p>
+              {notRecordedTotal > notRecorded.length ? (
+                <p className="muted small" dir="auto">{t('alerts.showingFirst', { n: notRecorded.length, total: notRecordedTotal })}</p>
+              ) : null}
+              <div className="row-list">{notRecorded.map(deviceRow)}</div>
             </Card>
           ) : null}
         </>
