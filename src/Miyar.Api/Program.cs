@@ -539,6 +539,10 @@ using (var scope = app.Services.CreateScope())
         }
     }
 
+    // The lab's own identity and the template's own name: one-time repairs that change nothing
+    // the second time they run, and never overwrite a value the lab typed itself.
+    await Miyar.Api.StartupRepairs.ApplyAsync(db);
+
     if (configuration.GetValue("Database:SeedOnStartup", true))
     {
         var seeded = await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();

@@ -7,6 +7,7 @@ namespace Miyar.Application.Localization;
 public static class MessageKeys
 {
     public const string InspectionNeedsReadings = "inspection.needs_readings";
+    public const string CertificateLabBlockEmpty = "certificate.lab_block_empty";
     public const string InspectionIncompleteReading = "inspection.incomplete_reading";
     public const string StandardNameRequired = "standard.name_required";
 

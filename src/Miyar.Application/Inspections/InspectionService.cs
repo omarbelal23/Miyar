@@ -3,6 +3,7 @@ using Miyar.Application.Abstractions;
 using Miyar.Application.Certificates;
 using Miyar.Application.Common;
 using Miyar.Application.Localization;
+using Miyar.Application.Settings;
 using Miyar.Domain.Common;
 using Miyar.Domain.Entities;
 
@@ -931,6 +932,28 @@ public class InspectionService
         if (!await _db.CertificateTemplates.AsNoTracking().AnyAsync(t => t.Code == templateCode, cancellationToken))
         {
             throw new ValidationException(MessageKeys.InspectionFormUnknown);
+        }
+
+        // A certificate must not issue with a blank LABORATORY DATA block. The block is the lab's
+        // fixed identity, not something typed per certificate, so an empty one prints a sheet that
+        // names no laboratory - and that sheet gets signed and filed. Refusing here says what is
+        // missing; the blank page says nothing until an auditor asks.
+        var labKeys = new[]
+        {
+            LabProfileService.NameArKey, LabProfileService.NameEnKey,
+            LabProfileService.AddressArKey, LabProfileService.AddressEnKey
+        };
+        var lab = await _db.AppSettings.AsNoTracking()
+            .Where(s => labKeys.Contains(s.Key))
+            .ToDictionaryAsync(s => s.Key, s => s.Value, cancellationToken);
+
+        static bool Filled(Dictionary<string, string> values, params string[] keys) =>
+            keys.Any(k => values.TryGetValue(k, out var v) && !string.IsNullOrWhiteSpace(v));
+
+        if (!Filled(lab, LabProfileService.NameArKey, LabProfileService.NameEnKey)
+            || !Filled(lab, LabProfileService.AddressArKey, LabProfileService.AddressEnKey))
+        {
+            throw new ValidationException(MessageKeys.CertificateLabBlockEmpty);
         }
 
         var now = DateTime.UtcNow;
