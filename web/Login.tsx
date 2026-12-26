@@ -155,12 +155,31 @@ export default function Login() {
 
   return (
     <div className="login-v2">
+      {/* The mark is one layout element in one place. Every page inside Miyar opens with this band
+          at the top, and the sign-in screen opened with the mark buried in a panel instead - so the
+          identity moved when the page did, and a phone lost the four organisation lines first. */}
+      <header className="public-bar">
+        <span className="brand">
+          <img className="brand-logo" src="/app/aoi-logo.png" alt="الهيئة العربية للتصنيع" />
+          <span className="brand-ar">معيار</span>
+          <span className="brand-en">Miyar</span>
+        </span>
+        <button
+          type="button"
+          className="lang-btn"
+          onClick={toggle}
+          aria-label={lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
+          title={lang === 'ar' ? 'English' : 'العربية'}
+        >
+          {lang === 'ar' ? 'EN' : 'ع'}
+        </button>
+      </header>
+
       <aside className="login-aside">
         <div className="login-aside-inner">
           {/* Whose laboratory this is, before which system it is: the mark and the four lines
               that name the organisation on every sheet the lab prints. */}
-          <div className="org-badge">
-            <img src="/app/aoi-logo.png" alt="الهيئة العربية للتصنيع" />
+          <div className="org-badge org-badge-text">
             <span className="org-badge-name">
               <b>{t('org.name')}</b>
               {t('org.units')}
@@ -199,14 +218,6 @@ export default function Login() {
         <div className="login-panel">
           <div className="login-panel-top">
             <span className="tiny muted">{t('app.tagline')}</span>
-            <button
-              type="button"
-              className="lang-btn"
-              onClick={toggle}
-              aria-label={lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
-            >
-              {lang === 'ar' ? 'EN' : 'ع'}
-            </button>
           </div>
 
           <h1>{t('login.title')}</h1>

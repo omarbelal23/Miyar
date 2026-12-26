@@ -1704,7 +1704,34 @@ h2 { font-size: 16px; font-weight: 700; letter-spacing: -0.005em; }
 }
 
 /* ---------- login ---------- */
-.login-v2 { min-height: 100vh; display: grid; grid-template-columns: 1.06fr 1fr; background: var(--paper); }
+.login-v2 {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.06fr 1fr;
+  grid-template-rows: auto 1fr;
+  background: var(--paper);
+}
+
+/* The band the sign-in screen shares with every page inside the app: the organisation's mark on
+   one edge, the product's name beside it, the language on the other edge. Sticky, so it is the
+   same element in the same place whether the page is scrolled or not. */
+.public-bar {
+  grid-column: 1 / -1;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 20px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: saturate(1.4) blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.public-bar .brand { display: inline-flex; align-items: center; gap: 8px; }
+.public-bar .brand-en { color: var(--muted); }
+.org-badge-text { gap: 0; }
 
 .login-aside {
   position: relative;
