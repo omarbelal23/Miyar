@@ -194,6 +194,7 @@ const messages = {
   'alerts.faults': ['أعطال مفتوحة ({n})', 'Open faults ({n})'],
   'alerts.dueSoon': ['تستحق قريبًا ({n})', 'Due soon ({n})'],
   'alerts.outOfService': ['خارج الخدمة ({n})', 'Out of service ({n})'],
+  'alerts.cappedAt': ['المعروض أول {n}، والقائمة أطول من كده.', 'Showing the first {n}; the queue is longer.'],
   'alerts.notRecorded': ['لم تُسجَّل لها معايرة ({n})', 'Never calibrated ({n})'],
   'alerts.notRecordedHint': ['الخطة تحدد لها تاريخ استحقاق، وليس في السجل أي معايرة لها.', 'The plan gives these a due date; the register holds no calibration for any of them.'],
   'alerts.cat.notRecorded': ['أجهزة بلا معايرة مسجّلة', 'devices with no calibration recorded'],
@@ -594,7 +595,7 @@ const messages = {
   'dash2.total': ['جهاز في السجل', 'devices in the register'],
   'dash2.totalWhy': ['كل الأجهزة النشطة، في كل الأقسام.', 'Every active device, across all departments.'],
   'dash2.ofTotal': ['من أصل {n}', 'of {n}'],
-  'dash2.ofDepartments': ['من أصل {n} قسم', 'of {n} departments'],
+  'dash2.ofDepartments': ['من إجمالي {n}', 'of {n}'],
   'dash2.ofCalibrated': ['من أصل {n} لها شهادة', 'of the {n} with a certificate'],
   'dash2.recorded': ['لها شهادة معايرة مسجلة', 'have a recorded calibration'],
   'dash2.recordedWhy': [
@@ -606,11 +607,16 @@ const messages = {
     'لا شهادة لها ولا قياس مسجل، فحالتها في النظام «غير مسجل» لا «سليم».',
     'No certificate and no readings, so the system calls them not recorded, not valid.'
   ],
-  'dash2.departments': ['أقسام فيها أجهزة', 'departments holding devices'],
-  'dash2.departmentsWhy': [
-    'باقي الأقسام مسجلة في النظام وفارغة من الأجهزة.',
-    'The remaining departments exist in the system and hold no devices.'
+  'dash2.departments': ['قسم فيه أجهزة', 'departments holding devices'],
+  'dash2.departmentsWhyAll': [
+    'كل قسم مسجّل في النظام عنده أجهزة في الحصر.',
+    'Every department in the system holds devices in the inventory.'
   ],
+  'dash2.departmentsWhySome': [
+    '{n} قسم مسجّل في النظام وفاضي من الأجهزة.',
+    '{n} registered departments hold no devices.'
+  ],
+  'dash2.ofTotalDevices': ['من إجمالي {n} جهاز', 'of {n} devices'],
   'dash2.action': ['محتاج إجراء', 'Needs someone to act'],
   'dash2.overdue': ['شهادتها انتهت', 'certificate has expired'],
   'dash2.overdueWhy': [
@@ -652,6 +658,7 @@ const messages = {
   'dash4.completenessWhy': ['{filled} خانة مكتملة من {possible}. الخانات الناقصة هي بيانات الأجهزة اللي لسه في الورق.', '{filled} fields filled out of {possible}. The missing ones are device details still on paper.'],
   'dash4.planProgress': ['تم {done} من {planned} في خطة {year} — أي {percent}% من الخطة.', '{done} of the {planned} in the {year} plan are done — {percent}% of the plan.'],
   'dash2.recordedWhyPlain': ['الباقي لسه ما اتعملوش.', 'The rest have not been done yet.'],
+  'dash4.otherTypes': ['و{n} أنواع أخرى بـ{devices} جهازًا', 'and {n} more types holding {devices} devices'],
   'dash4.devices': ['{n} جهاز في الحصر', '{n} devices in the inventory'],
   'dash4.recorded': ['{n} معايرة مسجّلة', '{n} calibrations recorded'],
   'dash4.recordedNone': ['لم تُسجَّل أي معايرة بعد', 'no calibration recorded yet'],

@@ -135,6 +135,9 @@ export default function Alerts() {
         <>
           {overdue.length > 0 ? (
             <Card title={t('alerts.overdue', { n: overdue.length })}>
+              {overdue.length >= 50 ? (
+                <p className="muted small" dir="auto">{t('alerts.cappedAt', { n: overdue.length })}</p>
+              ) : null}
               <div className="row-list">{overdue.map(deviceRow)}</div>
             </Card>
           ) : null}
@@ -160,6 +163,9 @@ export default function Alerts() {
 
           {dueSoon.length > 0 ? (
             <Card title={t('alerts.dueSoon', { n: dueSoon.length })}>
+              {dueSoon.length >= 50 ? (
+                <p className="muted small" dir="auto">{t('alerts.cappedAt', { n: dueSoon.length })}</p>
+              ) : null}
               <div className="row-list">{dueSoon.map(deviceRow)}</div>
             </Card>
           ) : null}

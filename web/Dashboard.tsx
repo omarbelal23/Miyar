@@ -230,12 +230,31 @@ export default function Dashboard() {
                 value={withDevices.length}
                 of={t('dash2.ofDepartments', { n: data.departments.length })}
                 title={t('dash2.departments')}
-                why={t('dash2.departmentsWhy')}
+                // The sentence has to be true of this register: when every department holds
+                // devices, "the rest are empty" describes a case that does not exist.
+                why={
+                  withDevices.length === data.departments.length
+                    ? t('dash2.departmentsWhyAll')
+                    : t('dash2.departmentsWhySome', { n: data.departments.length - withDevices.length })
+                }
               />
               <Figure
                 value={data.byType?.length ?? null}
+                of={t('dash2.ofTotalDevices', { n: total })}
                 title={t('dash3.types')}
-                why={(data.byType ?? []).slice(0, 3).map((type) => `${type.deviceType} (${type.total})`).join(' · ')}
+                // The three biggest types by name, and the remainder in words: three counts that
+                // add up to less than the headline leave the reader doing arithmetic that does not
+                // reach the total.
+                why={(() => {
+                  const types = data.byType ?? [];
+                  const top = types.slice(0, 3);
+                  const rest = types.slice(3);
+                  const restDevices = rest.reduce((sum, type) => sum + type.total, 0);
+                  const named = top.map((type) => `${type.deviceType} (${type.total})`).join(' · ');
+                  return rest.length > 0
+                    ? `${named} · ${t('dash4.otherTypes', { n: rest.length, devices: restDevices })}`
+                    : named;
+                })()}
               />
               <Figure
                 value={calibrated}
