@@ -3452,3 +3452,18 @@ html, body {
 @media (max-width: 900px) {
   .dept-table-head, .dept-table-row { grid-template-columns: 1.6fr repeat(6, minmax(0, 1fr)); font-size: 11px; }
 }
+
+/* The department breakdown reads as sentences, one line per department: the numbers sit inside
+   the words that say what they count, so nothing needs a legend or a second look. */
+.dept-list { list-style: none; margin: 0; padding: 0; }
+.dept-item { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.dept-item:last-child { border-bottom: 0; }
+.dept-item-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.dept-item-name { font-weight: 600; font-size: 14px; }
+.dept-item-code { font-size: 11px; color: var(--muted); }
+.dept-item-line { margin: 4px 0 8px; font-size: 13px; color: var(--ink-2); line-height: 1.7; }
+.dept-item-progress { display: flex; align-items: center; gap: 10px; }
+.dept-item-track { flex: 1; height: 6px; background: #e8eef0; border-radius: 999px; overflow: hidden; }
+.dept-item-track > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.dept-item-count { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.dept-total-line { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line-strong); font-size: 13px; font-weight: 600; }
