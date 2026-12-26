@@ -136,6 +136,9 @@ public sealed class CalibrationFormPdfService
 
     private static string OrEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? Empty : value!;
 
+    /// <summary>His limits print tight: "23±5 °C", not "23 ± 5 °C". The cell is his, the spacing is his.</summary>
+    private static string Tight(string value) => value.Replace(" ± ", "±").Replace(" ±", "±").Replace("± ", "±");
+
     /// <summary>
     /// The device's kind in the sheet's own language. The register names a type in Arabic; the
     /// certificate's cells are English, so the type's English name prints where the lab has given
@@ -214,9 +217,23 @@ public sealed class CalibrationFormPdfService
         page.Margin(16);
         page.DefaultTextStyle(style => style.FontFamily("Amiri").FontSize(8.5f).FontColor(Ink));
 
-        page.Header().Element(header => Letterhead(header, data));
+        // His internal sheet carries no organisation header at all - no four English lines, no four
+        // Arabic lines, no mark - so the internal form prints none. His unaccredited page 1 carries no
+        // footer and no page line either; its footer is on page 2.
+        var internalForm = data.TemplateCode == "N/523/4-A";
+        var pageOneFooter = data.TemplateCode != "F/AD.P/11/01";
+
+        if (!internalForm)
+        {
+            page.Header().Element(header => Letterhead(header, data));
+        }
+
         page.Content().PaddingTop(4).Element(content => CertificateBody(content, data));
-        page.Footer().Element(footer => Footer(footer, data));
+
+        if (pageOneFooter)
+        {
+            page.Footer().Element(footer => Footer(footer, data, showPageNumber: !internalForm));
+        }
     }
 
     private static byte[]? _logo;
@@ -260,8 +277,9 @@ public sealed class CalibrationFormPdfService
 
                 row.RelativeItem().AlignCenter().Column(center =>
                 {
-                    // His results page captions the accreditation line with the word "Calibration".
-                    if (captioned)
+                    // His pages caption the accreditation line with the word "Calibration" wherever
+                    // the number prints, on page 1 and page 2 alike.
+                    if (captioned || !string.IsNullOrWhiteSpace(data.AccreditationNumber))
                     {
                         center.Item().AlignCenter().Text("Calibration").FontSize(8).Bold();
                     }
@@ -328,11 +346,15 @@ public sealed class CalibrationFormPdfService
                 // inside it. Left to the renderer, the figures come out reversed or split ("5 0").
                 column.Item().AlignCenter().Text(text =>
                 {
-                    text.Span("الظروف البيئية للمعايرة ( ").FontSize(8).DirectionFromRightToLeft();
-                    text.Span(Isolate(OrEmpty(data.TemperatureLimits))).FontSize(8);
-                    text.Span(" · ").FontSize(8).DirectionFromRightToLeft();
-                    text.Span(Isolate(OrEmpty(data.HumidityLimits))).FontSize(8);
-                    text.Span(" )").FontSize(8).DirectionFromRightToLeft();
+                    // His internal sheet prints the band inside the brackets, humidity first, then the
+                    // Arabic caption. Each value is isolated on its own, and the separator no longer
+                    // shares a span with a value: "50" printed "5 0" when it did.
+                    text.Span("( ").FontSize(8);
+                    text.Span(Isolate(Tight(OrEmpty(data.HumidityLimits)))).FontSize(8);
+                    text.Span("  ").FontSize(8);
+                    text.Span(Isolate(Tight(OrEmpty(data.TemperatureLimits)))).FontSize(8);
+                    text.Span(" ) ").FontSize(8);
+                    text.Span("الظروف البيئية للمعايرة").FontSize(8).DirectionFromRightToLeft();
                 });
             }
 
@@ -340,7 +362,7 @@ public sealed class CalibrationFormPdfService
             {
                 column.Item().Row(row =>
                 {
-                    row.RelativeItem().Element(c => PartyBlock(c, "LABORATORY DATA", data.Lab));
+                    row.RelativeItem().Element(c => PartyBlock(c, "LABORATROY DATA", data.Lab));
                     row.ConstantItem(8);
                     row.RelativeItem().Element(c => PartyBlock(c, "CUSTOMER DATA", data.Customer));
                 });
@@ -359,10 +381,10 @@ public sealed class CalibrationFormPdfService
                     // environmental line at all.
                     // The band is the template's permitted range, not a measurement taken during the
                     // job, so the label says so: the reader was taking a constant for a reading.
-                    (internalForm ? "Environmental Conditions :" : "Environmental Conditions (permitted) :", internalForm
+                    ("Environmental Conditions :", internalForm
                         ? $"Temperature: {(data.TemperatureC is null ? Empty : $"{N(data.TemperatureC)} °C")} · "
                           + $"R. Humidity: {(data.HumidityPercent is null ? Empty : $"{N(data.HumidityPercent)} % RH")}"
-                        : $"Temperature:{OrEmpty(data.TemperatureLimits)} / R. Humidity :{OrEmpty(data.HumidityLimits)}"),
+                        : $"Temperature:{Tight(OrEmpty(data.TemperatureLimits))} / R. Humidity :{Tight(OrEmpty(data.HumidityLimits))}"),
                     ("Calibration date :", D(data.CalibrationDateUtc))));
                 column.Item().Element(c => Pairs(c,
                     internalForm ? ("R. Humidity :", OrEmpty(data.HumidityLimits)) : ("", ""),
@@ -387,10 +409,12 @@ public sealed class CalibrationFormPdfService
             // His internal form carries no Manufacture row and calls the model row "Model Number".
             column.Item().Element(c => Pairs(c,
                 ("Serial Number :", OrEmpty(data.Device.SerialNumber)),
-                internalForm ? ("", "") : ("Manufacturer :", OrEmpty(data.Device.Manufacture))));
+                internalForm ? ("", "") : ("Manufacture :", OrEmpty(data.Device.Manufacture))));
+            // His accredited cell pairs the model/type with the range (B17 "Model Number / Type",
+            // E17 "Range"); his internal sheet pairs the range with the model number.
             column.Item().Element(c => Pairs(c,
-                ("Range :", OrEmpty(data.Device.Range)),
-                internalForm ? ("Model Number :", OrEmpty(data.Device.ModelType)) : ("Type :", OrEmpty(data.Device.ModelType))));
+                internalForm ? ("Range :", OrEmpty(data.Device.Range)) : ("Type :", OrEmpty(data.Device.ModelType)),
+                internalForm ? ("Model Number :", OrEmpty(data.Device.ModelType)) : ("Range :", OrEmpty(data.Device.Range))));
             // His page 1 has no resolution cell in the UUT block; the internal form keeps it,
             // because that is where the reader works with the instrument.
             column.Item().Element(c => Pairs(c,
@@ -449,7 +473,7 @@ public sealed class CalibrationFormPdfService
                     // it prints only when the description does.
                     // A registered standard carries its range as a field; the typed name is only where
                     // the old department text kept it.
-                    ("Range :", standardDescription == Empty ? Empty : OrEmpty(data.Standard.Range ?? standardRange))));
+                    ("", "")));
 
                 column.Item().PaddingTop(2).Element(c => SectionTitle(c, "TRACEABILITY STATEMENT"));
 
@@ -638,24 +662,56 @@ public sealed class CalibrationFormPdfService
         });
     }
 
+    /// <summary>
+    /// His sign-off block, cell for cell: the caption, then Name, Sign and Position under it, with the
+    /// position title he prints and the Name line left blank for handwriting. No account name, no stored
+    /// inspector name and no staff name prints here on any of the three forms - his own sheet prints a
+    /// person's name on a blank form, and a certificate signed by a fixed name is signed by nobody who
+    /// did the work. Who created the record stays in the database as the audit trail.
+    /// </summary>
     private static void Signatures(IContainer container, CalibrationFormData data)
     {
+        // His unaccredited sheet stars the approval caption: "*Approved by".
+        var starred = data.TemplateCode == "F/AD.P/11/01";
+
         container.Row(row =>
         {
             foreach (var signature in data.Signatures.OrderBy(s => s.Slot))
             {
+                var role = starred && signature.Role.Contains("Approved", StringComparison.OrdinalIgnoreCase)
+                    ? "*" + signature.Role
+                    : signature.Role;
+
                 row.RelativeItem().PaddingRight(8).Column(column =>
                 {
-                    column.Item().Text(signature.Role).FontSize(7.5f).FontColor(Muted);
-                    column.Item().PaddingTop(2).LineHorizontal(0.8f).LineColor(Line);
-                    column.Item().PaddingTop(1).Text(OrEmpty(signature.Name)).FontSize(8.5f).Bold();
-                    column.Item().Text(OrEmpty(signature.Position)).FontSize(7).FontColor(Muted);
+                    column.Item().Text(role).FontSize(7.5f).FontColor(Muted);
+
+                    // His internal sheet prints the caption and nothing under it: no Name, no Sign,
+                    // no Position. The block is a line to sign on, not a form to fill in.
+                    if (data.TemplateCode == "N/523/4-A")
+                    {
+                        column.Item().PaddingTop(2).LineHorizontal(0.8f).LineColor(Line);
+                        return;
+                    }
+
+                    column.Item().PaddingTop(1).Text(text =>
+                    {
+                        text.Span("Name : ").FontSize(7).FontColor(Muted);
+                        text.Span(Empty).FontSize(8);
+                    });
+                    column.Item().PaddingTop(2).Text(text => text.Span("Sign : ").FontSize(7).FontColor(Muted));
+                    column.Item().PaddingTop(1).LineHorizontal(0.8f).LineColor(Line);
+                    column.Item().PaddingTop(2).Text(text =>
+                    {
+                        text.Span("Position : ").FontSize(7).FontColor(Muted);
+                        text.Span(OrEmpty(signature.Position)).FontSize(7.5f);
+                    });
                 });
             }
         });
     }
 
-    private static void Footer(IContainer container, CalibrationFormData data, bool includeText = true)
+    private static void Footer(IContainer container, CalibrationFormData data, bool includeText = true, bool showPageNumber = true)
     {
         container.Column(column =>
         {
@@ -667,13 +723,20 @@ public sealed class CalibrationFormPdfService
             column.Item().BorderTop(1).BorderColor(Line).PaddingTop(3).Row(row =>
             {
                 row.RelativeItem().Text(data.TemplateCode).FontSize(7).FontColor(Muted);
-                row.RelativeItem().AlignCenter().Text(text =>
+                if (showPageNumber)
                 {
-                    text.Span("Page No : ").FontSize(7).FontColor(Muted);
-                    text.CurrentPageNumber().FontSize(7).FontColor(Muted);
-                    text.Span(" of ").FontSize(7).FontColor(Muted);
-                    text.TotalPages().FontSize(7).FontColor(Muted);
-                });
+                    row.RelativeItem().AlignCenter().Text(text =>
+                    {
+                        text.Span("Page No : ").FontSize(7).FontColor(Muted);
+                        text.CurrentPageNumber().FontSize(7).FontColor(Muted);
+                        text.Span(" /").FontSize(7).FontColor(Muted);
+                        text.TotalPages().FontSize(7).FontColor(Muted);
+                    });
+                }
+                else
+                {
+                    row.RelativeItem();
+                }
                 // One language, the sheet's own. The Arabic stamp that sat in this corner printed
                 // its numbers the wrong way round on an English page ("2 / 1 صفحة"); the Arabic
                 // sheet carries its own footer.
@@ -736,15 +799,27 @@ public sealed class CalibrationFormPdfService
                     }
                 });
 
-                // His column names, in his order and his words.
-                foreach (var header in new[]
+                // His header, in his two rows: the group on top, the cell's own word underneath.
+                // The group cells span the columns they cover, so nothing has to wrap to fit.
+                table.Cell().RowSpan(2).Background("#eef4f1").PaddingVertical(1).PaddingHorizontal(2)
+                    .AlignMiddle().Text("M").FontSize(headFont).Bold().FontColor(Accent);
+                // Only M spans both rows. UUT sits on the group row and its cell's own word sits
+                // under it, exactly as his B10/C10-C12 cells are laid out.
+                table.Cell().Background("#eef4f1").PaddingVertical(1).PaddingHorizontal(2)
+                    .Text("UUT").FontSize(headFont).Bold().FontColor(Accent);
+                table.Cell().ColumnSpan(2).Background("#eef4f1").PaddingVertical(1).PaddingHorizontal(2)
+                    .Text("Reference Readings").FontSize(headFont - 0.6f).Bold().FontColor(Accent);
+                table.Cell().Background("#eef4f1").PaddingVertical(1).PaddingHorizontal(2)
+                    .Text("Mean Value").FontSize(headFont - 0.6f).Bold().FontColor(Accent);
+                table.Cell().Background("#eef4f1").PaddingVertical(1).PaddingHorizontal(2)
+                    .Text("Measurement").FontSize(headFont - 0.6f).Bold().FontColor(Accent);
+                table.Cell().Background("#eef4f1").PaddingVertical(1).PaddingHorizontal(2)
+                    .Text("Expanded").FontSize(headFont - 0.6f).Bold().FontColor(Accent);
+
+                foreach (var header in new[] { "Nominal Reading", "M1", "M2", "Miw", "Deviation", "Uncertainint" })
                 {
-                    "M", "UUT Nominal Reading", "Reference Readings M1", "Reference Readings M2",
-                    "Mean Value Miw = ∑M/2", "Measurement Deviation ΔP = Miw − pe", "Expanded Uncertainty U"
-                })
-                {
-                    table.Cell().Background("#eef4f1").PaddingVertical(2).PaddingHorizontal(3)
-                        .Text(header).FontSize(headFont).Bold().FontColor(Accent);
+                    table.Cell().Background("#eef4f1").PaddingVertical(1).PaddingHorizontal(2)
+                        .Text(header).FontSize(headFont - 1.1f).Bold().FontColor(Accent);
                 }
 
                 // The unit row his sheet carries under the headings: one unit per column.
@@ -812,25 +887,30 @@ public sealed class CalibrationFormPdfService
                     .FontColor(data.Tolerance is null ? Danger : Accent);
             });
 
-            // One signature on this sheet, as on his.
+            // One signature on this sheet, as on his: the caption, Name, Sign and Position, name blank.
             var first = data.Signatures.OrderBy(s => s.Slot).FirstOrDefault();
             column.Item().PaddingTop(4).Column(signature =>
             {
                 signature.Item().Text("Calibrated by :").FontSize(headFont).FontColor(Muted);
-                signature.Item().PaddingTop(1).Text(OrEmpty(first?.Name)).FontSize(rowFont + 1).Bold();
-                signature.Item().PaddingTop(2).LineHorizontal(0.8f).LineColor(Line);
-                signature.Item().Text("Sign").FontSize(headFont - 0.5f).FontColor(Muted);
-                signature.Item().PaddingTop(2).Text(OrEmpty(first?.Position)).FontSize(rowFont);
+                signature.Item().PaddingTop(1).Text(text =>
+                {
+                    text.Span("Name : ").FontSize(headFont).FontColor(Muted);
+                    text.Span(Empty).FontSize(rowFont + 0.6f);
+                });
+                signature.Item().PaddingTop(2).Text(text => text.Span("Sign : ").FontSize(headFont).FontColor(Muted));
+                signature.Item().PaddingTop(1).LineHorizontal(0.8f).LineColor(Line);
+                signature.Item().PaddingTop(2).Text(text =>
+                {
+                    text.Span("Position : ").FontSize(headFont).FontColor(Muted);
+                    text.Span(OrEmpty(first?.Position)).FontSize(rowFont);
+                });
             });
 
+            // His second page carries the uncertainty paragraph and no footer: the accreditation
+            // sentence is printed once, on page 1, as his sheet has it.
             column.Item().PaddingTop(6).Text(
                     "The reported expanded uncertainty is based on a standard uncertainty multiplied by a coverage factor K = 2, providing a level of confidence of approximately 95%.")
                 .FontSize(dense ? 6.6f : 7.2f).FontColor(Muted);
-
-            if (!string.IsNullOrWhiteSpace(data.FooterText))
-            {
-                column.Item().PaddingTop(3).Text(data.FooterText!).FontSize(dense ? 6.2f : 6.8f).FontColor(Muted);
-            }
         });
 
         page.Footer().Element(footer => Footer(footer, data, includeText: false));
@@ -878,7 +958,6 @@ public sealed class CalibrationFormPdfService
         page.Content().PaddingTop(6).Column(column =>
         {
             column.Spacing(4);
-            column.Item().AlignCenter().Text("Calibration results").FontSize(12).Bold();
 
             column.Item().Element(c => Pairs(c,
                 ("Description :", OrEmpty(data.Device.Description)),
@@ -914,10 +993,18 @@ public sealed class CalibrationFormPdfService
             column.Item().PaddingTop(4).Column(signature =>
             {
                 signature.Item().Text("Calibrated by :").FontSize(7).FontColor(Muted);
-                signature.Item().PaddingTop(1).Text(OrEmpty(first?.Name)).FontSize(9).Bold();
-                signature.Item().PaddingTop(2).LineHorizontal(0.8f).LineColor(Line);
-                signature.Item().Text("Sign").FontSize(6.5f).FontColor(Muted);
-                signature.Item().PaddingTop(2).Text(OrEmpty(first?.Position)).FontSize(8);
+                signature.Item().PaddingTop(1).Text(text =>
+                {
+                    text.Span("Name : ").FontSize(7).FontColor(Muted);
+                    text.Span(Empty).FontSize(8.5f);
+                });
+                signature.Item().PaddingTop(2).Text(text => text.Span("Sign : ").FontSize(7).FontColor(Muted));
+                signature.Item().PaddingTop(1).LineHorizontal(0.8f).LineColor(Line);
+                signature.Item().PaddingTop(2).Text(text =>
+                {
+                    text.Span("Position : ").FontSize(7).FontColor(Muted);
+                    text.Span(OrEmpty(first?.Position)).FontSize(8);
+                });
             });
 
             column.Item().PaddingTop(6).Text(
