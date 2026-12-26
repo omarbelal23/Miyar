@@ -539,6 +539,15 @@ const messages = {
   ],
   'equip.department': ['القسم', 'Department'],
   'equip.interval': ['دورة المعايرة (أيام)', 'Calibration interval (days)'],
+  'equip.forms': ['طباعة الشهادة', 'Print the certificate'],
+  'equip.formsLead': [
+    'اختار الفورم اللي محتاجه. هيطبع بيانات الجهاز اللي انت واقف عليه في نفس فورم الشهادة، فاضي للتعبئة لو الجهاز لسه ماتعايرش.',
+    'Pick the form you need. It prints this device\'s data in that form, blank to fill in by hand when the device has no calibration yet.'
+  ],
+  'cert.form.accredited': ['شهادة معايرة معتمدة', 'Accredited certificate'],
+  'cert.form.unaccredited': ['شهادة معايرة غير معتمدة', 'Non-accredited certificate'],
+  'cert.form.internal': ['شهادة معايرة داخلية', 'Internal certificate'],
+  'cert.form.hint': ['الفورم', 'Form'],
   'equip.lastCalibrated': ['آخر معايرة', 'Last calibrated'],
   'equip.nextDue': ['الاستحقاق القادم', 'Next due'],
   'equip.state': ['الحالة', 'State'],

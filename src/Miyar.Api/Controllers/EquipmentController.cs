@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Miyar.Application.Abstractions;
 using Miyar.Application.Common;
 using Miyar.Application.Devices;
+using Miyar.Application.Inspections;
 using Miyar.Infrastructure.Certificates;
 using Miyar.Infrastructure.Backups;
 
@@ -19,12 +20,21 @@ public class EquipmentController : ControllerBase
     private readonly EquipmentService _service;
     private readonly IApplicationDbContext _db;
     private readonly DeviceRecordPdfService _recordPdf;
+    private readonly InspectionService _inspections;
+    private readonly CalibrationFormPdfService _formPdf;
 
-    public EquipmentController(EquipmentService service, IApplicationDbContext db, DeviceRecordPdfService recordPdf)
+    public EquipmentController(
+        EquipmentService service,
+        IApplicationDbContext db,
+        DeviceRecordPdfService recordPdf,
+        InspectionService inspections,
+        CalibrationFormPdfService formPdf)
     {
         _service = service;
         _db = db;
         _recordPdf = recordPdf;
+        _inspections = inspections;
+        _formPdf = formPdf;
     }
 
     /// <summary>
@@ -40,6 +50,35 @@ public class EquipmentController : ControllerBase
         var pdf = _recordPdf.Render(data);
         return File(pdf, "application/pdf", $"{data.DeviceCode ?? data.Label}-record.pdf");
     }
+
+    /// <summary>
+    /// One of the lab's three certificate forms for this device, printed blank and filled with what
+    /// the register holds about it. The lab hands these out to be written on, so nothing here is
+    /// issued: no certificate number and no date. The form is chosen by the caller - accredited,
+    /// unaccredited or internal - and each prints its own header, footer, form number and signature
+    /// block, exactly as the lab's paper does.
+    /// </summary>
+    [HttpGet("{id:int}/form.pdf")]
+    public async Task<IActionResult> Form(int id, [FromQuery] string? form, CancellationToken cancellationToken)
+    {
+        var code = CertificateFormCode(form);
+        var data = await _inspections.GetBlankFormAsync(id, code, cancellationToken);
+        var pdf = _formPdf.Render(data);
+        var label = data.Device.Code ?? data.Device.Description ?? id.ToString();
+        var suffix = CertificateForm.KeyFor(data.TemplateCode) ?? "form";
+        return File(pdf, "application/pdf", $"{label}-{suffix}.pdf");
+    }
+
+    /// <summary>
+    /// The form the caller asked for, by the name the app uses or by the form's own number. An
+    /// unknown or missing value falls back to the accredited form, which is the lab's default.
+    /// </summary>
+    private static string CertificateFormCode(string? form) => (form ?? string.Empty).Trim().ToLowerInvariant() switch
+    {
+        "unaccredited" or "f/ad.p/11/01" => CertificateForm.UnaccreditedCode,
+        "internal" or "n/523/4-a" => CertificateForm.InternalCode,
+        _ => CertificateForm.AccreditedCode
+    };
 
     /// <summary>
     /// The whole register as one CSV, uncapped. This is the second copy of the devices that does

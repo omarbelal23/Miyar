@@ -115,6 +115,20 @@ export default function EquipmentDetail() {
     downloadBlob(blob, `${device.deviceCode ?? device.label}-record.pdf`);
   };
 
+  // The lab's three certificate forms, printed for the device he is standing on. Each prints its
+  // own header, footer, form number and signature block; the device's data fills the cells the
+  // register holds, and a device with no calibration yet prints the form blank to be written on.
+  const certificateForms = [
+    { key: 'accredited' as const, code: 'F/AD.P/11/03', label: 'cert.form.accredited' as const },
+    { key: 'unaccredited' as const, code: 'F/AD.P/11/01', label: 'cert.form.unaccredited' as const },
+    { key: 'internal' as const, code: 'N/523/4-A', label: 'cert.form.internal' as const }
+  ];
+
+  const printForm = async (form: 'accredited' | 'unaccredited' | 'internal') => {
+    const blob = await api.deviceFormPdf(equipmentId, form);
+    downloadBlob(blob, `${device.deviceCode ?? device.label}-${form}.pdf`);
+  };
+
   // A value that is not in the register prints as a dash, never as a blank that reads like a zero.
   const dash = (value: string | number | null | undefined) =>
     value === null || value === undefined || String(value).trim() === '' ? '—' : String(value);
@@ -277,6 +291,23 @@ export default function EquipmentDetail() {
                 </div>
               ))}
             </dl>
+          </Card>
+
+          <Card title={t('equip.forms')}>
+            <p className="tiny muted" style={{ marginBottom: 10 }}>{t('equip.formsLead')}</p>
+            <div className="readings-actions">
+              {certificateForms.map((form) => (
+                <button
+                  key={form.key}
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => void printForm(form.key)}
+                >
+                  <span>{t(form.label)}</span>
+                  <span className="mono tiny muted" dir="ltr">{form.code}</span>
+                </button>
+              ))}
+            </div>
           </Card>
 
           {/* The old system's البيانات الأساسية screen, field for field, in its own order: the

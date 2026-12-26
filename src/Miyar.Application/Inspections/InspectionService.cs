@@ -620,6 +620,126 @@ public class InspectionService
     /// The laboratory's identity as it prints: the English name and address where the lab has given
     /// them, the Arabic otherwise, and the telephone and fax lines as typed.
     /// </summary>
+    /// <summary>
+    /// A blank copy of one of the lab's three forms, carrying this device's data.
+    ///
+    /// The lab prints these to fill in by hand. Most of the register has never been calibrated, and
+    /// a form that cannot be printed until a calibration exists is a form nobody can use, so nothing
+    /// here is issued: no certificate number, no issue date, no readings. Everything the register
+    /// does hold about the device is in its cell.
+    /// </summary>
+    public async Task<CalibrationFormData> GetBlankFormAsync(
+        int equipmentId,
+        string templateCode,
+        CancellationToken cancellationToken)
+    {
+        var equipment = await _db.Equipment
+            .AsNoTracking()
+            .Include(e => e.Department)
+            .FirstOrDefaultAsync(e => e.Id == equipmentId, cancellationToken);
+
+        if (equipment is null || !CanSee(equipment.DepartmentId))
+        {
+            throw new NotFoundException(MessageKeys.EquipmentNotFound, equipmentId);
+        }
+
+        var template = await _db.CertificateTemplates
+            .AsNoTracking()
+            .Include(t => t.Signatures)
+            .FirstOrDefaultAsync(t => t.Code == templateCode, cancellationToken)
+            ?? await _db.CertificateTemplates.AsNoTracking().Include(t => t.Signatures)
+                .FirstAsync(t => t.Code == CertificateForm.AccreditedCode, cancellationToken);
+
+        var department = equipment.Department;
+
+        var standardRecord = department?.ReferenceStandardId is int standardId
+            ? await _db.ReferenceStandards.AsNoTracking().FirstOrDefaultAsync(s => s.Id == standardId, cancellationToken)
+            : null;
+
+        var accuracyClass = equipment.AcceptancePercentFs
+            ?? await TypePercentAsync(equipment.DeviceType, cancellationToken);
+
+        var fullScale = equipment.RangeFrom is not null && equipment.RangeTo is not null
+            ? equipment.RangeTo - equipment.RangeFrom
+            : null;
+
+        var tolerance = accuracyClass is > 0 && fullScale is > 0
+            ? Math.Round(accuracyClass.Value / 100m * fullScale.Value, 6)
+            : (decimal?)null;
+
+        var lab = await LabPartyAsync(cancellationToken);
+
+        return new CalibrationFormData(
+            TemplateCode: template.Code,
+            TemplateName: template.Name,
+            AccreditationBody: template.AccreditationBody,
+            AccreditationNumber: template.AccreditationNumber,
+            FooterText: template.FooterText,
+            TwoRuns: template.RequiresTwoRuns,
+            Drift: template.RequiresDrift,
+            Budget: template.RequiresUncertaintyBudget,
+            EnvironmentMode: template.EnvironmentMode,
+            ToleranceBasis: template.ToleranceBasis,
+            // A number is issued to a certificate, not to a blank form.
+            CertificateNumber: string.Empty,
+            // No date either: the sheet is printed to be filled and dated by the person holding it.
+            IssueDateUtc: default,
+            CalibrationDateUtc: default,
+            DueDateUtc: null,
+            ReceivingDateUtc: null,
+            Procedure: template.DefaultProcedure,
+            Place: department?.NameEn ?? department?.NameAr,
+            TemperatureLimits: "23 ± 5 °C",
+            HumidityLimits: "50 ± 30 %",
+            Lab: lab,
+            Customer: new FormParty(null, null, null, null),
+            Device: new FormDevice(
+                equipment.DeviceType,
+                equipment.Label,
+                equipment.SerialNumber,
+                equipment.Range,
+                equipment.Manufacture,
+                equipment.ModelType,
+                equipment.ResolutionValue,
+                accuracyClass,
+                "% FS",
+                await TypeEnglishNameAsync(equipment.DeviceType, cancellationToken)),
+            Standard: new FormStandard(
+                standardRecord?.Description ?? standardRecord?.Name ?? department?.ReferenceStandardDescription,
+                standardRecord?.ModelType ?? department?.ReferenceStandardType,
+                standardRecord?.SerialNumber ?? department?.ReferenceStandardSerial,
+                standardRecord?.Uncertainty ?? department?.ReferenceStandardUncertainty,
+                standardRecord?.UncertaintyUnit ?? department?.ReferenceStandardUncertaintyUnit,
+                standardRecord?.Resolution ?? department?.ReferenceStandardResolution,
+                standardRecord?.CertificateDueAtUtc,
+                standardRecord?.Range,
+                standardRecord?.Accuracy,
+                standardRecord?.AccuracyUnit),
+            TemperatureC: null,
+            HumidityPercent: null,
+            TemperatureStartC: null,
+            TemperatureEndC: null,
+            ZeroBeforeM1: null,
+            ZeroBeforeM2: null,
+            ZeroAfterThirdRun: null,
+            ReferenceZeroDeviation: null,
+            Points: Array.Empty<FormPoint>(),
+            Signatures: template.Signatures.OrderBy(s => s.Slot)
+                .Select(s => new FormSignature(s.Slot, s.Role, s.Position, null))
+                .ToList(),
+            Tolerance: tolerance,
+            AccuracyClassPercent: accuracyClass,
+            Unit: equipment.Unit,
+            PreviousCertificateNumber: null,
+            PreviousCertificateDateUtc: null,
+            VerificationUrl: null,
+            VerificationCode: null,
+            TraceabilityIncomplete: standardRecord is null
+                && string.IsNullOrWhiteSpace(department?.ReferenceStandardName)
+                && string.IsNullOrWhiteSpace(department?.ReferenceStandardDescription),
+            DecisionPossible: true);
+    }
+
     private async Task<FormParty> LabPartyAsync(CancellationToken cancellationToken)
     {
         var keys = new[]

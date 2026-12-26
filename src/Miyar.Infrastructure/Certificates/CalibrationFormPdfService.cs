@@ -127,8 +127,12 @@ public sealed class CalibrationFormPdfService
 
     // The certificate is an English sheet: its dates are English dates, spelled so no reader has
     // to guess which number is the day. The Arabic sentence that quotes a date asks for DArabic.
-    private static string D(DateTime? value) => value is null ? Empty : PrintedDate.DayEnglish(value.Value);
-    private static string DArabic(DateTime? value) => value is null ? Empty : PrintedDate.Day(value.Value);
+    // A date nobody entered leaves its cell blank: a form printed to be filled by hand must not
+    // carry a date the app made up when it was printed.
+    private static string D(DateTime? value) =>
+        value is null || value.Value == default ? Empty : PrintedDate.DayEnglish(value.Value);
+    private static string DArabic(DateTime? value) =>
+        value is null || value.Value == default ? Empty : PrintedDate.Day(value.Value);
 
     private static string OrEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? Empty : value!;
 
