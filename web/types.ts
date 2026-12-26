@@ -410,6 +410,24 @@ export interface Dashboard {
   recentInspections: Inspection[];
   inspections: InspectionStats;
   trend: MonthlyTrend[];
+  // The lab's three sheets: the inventory, the plan, what has actually happened.
+  planYear?: number;
+  plannedTotal?: number;
+  executedTotal?: number;
+  planByMonth?: PlanMonth[];
+  byType?: DeviceTypeCount[];
+  planLoaded?: boolean;
+}
+
+export interface PlanMonth {
+  month: number;
+  planned: number;
+  executed: number;
+}
+
+export interface DeviceTypeCount {
+  deviceType: string;
+  total: number;
 }
 
 // ---- faults ----

@@ -204,6 +204,54 @@ public class DashboardService
             })
             .ToList();
 
+        // ---- الحصر، الخطة، اللي حصل ----
+        // The plan is the due dates the register holds; the execution is the calibrations recorded
+        // against them. The plan year is the year those due dates fall in, not today's year: a lab
+        // working through a 2027 plan in December 2026 is planning next year, not this one.
+        var plannedDevices = visibleDevices.Where(e => e.NextDueAtUtc != null);
+        var planYear = await plannedDevices
+            .Select(e => e.NextDueAtUtc!.Value.Year)
+            .OrderByDescending(year => year)
+            .FirstOrDefaultAsync(cancellationToken);
+        var planLoaded = planYear != 0;
+
+        var planStart = new DateTime(planYear == 0 ? labNow.Year : planYear, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var planEnd = planStart.AddYears(1);
+
+        var plannedTotal = planLoaded
+            ? await plannedDevices.CountAsync(e => e.NextDueAtUtc >= planStart && e.NextDueAtUtc < planEnd, cancellationToken)
+            : 0;
+
+        var plannedRows = planLoaded
+            ? await plannedDevices
+                .Where(e => e.NextDueAtUtc >= planStart && e.NextDueAtUtc < planEnd)
+                .GroupBy(e => e.NextDueAtUtc!.Value.Month)
+                .Select(g => new { Month = g.Key, Total = g.Count() })
+                .ToListAsync(cancellationToken)
+            : new List<dynamic>().Select(_ => new { Month = 0, Total = 0 }).ToList();
+
+        var executedRows = await inspections
+            .Where(i => i.InspectedAtUtc >= planStart && i.InspectedAtUtc < planEnd)
+            .GroupBy(i => i.InspectedAtUtc.Month)
+            .Select(g => new { Month = g.Key, Total = g.Count() })
+            .ToListAsync(cancellationToken);
+
+        var executedTotal = executedRows.Sum(r => r.Total);
+
+        var planByMonth = Enumerable.Range(1, 12)
+            .Select(month => new PlanMonthDto(
+                month,
+                plannedRows.Where(r => r.Month == month).Sum(r => r.Total),
+                executedRows.Where(r => r.Month == month).Sum(r => r.Total)))
+            .ToList();
+
+        var byType = await visibleDevices
+            .GroupBy(e => e.DeviceType)
+            .Select(g => new DeviceTypeCountDto(g.Key ?? "", g.Count()))
+            .ToListAsync(cancellationToken);
+
+        byType = byType.OrderByDescending(t => t.Total).ThenBy(t => t.DeviceType).ToList();
+
         var from = utcNow.AddDays(-30);
         var passed30 = await inspections.CountAsync(i => i.InspectedAtUtc >= from && i.Passed, cancellationToken);
         var failed30 = await inspections.CountAsync(i => i.InspectedAtUtc >= from && !i.Passed, cancellationToken);
@@ -224,7 +272,13 @@ public class DashboardService
             outOfServiceList,
             recent,
             new InspectionStatsDto(passed30 + failed30, passed30, failed30, thisYear),
-            trend);
+            trend,
+            planYear,
+            plannedTotal,
+            executedTotal,
+            planByMonth,
+            byType,
+            planLoaded);
     }
 
     private static DashboardDeviceDto ToDeviceDto(

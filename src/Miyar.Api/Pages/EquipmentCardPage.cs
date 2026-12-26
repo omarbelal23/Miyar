@@ -113,11 +113,16 @@ public static class EquipmentCardPage
     background: #0b6b5b; color: #fff; font-weight: 600; text-decoration: none;
   }
   footer { padding: 14px 22px 20px; background: #f8fafb; border-top: 1px solid #e6ebf0; font-size: 13px; color: #5b6b7a; }
+  .org-mark { width: 34px; height: 34px; object-fit: contain; }
+  .org-line { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; }
+  .org-line .org-name { font-size: 11px; line-height: 1.35; color: #5b6b7a; }
+  .org-line .org-name b { display: block; color: #0b6b5b; font-weight: 700; }
 </style>
 </head>
 <body>
   <div class="card">
     <header>
+      <div class="org-line"><img class="org-mark" src="/aoi-logo.png" alt="الهيئة العربية للتصنيع" /><span class="org-name"><b>الهيئة العربية للتصنيع</b>مصنع الطائرات · قطاع الجودة · الإدارة العامة للمعامل</span></div>
       <div class="brand">
         <span>معيار · Miyar</span>
         <a href="?lang={{otherLanguage}}">{{otherLabel}}</a>

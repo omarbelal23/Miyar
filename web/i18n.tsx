@@ -8,6 +8,8 @@ import { setRequestLanguage, type Lang } from './client';
  */
 const messages = {
   'app.name': ['معيار', 'Miyar'],
+  'org.name': ['الهيئة العربية للتصنيع', 'Arab Organization for Industrialization'],
+  'org.units': ['مصنع الطائرات · قطاع الجودة · الإدارة العامة للمعامل', 'Aircraft Factory · Quality Sector · Gen Department Lab'],
   'app.tagline': ['نظام إدارة المعايرة والفحص', 'Calibration and inspection management'],
 
   'nav.dashboard': ['المتابعة', 'Overview'],
@@ -539,6 +541,101 @@ const messages = {
   ],
   'equip.department': ['القسم', 'Department'],
   'equip.interval': ['دورة المعايرة (أيام)', 'Calibration interval (days)'],
+  'dash3.gapTitle': ['الفجوة: الخطة مقابل اللي اتحقق', 'The gap: planned against executed'],
+  'dash3.gapFigure': ['{n} جهاز', '{n} devices'],
+  'dash3.gapLine': [
+    'مستحق في خطة {year} ولسه مفيش له معايرة مسجلة.',
+    'due in the {year} plan with no calibration recorded against them.'
+  ],
+  'dash3.gapOf': ['من أصل {total} جهاز في خطة {year}', 'of the {total} devices the {year} plan makes due'],
+  'dash3.executedLabel': ['معايرة مسجلة في {year}', 'calibrations recorded in {year}'],
+  'dash3.planMissing': ['الخطة لم تُحمّل', 'The plan has not been loaded'],
+  'dash3.planMissingWhy': [
+    'السجل مافيهوش تواريخ استحقاق، فمفيش خطة تتقاس ضدها. مفيش رقم هنا لأن مفيش حاجة تتقاس.',
+    'The register carries no due dates, so there is no plan to measure against. No figure is shown because there is nothing to measure.'
+  ],
+  'dash3.inventory': ['الحصر: إيه اللي في السجل', 'Inventory: what the register holds'],
+  'dash3.types': ['أنواع الأجهزة', 'Device types'],
+  'dash3.planTitle': ['الخطة: المستحق شهريًا في {year}', 'The plan: due month by month in {year}'],
+  'dash3.planPlanned': ['مستحق', 'due'],
+  'dash3.planExecuted': ['اتعمل', 'done'],
+  'dash3.planNote': [
+    'التواريخ دي جاية من ورقة الحصر. أعمدة الخطة نفسها (Plan / Exe) في ملف الخطة فاضية، فالنظام بيقيس على التواريخ اللي في السجل.',
+    'These dates come from the inventory sheet. The plan file own Plan/Exe columns are empty, so the system measures against the dates the register holds.'
+  ],
+  'dash3.executedWhy': [
+    'الشهادات الصادرة داخل سنة الخطة {year}، مش كل الشهادات.',
+    'Certificates issued inside the {year} plan year, not every certificate.'
+  ],
+  'dash2.ofPlanned': ['من أصل {n} في الخطة', 'of the {n} in the plan'],
+  'dash3.executed': ['اللي حصل فعلًا', 'What has actually happened'],
+  'dash2.lead': [
+    'كل رقم على الصفحة معرّف: بيعد إيه، ومن إجمالي إيه. النطاق: {scope}.',
+    'Every figure below says what it counts and what it is counted out of. Scope: {scope}.'
+  ],
+  'dash2.record': ['السجل: إيه اللي عندنا', 'The register: what we hold'],
+  'dash2.total': ['جهاز في السجل', 'devices in the register'],
+  'dash2.totalWhy': ['كل الأجهزة النشطة، في كل الأقسام.', 'Every active device, across all departments.'],
+  'dash2.ofTotal': ['من أصل {n}', 'of {n}'],
+  'dash2.ofDepartments': ['من أصل {n} قسم', 'of {n} departments'],
+  'dash2.ofCalibrated': ['من أصل {n} لها شهادة', 'of the {n} with a certificate'],
+  'dash2.recorded': ['لها شهادة معايرة مسجلة', 'have a recorded calibration'],
+  'dash2.recordedWhy': [
+    'أي {share}% من السجل. الباقي لم يدخل النظام بعد.',
+    'That is {share}% of the register. The rest has never been entered.'
+  ],
+  'dash2.notRecorded': ['لم تُعاير بعد', 'not calibrated yet'],
+  'dash2.notRecordedWhy': [
+    'لا شهادة لها ولا قياس مسجل، فحالتها في النظام «غير مسجل» لا «سليم».',
+    'No certificate and no readings, so the system calls them not recorded, not valid.'
+  ],
+  'dash2.departments': ['أقسام فيها أجهزة', 'departments holding devices'],
+  'dash2.departmentsWhy': [
+    'باقي الأقسام مسجلة في النظام وفارغة من الأجهزة.',
+    'The remaining departments exist in the system and hold no devices.'
+  ],
+  'dash2.action': ['محتاج إجراء', 'Needs someone to act'],
+  'dash2.overdue': ['شهادتها انتهت', 'certificate has expired'],
+  'dash2.overdueWhy': [
+    'تاريخ الاستحقاق عدّى ومافيش معايرة جديدة، فالجهاز لا يجوز استخدامه في معايرة معتمدة.',
+    'The due date has passed with no new calibration, so the device cannot be used for accredited work.'
+  ],
+  'dash2.dueSoon': ['تنتهي خلال ٣٠ يوم', 'expire within 30 days'],
+  'dash2.dueSoonWhy': [
+    'لازم تتحجز في خطة الشهر ده قبل ما تنتهي.',
+    'These need booking into this month plan before the date passes.'
+  ],
+  'dash2.outOfService': ['خارج الخدمة', 'out of service'],
+  'dash2.outOfServiceWhy': [
+    'نتيجة فحص راسبة أو عطل مفتوح، لحد ما تُعاير من جديد.',
+    'A failed result or an open fault, until it is recalibrated.'
+  ],
+  'dash2.last30': ['معايرة في آخر ٣٠ يوم', 'calibrations in the last 30 days'],
+  'dash2.last30Why': ['كل شهادة صادرة في الشهر الأخير.', 'Every certificate issued in the last month.'],
+  'dash2.attentionLine': ['{n} جهاز محتاج إجراء دلوقتي.', '{n} devices need action now.'],
+  'dash2.quietReason': [
+    'مفيش جهاز متأخر ولا قريب، لأن {n} من {total} جهاز لسه مالوش شهادة، فمالوش تاريخ استحقاق.',
+    'Nothing is overdue or due soon: {n} of {total} devices have no certificate, so they carry no due date.'
+  ],
+  'dash2.listTitle': ['الأجهزة اللي محتاجة إجراء', 'Devices needing action'],
+  'dash2.listEmpty': ['مفيش جهاز محتاج إجراء', 'Nothing needs action'],
+  'dash2.listEmptyHint': [
+    'القائمة بتتعبى لما جهاز يقرب استحقاقه أو يخرج من الخدمة. {n} جهاز لسه مالوش شهادة.',
+    'This fills when a device nears its due date or leaves service. {n} devices have no certificate yet.'
+  ],
+  'dash2.recentTitle': ['آخر المعايرات', 'Recent calibrations'],
+  'dash2.recentEmpty': ['لسه مفيش معايرة مسجلة', 'No calibration recorded yet'],
+  'dash2.recentEmptyHint': [
+    'أول شهادة تتسجل هتظهر هنا ببياناتها.',
+    'The first certificate recorded appears here with its details.'
+  ],
+  'dash2.deptTitle': ['الأجهزة بالأقسام', 'Devices by department'],
+  'dash2.deptName': ['القسم', 'Department'],
+  'dash2.deptDevices': ['أجهزة', 'Devices'],
+  'dash2.deptCalibrated': ['لها شهادة', 'Calibrated'],
+  'dash2.deptOverdue': ['متأخرة', 'Overdue'],
+  'dash2.deptDueSoon': ['تنتهي خلال ٣٠ يوم', 'Due in 30 days'],
+  'dash2.deptTotal': ['الإجمالي', 'Total'],
   'equip.forms': ['طباعة الشهادة', 'Print the certificate'],
   'equip.formsLead': [
     'اختار الفورم اللي محتاجه. هيطبع بيانات الجهاز اللي انت واقف عليه في نفس فورم الشهادة، فاضي للتعبئة لو الجهاز لسه ماتعايرش.',

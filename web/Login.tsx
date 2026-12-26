@@ -157,6 +157,15 @@ export default function Login() {
     <div className="login-v2">
       <aside className="login-aside">
         <div className="login-aside-inner">
+          {/* Whose laboratory this is, before which system it is: the mark and the four lines
+              that name the organisation on every sheet the lab prints. */}
+          <div className="org-badge">
+            <img src="/app/aoi-logo.png" alt="الهيئة العربية للتصنيع" />
+            <span className="org-badge-name">
+              <b>{t('org.name')}</b>
+              {t('org.units')}
+            </span>
+          </div>
           <div className="login-head">
             <div className="login-mark">
               <span className="ar">معيار</span>

@@ -33,6 +33,15 @@ public sealed record DashboardDeviceDto(
     string StateEn,
     bool IsOutOfService);
 
+/// <summary>
+/// One month of the plan year: how many devices the plan makes due in it, and how many were
+/// actually calibrated in it. The two numbers side by side are the gap the lab lives with.
+/// </summary>
+public sealed record PlanMonthDto(int Month, int Planned, int Executed);
+
+/// <summary>How many devices the register holds of one type.</summary>
+public sealed record DeviceTypeCountDto(string DeviceType, int Total);
+
 /// <summary>One month of inspection activity: how many passed, how many failed.</summary>
 public sealed record MonthlyTrendDto(string Month, int Passed, int Failed, int Total, int PassRate);
 
@@ -57,4 +66,18 @@ public sealed record DashboardDto(
     IReadOnlyList<DashboardDeviceDto> OutOfServiceList,
     IReadOnlyList<InspectionDto> RecentInspections,
     InspectionStatsDto Inspections,
-    IReadOnlyList<MonthlyTrendDto> Trend);
+    IReadOnlyList<MonthlyTrendDto> Trend,
+    // ---- the lab's own three sheets: الحصر، الخطة، اللي حصل ----
+    // The year the plan is about, taken from the due dates the register actually holds.
+    int PlanYear = 0,
+    // Devices the plan makes due in PlanYear.
+    int PlannedTotal = 0,
+    // Calibrations recorded inside PlanYear.
+    int ExecutedTotal = 0,
+    // PlanYear month by month: planned against executed.
+    IReadOnlyList<PlanMonthDto>? PlanByMonth = null,
+    // The register's devices by type, largest first.
+    IReadOnlyList<DeviceTypeCountDto>? ByType = null,
+    // False when the register holds no due date at all, so the screen can say the plan has not
+    // been loaded instead of drawing twelve confident zeroes.
+    bool PlanLoaded = false);

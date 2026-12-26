@@ -167,7 +167,15 @@ export default function Layout() {
         <Outlet />
       </main>
 
+      {/* The footer carries the organisation the way the header does, so a page printed from the
+          app and a page read on screen carry the same four lines. */}
       <footer className="app-footer">
+        <span className="footer-org">
+          <img src="/app/aoi-logo.png" alt="الهيئة العربية للتصنيع" />
+          <span>
+            <b>{t('org.name')}</b> · {t('org.units')}
+          </span>
+        </span>
         <span>
           {t('app.name')} · {t('app.tagline')}
         </span>

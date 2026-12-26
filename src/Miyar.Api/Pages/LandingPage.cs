@@ -81,11 +81,16 @@ public static class LandingPage
   .card-text { display: block; font-size: 14px; color: #5b6b7a; }
   .card-go { display: block; margin-top: 10px; font-size: 13px; color: #0b6b5b; }
   footer { margin-top: 36px; font-size: 13px; color: #6b7b8a; text-align: center; }
+  .org-mark { width: 34px; height: 34px; object-fit: contain; }
+  .org-line { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; }
+  .org-line .org-name { font-size: 11px; line-height: 1.35; color: #5b6b7a; }
+  .org-line .org-name b { display: block; color: #0b6b5b; font-weight: 700; }
 </style>
 </head>
 <body>
   <div class="wrap">
     <header>
+      <div class="org-line"><img class="org-mark" src="/aoi-logo.png" alt="الهيئة العربية للتصنيع" /><span class="org-name"><b>الهيئة العربية للتصنيع</b>مصنع الطائرات · قطاع الجودة · الإدارة العامة للمعامل</span></div>
       <div class="brand">
         <span class="ar">معيار</span>
         <span class="en">Miyar</span>

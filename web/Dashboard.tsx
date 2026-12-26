@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from './client';
 import type { Dashboard as DashboardData, DashboardDevice, Inspection } from './types';
@@ -8,65 +8,45 @@ import { formatDate } from './format';
 import { Card, EmptyState, ErrorNote, Loading, PageHeader, StateChip } from './ui';
 import CalibrationWizard from './CalibrationWizard';
 
-/** Numbers settle instead of snapping, unless the reader asked for reduced motion. */
-function useCountUp(target: number | null, duration = 700): number | null {
-  const [value, setValue] = useState<number | null>(target === null ? null : 0);
-  const frame = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (target === null) {
-      setValue(null);
-      return;
-    }
-
-    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
-      setValue(target);
-      return;
-    }
-
-    const start = performance.now();
-    const step = (now: number) => {
-      const progress = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setValue(Math.round(target * eased));
-      if (progress < 1) frame.current = requestAnimationFrame(step);
-    };
-
-    frame.current = requestAnimationFrame(step);
-    return () => {
-      if (frame.current !== null) cancelAnimationFrame(frame.current);
-    };
-  }, [target, duration]);
-
-  return value;
-}
-
-function ComplianceRing({ value, label }: { value: number; label: string }) {
-  const radius = 62;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (Math.min(100, Math.max(0, value)) / 100) * circumference;
-
-  return (
-    <div className="ov-ring">
-      <svg viewBox="0 0 150 150" role="img" aria-label={`${value}%`}>
-        <circle className="ring-track" cx="75" cy="75" r={radius} />
-        <circle
-          className="ring-value"
-          cx="75"
-          cy="75"
-          r={radius}
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-        />
-      </svg>
-      <div className="ring-center">
-        <span className="ring-number">{Math.round(value)}%</span>
-        {/* A percentage of what: without this the reader sees "100%" and has to hunt for the
-            caption to learn it is a percentage of one device. */}
-        <span className="ring-label">{label}</span>
-      </div>
+/**
+ * One figure, and the sentence that makes it mean something.
+ *
+ * A number on this page is only allowed here if it can say, in the same breath, what it counts
+ * and what it is counted out of. "100%" alone was the complaint, and it was right: a percentage
+ * with no denominator is a decoration.
+ */
+function Figure({
+  value,
+  title,
+  why,
+  of,
+  tone,
+  to
+}: {
+  value: number | null;
+  title: string;
+  why: string;
+  of?: string;
+  tone?: 'alert' | 'good';
+  to?: string;
+}) {
+  const body = (
+    <div className={`fig${tone ? ` is-${tone}` : ''}`}>
+      <span className="fig-top">
+        <span className="fig-num">{value === null ? '—' : value.toLocaleString()}</span>
+        {of ? <span className="fig-of">{of}</span> : null}
+      </span>
+      <span className="fig-title">{title}</span>
+      <span className="fig-why">{why}</span>
     </div>
+  );
+
+  return to ? (
+    <Link className="fig-link" to={to}>
+      {body}
+    </Link>
+  ) : (
+    body
   );
 }
 
@@ -92,7 +72,6 @@ function DeviceRow({ device }: { device: DashboardDevice }) {
 
 function InspectionRow({ inspection }: { inspection: Inspection }) {
   const { t, lang } = useLanguage();
-  const date = new Date(inspection.inspectedAtUtc);
 
   return (
     <Link className="row-link" to={`/equipment/${inspection.equipmentId}`}>
@@ -118,7 +97,6 @@ export default function Dashboard() {
   const { user, isAdmin } = useAuth();
 
   const [data, setData] = useState<DashboardData | null>(null);
-  const [mine, setMine] = useState<Inspection[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
@@ -126,12 +104,8 @@ export default function Dashboard() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [overview, myPage] = await Promise.all([
-        api.dashboard(),
-        api.listInspections({ mine: true, pageSize: 5 })
-      ]);
+      const overview = await api.dashboard();
       setData(overview);
-      setMine(myPage.items);
       setUpdatedAt(new Date());
     } catch (caught) {
       setError(caught);
@@ -144,24 +118,33 @@ export default function Dashboard() {
     void load();
   }, [load]);
 
-  const scope = isAdmin ? t('dash.allDepartments') : pick(user?.departmentNameAr, user?.departmentNameEn);
-  const compliance = useCountUp(data ? data.complianceRate : null, 900);
-  const attention = data ? data.dueSoon + data.overdue : null;
-  const total = useCountUp(data ? data.totalEquipment : null, 700);
-  const attentionCount = useCountUp(attention, 760);
-  const outCount = useCountUp(data ? data.outOfService : null, 820);
-
   if (loading) return <Loading label={t('common.loading')} />;
   if (error) return <ErrorNote error={error} onRetry={() => void load()} />;
   if (!data) return null;
 
-  const maxTrend = Math.max(1, ...data.trend.map((month) => month.total));
+  const scope = isAdmin ? t('dash.allDepartments') : pick(user?.departmentNameAr, user?.departmentNameEn);
+  const total = data.totalEquipment;
+  const calibrated = data.recordedEquipment ?? 0;
+  const notRecorded = data.notRecorded ?? 0;
+  const share = total > 0 ? Math.round((calibrated * 1000) / total) / 10 : 0;
+  const withDevices = data.departments.filter((department) => department.total > 0);
+  const planYear = data.planYear ?? 0;
+  const planned = data.plannedTotal ?? 0;
+  const executed = data.executedTotal ?? 0;
+  const planLoaded = (data.planLoaded ?? false) && planned > 0;
+  // The gap is the plan minus what was actually recorded against it. Never negative: a lab that
+  // calibrated more than the plan asked is not "minus five behind".
+  const gap = Math.max(0, planned - executed);
+  const attention = data.dueSoon + data.overdue;
+  const attentionList = [...data.outOfServiceList, ...data.dueThisWeekList].filter(
+    (device, index, all) => all.findIndex((other) => other.id === device.id) === index
+  );
 
   return (
     <>
       <PageHeader
         title={t('dash.title')}
-        lead={t('dash.lead', { scope })}
+        lead={t('dash2.lead', { scope })}
         actions={
           <div className="dash-actions">
             <button type="button" className="btn btn-primary btn-lg" onClick={() => setWizardOpen(true)}>
@@ -188,179 +171,184 @@ export default function Dashboard() {
         }
       />
 
-      {data.totalEquipment === 0 ? (
+      {total === 0 ? (
         <Card>
           <EmptyState title={t('dash.emptyTitle')} hint={t('dash.emptyBody')} />
         </Card>
       ) : (
         <>
-          <section className="ov-grid reveal">
-            <div className="ov-figure">
-              <ComplianceRing
-                value={compliance ?? 0}
-                label={t('dash.ringOf', { n: data.recordedEquipment ?? 0 })}
-              />
-
-              <div className="ov-copy">
-                <p className="ov-headline">
-                  {attention && attention > 0
-                    ? t('dash.headlineAttention', { n: attention })
-                    : (data.notRecorded ?? 0) > 0
-                      ? t('dash.headlinePartlyRecorded', { n: data.notRecorded ?? 0 })
-                      : t('dash.headlineClear')}
-                </p>
-
-                <div className="ov-stats">
-                  <div className="ov-stat">
-                    <span className="ov-num">{total === null ? '—' : total.toLocaleString()}</span>
-                    <span className="ov-stat-label">{t('dash.total')}</span>
+          {/* The gap first: the plan says what is due, the record says what was done, and the
+              distance between them is the one thing the head of the lab needs on opening. */}
+          <section className={`gap-card${planLoaded && gap > 0 ? ' is-alert' : ''}`}>
+            {planLoaded ? (
+              <>
+                <div className="gap-head">
+                  <h2>{t('dash3.gapTitle')}</h2>
+                  <span className="tiny muted">{t('dash3.gapOf', { total: planned, year: planYear })}</span>
+                </div>
+                <div className="gap-body">
+                  <div className="gap-figure">
+                    <span className="gap-num">{gap.toLocaleString()}</span>
+                    <span className="gap-say">{t('dash3.gapLine', { year: planYear })}</span>
                   </div>
-                  <div className={`ov-stat ${attention ? 'is-alert' : ''}`}>
-                    <span className="ov-num">{attentionCount === null ? '—' : attentionCount.toLocaleString()}</span>
-                    <span className="ov-stat-label">{t('dash.attentionShort')}</span>
-                  </div>
-                  <div className={`ov-stat ${data.outOfService ? 'is-alert' : ''}`}>
-                    <span className="ov-num">{outCount === null ? '—' : outCount.toLocaleString()}</span>
-                    <span className="ov-stat-label">{t('dash.outofservice')}</span>
-                  </div>
-                  <div className="ov-stat">
-                    <span className="ov-num">{data.departments.length.toLocaleString()}</span>
-                    <span className="ov-stat-label">{t('dash.departments')}</span>
+                  <div className="gap-executed">
+                    <span className="gap-exec-num">{executed.toLocaleString()}</span>
+                    <span className="gap-exec-say">{t('dash3.executedLabel', { year: planYear })}</span>
                   </div>
                 </div>
-
-                <p className="tiny" style={{ color: 'rgba(234,243,239,.55)' }}>
-                  {t('dash.complianceHint')}
-                </p>
-                {/* The validity figure has a denominator, and the screen says what it is: a register
-                    imported from a plan sheet is not a lab at 0.2%, it is a lab with almost nothing
-                    recorded yet. */}
-                <p className="tiny" style={{ color: 'rgba(234,243,239,.7)' }}>
-                  {t('dash.recordedLine', {
-                    recorded: data.recordedEquipment ?? 0,
-                    total: data.totalEquipment,
-                    missing: data.notRecorded ?? 0
-                  })}
-                </p>
+                <div className="gap-bar" role="img" aria-label={`${executed} / ${planned}`}>
+                  <span style={{ width: `${planned > 0 ? (executed / planned) * 100 : 0}%` }} />
+                </div>
+              </>
+            ) : (
+              <div className="gap-head">
+                <h2>{t('dash3.planMissing')}</h2>
+                <p className="tiny muted">{t('dash3.planMissingWhy')}</p>
               </div>
-            </div>
+            )}
+          </section>
 
-            <div className="ov-side">
-              <Card title={t('dash.trend')}>
-                <div className="trend">
-                  {data.trend.map((month) => (
-                    <div className={`trend-col ${month.total === 0 ? 'is-empty' : ''}`} key={month.month}>
-                      {month.total === 0 ? (
-                        <div className="trend-empty" title={t('dash.noInspections')}>
-                          <span aria-hidden="true">—</span>
-                        </div>
-                      ) : (
-                        <div className="trend-bars" title={`${month.passed} / ${month.failed}`}>
-                          <span
-                            className="trend-bar fail"
-                            style={{ height: `${(month.failed / maxTrend) * 100}%` }}
-                          />
-                          <span
-                            className="trend-bar pass"
-                            style={{ height: `${(month.passed / maxTrend) * 100}%` }}
-                          />
-                        </div>
-                      )}
-                      <span className="trend-label">
-                        {new Date(`${month.month}-01T00:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', {
-                          month: 'short',
-                          timeZone: 'UTC'
-                        })}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <div className="trend-legend">
-                  <span><i style={{ background: 'var(--accent)' }} />{t('inspection.passed')}</span>
-                  <span><i style={{ background: '#d96a5f' }} />{t('inspection.failed')}</span>
-                  <span style={{ marginInlineStart: 'auto' }}>
-                    {t('dash.passRate')} {data.inspections.last30Days > 0
-                      ? `${Math.round((data.inspections.passedLast30Days * 100) / data.inspections.last30Days)}%`
-                      : '—'}
-                  </span>
-                </div>
-              </Card>
-
-              <Card title={t('dash.soonest')}>
-                {data.dueThisWeekList.length === 0 ? (
-                  <EmptyState title={t('dash.thisWeekEmpty')} />
-                ) : (
-                  <div className="row-list">
-                    {data.dueThisWeekList.slice(0, 4).map((device) => (
-                      <DeviceRow key={device.id} device={device} />
-                    ))}
-                  </div>
-                )}
-              </Card>
+          <section className="fig-section">
+            <h2 className="fig-heading">{t('dash3.inventory')}</h2>
+            <div className="fig-grid">
+              <Figure value={total} title={t('dash2.total')} why={t('dash2.totalWhy')} />
+              <Figure
+                value={withDevices.length}
+                of={t('dash2.ofDepartments', { n: data.departments.length })}
+                title={t('dash2.departments')}
+                why={t('dash2.departmentsWhy')}
+              />
+              <Figure
+                value={data.byType?.length ?? null}
+                title={t('dash3.types')}
+                why={(data.byType ?? []).slice(0, 3).map((type) => `${type.deviceType} (${type.total})`).join(' · ')}
+              />
+              <Figure
+                value={calibrated}
+                of={t('dash2.ofTotal', { n: total })}
+                title={t('dash2.recorded')}
+                why={t('dash2.recordedWhy', { share })}
+                tone={calibrated > 0 ? 'good' : undefined}
+              />
             </div>
           </section>
 
-          <Card title={t('dash.deptBreakdown')} className="reveal" style={{ animationDelay: '120ms' }}>
-            <div className="dept-list">
-              {data.departments.map((department) => (
-                <div key={department.departmentId}>
-                  <div className="dept-head">
-                    <span className="dept-title">{pick(department.nameAr, department.nameEn)}</span>
-                    <span className="dept-figure" dir="ltr">
-                      {department.total} · {department.complianceRate === null ? '—' : `${department.complianceRate}%`}
-                    </span>
-                  </div>
-                  <div
-                    className="dept-stack"
-                    role="img"
-                    aria-label={`${department.total}`}
-                    title={`${t('dash.inservice')} ${department.inService} · ${t('dash.duesoon')} ${department.dueSoon} · ${t('dash.overdue')} ${department.overdue} · ${t('dash.outofservice')} ${department.outOfService}`}
-                  >
-                    <span className="seg-in" style={{ width: `${(department.inService / department.total) * 100}%` }} />
-                    <span className="seg-soon" style={{ width: `${(department.dueSoon / department.total) * 100}%` }} />
-                    <span className="seg-late" style={{ width: `${(department.overdue / department.total) * 100}%` }} />
-                    <span className="seg-out" style={{ width: `${(department.outOfService / department.total) * 100}%` }} />
-                  </div>
-                  <div className="dept-scale">
-                    <span>0</span>
-                    <span>{department.total}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="trend-legend">
-              <span><i className="seg-in" />{t('dash.inservice')}</span>
-              <span><i className="seg-soon" />{t('dash.duesoon')}</span>
-              <span><i className="seg-late" />{t('dash.overdue')}</span>
-              <span><i className="seg-out" />{t('dash.outofservice')}</span>
-            </div>
-          </Card>
+          {planLoaded ? (
+            <Card title={t('dash3.planTitle', { year: planYear })}>
+              <div className="plan-chart">
+                {(data.planByMonth ?? []).map((month) => {
+                  const peak = Math.max(1, ...(data.planByMonth ?? []).map((row) => row.planned));
+                  return (
+                    <div className="plan-col" key={month.month}>
+                      <span className="plan-count">{month.planned || ''}</span>
+                      <div className="plan-track">
+                        <span className="plan-planned" style={{ height: `${(month.planned / peak) * 100}%` }} />
+                        <span className="plan-done" style={{ height: `${(month.executed / peak) * 100}%` }} />
+                      </div>
+                      <span className="plan-month">
+                        {new Date(Date.UTC(planYear, month.month - 1, 1)).toLocaleDateString(
+                          lang === 'ar' ? 'ar-EG' : 'en-GB',
+                          { month: 'short', timeZone: 'UTC' }
+                        )}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="trend-legend">
+                <span><i className="seg-soon" />{t('dash3.planPlanned')}</span>
+                <span><i className="seg-in" />{t('dash3.planExecuted')}</span>
+              </div>
+              <p className="tiny muted" style={{ marginTop: 8 }}>{t('dash3.planNote')}</p>
+            </Card>
+          ) : null}
 
-          <div className="dash-columns" style={{ marginTop: 18 }}>
-            <Card title={t('dash.outList')}>
-              {data.outOfServiceList.length === 0 ? (
-                <EmptyState title={t('dash.outEmpty')} />
+          <section className="fig-section" style={{ marginTop: 18 }}>
+            <h2 className="fig-heading">{t('dash3.executed')}</h2>
+            <div className="fig-grid">
+              <Figure value={data.inspections.last30Days} title={t('dash2.last30')} why={t('dash2.last30Why')} />
+              <Figure
+                value={executed}
+                of={t('dash2.ofPlanned', { n: planned })}
+                title={t('dash3.executedLabel', { year: planYear })}
+                why={t('dash3.executedWhy', { year: planYear })}
+              />
+              <Figure
+                value={data.overdue}
+                of={t('dash2.ofCalibrated', { n: calibrated })}
+                title={t('dash2.overdue')}
+                why={t('dash2.overdueWhy')}
+                tone={data.overdue > 0 ? 'alert' : undefined}
+                to="/equipment?state=overdue"
+              />
+              <Figure
+                value={data.outOfService}
+                of={t('dash2.ofTotal', { n: total })}
+                title={t('dash2.outOfService')}
+                why={t('dash2.outOfServiceWhy')}
+                tone={data.outOfService > 0 ? 'alert' : undefined}
+                to="/equipment?state=outOfService"
+              />
+            </div>
+          </section>
+
+          <div className="dash-columns">
+            <Card title={t('dash2.listTitle')}>
+              {attentionList.length === 0 ? (
+                <EmptyState title={t('dash2.listEmpty')} hint={t('dash2.listEmptyHint', { n: notRecorded })} />
               ) : (
                 <div className="row-list">
-                  {data.outOfServiceList.map((device) => (
+                  {attentionList.slice(0, 8).map((device) => (
                     <DeviceRow key={device.id} device={device} />
                   ))}
                 </div>
               )}
             </Card>
 
-            <Card title={t('wiz.mine')}>
-              {mine === null || mine.length === 0 ? (
-                <EmptyState title={t('wiz.mineEmpty')} hint={t('inspection.emptyHint')} />
+            <Card title={t('dash2.recentTitle')}>
+              {data.recentInspections.length === 0 ? (
+                <EmptyState title={t('dash2.recentEmpty')} hint={t('dash2.recentEmptyHint')} />
               ) : (
                 <div className="row-list">
-                  {mine.map((inspection) => (
+                  {data.recentInspections.slice(0, 5).map((inspection) => (
                     <InspectionRow key={inspection.id} inspection={inspection} />
                   ))}
                 </div>
               )}
             </Card>
           </div>
+
+          <Card title={t('dash2.deptTitle')} style={{ marginTop: 18 }}>
+            <div className="dept-table" role="table">
+              <div className="dept-table-head" role="row">
+                <span role="columnheader">{t('dash2.deptName')}</span>
+                <span role="columnheader">{t('dash2.deptDevices')}</span>
+                <span role="columnheader">{t('dash2.deptCalibrated')}</span>
+                <span role="columnheader">{t('dash2.deptOverdue')}</span>
+                <span role="columnheader">{t('dash2.deptDueSoon')}</span>
+              </div>
+              {data.departments.map((department) => (
+                <div className="dept-table-row" role="row" key={department.departmentId}>
+                  <span role="cell">{pick(department.nameAr, department.nameEn)}</span>
+                  <span role="cell" className="mono">{department.total.toLocaleString()}</span>
+                  <span role="cell" className="mono">
+                    {(department.total - (department.notRecorded ?? 0)).toLocaleString()}
+                  </span>
+                  <span role="cell" className={`mono${department.overdue > 0 ? ' is-late' : ''}`}>
+                    {department.overdue.toLocaleString()}
+                  </span>
+                  <span role="cell" className="mono">{department.dueSoon.toLocaleString()}</span>
+                </div>
+              ))}
+              <div className="dept-table-row is-total" role="row">
+                <span role="cell">{t('dash2.deptTotal')}</span>
+                <span role="cell" className="mono">{total.toLocaleString()}</span>
+                <span role="cell" className="mono">{calibrated.toLocaleString()}</span>
+                <span role="cell" className="mono">{data.overdue.toLocaleString()}</span>
+                <span role="cell" className="mono">{data.dueSoon.toLocaleString()}</span>
+              </div>
+            </div>
+          </Card>
 
           <CalibrationWizard
             open={wizardOpen}
