@@ -30,8 +30,8 @@ public static class EquipmentCardPage
             // stranger reads "to be completed" rather than a rendering fault.
             (T(MessageKeys.QrPartNumber), Filled(card.PartNumber, T(MessageKeys.QrToBeCompleted))),
             (T(MessageKeys.QrSerial), Filled(card.SerialNumber, T(MessageKeys.QrToBeCompleted))),
-            (T(MessageKeys.QrRange), Filled(card.Range, T(MessageKeys.QrToBeCompleted))),
-            (T(MessageKeys.QrAccuracy), Filled(card.Accuracy, T(MessageKeys.QrToBeCompleted))),
+            (T(MessageKeys.QrRange), Measured(card.Range, T(MessageKeys.QrToBeCompleted))),
+            (T(MessageKeys.QrAccuracy), Measured(card.Accuracy, T(MessageKeys.QrToBeCompleted))),
             (T(MessageKeys.QrDepartment), isArabic ? card.DepartmentNameAr : card.DepartmentNameEn),
             // Not the device state again - that is the badge above. This row answers the only
             // question a stranger holding the instrument is asking: is it in calibration now, and
@@ -171,6 +171,15 @@ public static class EquipmentCardPage
 
     private static string Filled(string? value, string placeholder) =>
         string.IsNullOrWhiteSpace(value) ? placeholder : value;
+
+    /// <summary>
+    /// A measurement, not a unit. The register's accuracy cell holds the bare unit with no figure
+    /// behind it on every device, and printing it answers a question nobody answered: a stranger
+    /// reads "% FS" as the instrument's accuracy. Same rule the certificates use - no digit, no
+    /// value - so the row says "to be completed" instead.
+    /// </summary>
+    private static string Measured(string? value, string placeholder) =>
+        !string.IsNullOrWhiteSpace(value) && value.Any(char.IsDigit) ? value : placeholder;
 
     /// <summary>In calibration or not, with the date that decides it.</summary>
     private static string CalibrationState(DateTime? nextDueUtc, bool isArabic, Func<string, string> t)

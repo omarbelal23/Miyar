@@ -571,8 +571,12 @@ const messages = {
   'equip.manufacture': ['الصناعة', 'Manufacture'],
   'equip.resolution': ['التحليل', 'Resolution'],
   'equip.accuracyHint': [
-    'اكتب الدقة كما تُطبع على الشهادة، وإن تركتها فارغة أخذها الفحص من نسبة القبول.',
-    'Type the accuracy as it prints on the certificate; leave it empty and the inspection takes it from the acceptance percentage.'
+    'الحصر فيه الوحدة بس من غير رقم لكل الأجهزة، فالبطاقة تطبع شرطة والوحدة جنبها. لو الرقم معاك اكتب الدقة كاملة هنا، ولو مش معاك سيبها زي ما هي.',
+    'The register carries the unit alone with no figure for every device, so the card prints a dash with the unit beside it. If you have the figure, type the whole accuracy here; if not, leave it as it is.'
+  ],
+  'rec.unitOnly': [
+    'الوحدة مسجّلة، والرقم مش مسجّل.',
+    'The unit is recorded; the figure is not.'
   ],
   'equip.department': ['القسم', 'Department'],
   'equip.interval': ['دورة المعايرة (أيام)', 'Calibration interval (days)'],

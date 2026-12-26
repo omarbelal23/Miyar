@@ -133,6 +133,33 @@ export default function EquipmentDetail() {
   const dash = (value: string | number | null | undefined) =>
     value === null || value === undefined || String(value).trim() === '' ? '—' : String(value);
 
+  // A unit is not a measurement. The register's accuracy cell, and its acceptance cell, hold the
+  // bare unit with no figure behind it on every device, and printing that cell as it stands answers
+  // a question nobody answered. The unit is kept beside a dash, so the cell says what is missing and
+  // in what unit it will be filled. Same rule the printed forms and the certificates use: no digit,
+  // no value.
+  const quantity = (value: string | number | null | undefined) => {
+    const text = value === null || value === undefined ? '' : String(value).trim();
+    if (text === '') return { figure: '—', unit: null as string | null };
+    return /\d/.test(text) ? { figure: text, unit: null as string | null } : { figure: '—', unit: text };
+  };
+
+  const quantityNode = (value: string | number | null | undefined) => {
+    const { figure, unit } = quantity(value);
+    return (
+      <span className="quantity">
+        <span className="mono" dir="ltr">
+          {figure}
+        </span>
+        {unit ? (
+          <span className="quantity-unit" dir="ltr" title={t('rec.unitOnly')}>
+            {unit}
+          </span>
+        ) : null}
+      </span>
+    );
+  };
+
   const record: Array<{ label: string; value: React.ReactNode }> = [
     { label: t('rec.deviceCode'), value: <span className="mono">{dash(device.deviceCode ?? device.label)}</span> },
     { label: t('rec.classification'), value: <span className="mono">{dash(device.classificationCode)}</span> },
@@ -171,7 +198,7 @@ export default function EquipmentDetail() {
     { label: t('rec.item'), value: dash(device.itemName) },
     { label: t('rec.model'), value: dash(device.modelType) },
     { label: t('equip.manufacture'), value: dash(device.manufacture) },
-    { label: t('equip.resolution'), value: dash(device.resolution) },
+    { label: t('equip.resolution'), value: quantityNode(device.resolution) },
     { label: t('rec.serial'), value: <span className="mono">{dash(device.serialNumber)}</span> },
     { label: t('rec.purchase'), value: device.purchaseDate ? formatDate(device.purchaseDate, lang) : '—' },
     { label: t('rec.serviceStart'), value: device.serviceStartDate ? formatDate(device.serviceStartDate, lang) : '—' },
@@ -187,13 +214,12 @@ export default function EquipmentDetail() {
     { label: t('rec.calibrator'), value: dash(device.calibratingEngineer) },
     {
       label: t('rec.acceptance'),
-      value: (
-        <span className="mono">
-          {device.acceptancePercentFs && device.acceptancePercentFs > 0
-            ? `${formatNumber(device.acceptancePercentFs, lang)} % FS`
-            : dash(device.acceptanceCriteria)}
-        </span>
-      )
+      value:
+        device.acceptancePercentFs && device.acceptancePercentFs > 0 ? (
+          <span className="mono">{`${formatNumber(device.acceptancePercentFs, lang)} % FS`}</span>
+        ) : (
+          quantityNode(device.acceptanceCriteria)
+        )
     },
     { label: t('rec.workshop'), value: dash(device.workshop) },
     { label: t('rec.notes'), value: dash(device.notes) }
@@ -202,22 +228,8 @@ export default function EquipmentDetail() {
   const fields: Array<{ label: string; value: React.ReactNode }> = [
     { label: t('equip.partNumber'), value: <span className="mono">{device.partNumber}</span> },
     { label: t('equip.serialNumber'), value: <span className="mono">{device.serialNumber}</span> },
-    {
-      label: t('equip.range'),
-      value: (
-        <span dir="ltr" className="ltr-value">
-          {device.range}
-        </span>
-      )
-    },
-    {
-      label: t('equip.accuracy'),
-      value: (
-        <span dir="ltr" className="ltr-value">
-          {device.accuracy}
-        </span>
-      )
-    },
+    { label: t('equip.range'), value: quantityNode(device.range) },
+    { label: t('equip.accuracy'), value: quantityNode(device.accuracy) },
     { label: t('equip.department'), value: pick(device.departmentNameAr, device.departmentNameEn) },
     { label: t('equip.interval'), value: formatNumber(device.calibrationIntervalDays, lang) },
     { label: t('equip.lastCalibrated'), value: formatDate(device.lastCalibratedAtUtc, lang) },
