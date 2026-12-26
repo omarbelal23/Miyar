@@ -20,7 +20,10 @@ public sealed record DepartmentBreakdownDto(
     int NotRecorded = 0,
     // Devices the plan gives a due date. The denominator behind every date in this row: a
     // department with no planned device cannot be "on time", it is simply not scheduled.
-    int Planned = 0);
+    int Planned = 0,
+    // Calibrations recorded in the plan year. The numerator of the only progress figure on the
+    // screen: done against the plan, not "healthy" against the one device that has a record.
+    int ExecutedInPlanYear = 0);
 
 /// <summary>A device in a list that is about a date: due this week, or already out of service.</summary>
 public sealed record DashboardDeviceDto(
@@ -84,6 +87,15 @@ public sealed record DashboardDto(
     IReadOnlyList<PlanMonthDto>? PlanByMonth = null,
     // The register's devices by type, largest first.
     IReadOnlyList<DeviceTypeCountDto>? ByType = null,
+    // How much of the lab's own paperwork the register actually holds. Per device, how many of the
+    // البيانات الأساسية fields are filled; summed over the register and over the fields. A low
+    // number is the truth, and it is the only measure on the screen that can rise without a
+    // calibration being performed - which is exactly what a person entering the paperwork needs.
+    int RecordFieldsPerDevice = 0,
+    int RecordFieldsFilled = 0,
+    int RecordFieldsPossible = 0,
+    // Null when the register holds no device at all: there is nothing to be a percentage of.
+    double? RecordCompletenessPercent = null,
     // False when the register holds no due date at all, so the screen can say the plan has not
     // been loaded instead of drawing twelve confident zeroes.
     bool PlanLoaded = false);

@@ -21,7 +21,8 @@ function Figure({
   why,
   of,
   tone,
-  to
+  to,
+  suffix
 }: {
   value: number | null;
   title: string;
@@ -29,11 +30,15 @@ function Figure({
   of?: string;
   tone?: 'alert' | 'good';
   to?: string;
+  /** A unit the number carries itself, such as the percent sign on a percentage. */
+  suffix?: string;
 }) {
   const body = (
     <div className={`fig${tone ? ` is-${tone}` : ''}`}>
       <span className="fig-top">
-        <span className="fig-num">{value === null ? '—' : value.toLocaleString()}</span>
+        <span className="fig-num">
+          {value === null ? '—' : `${value.toLocaleString()}${suffix ?? ''}`}
+        </span>
         {of ? <span className="fig-of">{of}</span> : null}
       </span>
       <span className="fig-title">{title}</span>
@@ -126,7 +131,6 @@ export default function Dashboard() {
   const total = data.totalEquipment;
   const calibrated = data.recordedEquipment ?? 0;
   const notRecorded = data.notRecorded ?? 0;
-  const share = total > 0 ? Math.round((calibrated * 1000) / total) / 10 : 0;
   const withDevices = data.departments.filter((department) => department.total > 0);
   const planYear = data.planYear ?? 0;
   const planned = data.plannedTotal ?? 0;
@@ -186,6 +190,16 @@ export default function Dashboard() {
                   <h2>{t('dash3.gapTitle')}</h2>
                   <span className="tiny muted">{t('dash3.gapOf', { total: planned, year: planYear })}</span>
                 </div>
+                {/* The one progress figure in the product: done against the plan, printed with the
+                    plan's own size so it can never be read as a health score. */}
+                <p className="gap-progress" dir="auto">
+                  {t('dash4.planProgress', {
+                    percent: planned > 0 ? Math.round((executed * 100) / planned) : 0,
+                    done: executed,
+                    planned,
+                    year: planYear
+                  })}
+                </p>
                 <div className="gap-body">
                   <div className="gap-figure">
                     <span className="gap-num">{gap.toLocaleString()}</span>
@@ -227,8 +241,25 @@ export default function Dashboard() {
                 value={calibrated}
                 of={t('dash2.ofTotal', { n: total })}
                 title={t('dash2.recorded')}
-                why={t('dash2.recordedWhy', { share })}
+                why={t('dash2.recordedWhyPlain')}
                 tone={calibrated > 0 ? 'good' : undefined}
+              />
+              {/* The only figure on this page that can rise without anyone calibrating anything:
+                  how much of the lab's own paperwork the register actually holds. */}
+              <Figure
+                value={data.recordCompletenessPercent === null || data.recordCompletenessPercent === undefined
+                  ? null
+                  : Math.round(data.recordCompletenessPercent)}
+                suffix="%"
+                of={t('dash4.completenessOf', {
+                  n: total,
+                  f: data.recordFieldsPerDevice ?? 12
+                })}
+                title={t('dash4.completeness')}
+                why={t('dash4.completenessWhy', {
+                  filled: data.recordFieldsFilled ?? 0,
+                  possible: data.recordFieldsPossible ?? 0
+                })}
               />
             </div>
           </section>
@@ -329,7 +360,7 @@ export default function Dashboard() {
               {data.departments.map((department) => {
                 const recorded = department.total - (department.notRecorded ?? 0);
                 const inPlan = department.planned ?? 0;
-                const done = recorded;
+                const done = department.executedInPlanYear ?? 0;
                 const percent = inPlan > 0 ? Math.min(100, Math.round((done * 100) / inPlan)) : 0;
 
                 return (

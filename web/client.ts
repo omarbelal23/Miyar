@@ -338,15 +338,19 @@ export interface ReportPayload {
   devicesCalibratedThisYear: number;
   overdueNow: number;
   outOfServiceNow: number;
-  complianceRate: number | null;
-  recordedDevices?: number;
+  // Done against the plan for the reported year, with both numbers on the page.
+  plannedThisYear?: number;
+  executedThisYear?: number;
+  planProgress?: number | null;
   months: Array<{ month: number; monthAr: string; monthEn: string; issued: number; passed: number; failed: number }>;
   departments: Array<{
     departmentId: number; code: string; nameAr: string; nameEn: string; devices: number;
     issuedThisYear: number; failedThisYear: number; overdueNow: number; outOfServiceNow: number;
-    // Null when the department holds no calibration record: the figure has no denominator.
-    complianceRate: number | null;
-    recordedDevices?: number;
+    // Done against the plan for the reported year. Null when the year has nothing planned for the
+    // department: there is no progress to report, which is not the same as 100%.
+    plannedThisYear?: number;
+    executedThisYear?: number;
+    planProgress?: number | null;
   }>;
   failingDevices: Array<{
     equipmentId: number; label: string; serialNumber: string; departmentNameAr: string;

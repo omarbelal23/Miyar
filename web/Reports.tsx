@@ -366,18 +366,19 @@ export default function Reports() {
               <span className="report-kpi-note">{t('reports.ofDevices', { n: data.devices })}</span>
             </div>
             <div className="report-kpi">
-              {/* A percentage needs something to be a percentage of. With nothing recorded the
-                  figure is not 100%, it is a question the register cannot answer yet. */}
+              {/* Done against the plan for this year, with both numbers in the same breath. It
+                  starts at zero and rises as the lab works; it is not a health score about the one
+                  device that happens to hold a record. */}
               <span className="report-kpi-value mono">
-                {data.complianceRate === null || data.complianceRate === undefined
+                {data.planProgress === null || data.planProgress === undefined
                   ? '—'
-                  : `${data.complianceRate}%`}
+                  : `${data.planProgress}%`}
               </span>
-              <span className="report-kpi-label">{t('reports.compliance')}</span>
+              <span className="report-kpi-label">{t('reports.progress')}</span>
               <span className="report-kpi-note">
-                {data.complianceRate === null || data.complianceRate === undefined
-                  ? t('reports.complianceNothing')
-                  : t('reports.complianceNote', { o: data.overdueNow, s: data.outOfServiceNow, n: data.recordedDevices ?? 0 })}
+                {(data.plannedThisYear ?? 0) > 0
+                  ? t('reports.progressNote', { done: data.executedThisYear ?? 0, planned: data.plannedThisYear ?? 0, year: data.year })
+                  : t('reports.progressNone', { year: data.year })}
               </span>
             </div>
           </div>
@@ -471,16 +472,15 @@ export default function Reports() {
                   <span data-label={t('reports.failedShort')} className={row.failedThisYear > 0 ? 'is-bad' : ''}>
                     {row.failedThisYear}
                   </span>
-                  <span data-label={t('reports.complianceShort')} className="report-bar-cell">
-                    {row.complianceRate === null || row.complianceRate === undefined ? (
-                      <span className="tiny muted">{t('reports.complianceNothing')}</span>
+                  <span data-label={t('reports.progressShort')} className="report-bar-cell">
+                    {row.planProgress === null || row.planProgress === undefined ? (
+                      <span className="tiny muted">{t('reports.progressNoPlan')}</span>
                     ) : (
                       <>
                         <span className="report-bar">
-                          <span style={{ width: `${row.complianceRate}%` }} />
+                          <span style={{ width: `${row.planProgress}%` }} />
                         </span>
-                        <span className="mono">{row.complianceRate}%</span>
-                        <span className="tiny muted">{t('reports.complianceOf', { n: row.recordedDevices ?? 0 })}</span>
+                        <span className="mono">{t('reports.progressOf', { done: row.executedThisYear ?? 0, planned: row.plannedThisYear ?? 0 })}</span>
                       </>
                     )}
                   </span>

@@ -83,6 +83,11 @@ public class ReportsService
         var visible = _db.Equipment.AsNoTracking().VisibleTo(_currentUser).Where(e => !e.IsArchived);
         var visibleIds = visible.Select(e => e.Id);
 
+        // The reported year as a window, so "planned" means the plan makes the device due inside
+        // the year the page is about, not "at some point".
+        var yearStart = startUtc;
+        var yearEnd = endUtc;
+
         var devices = await visible
             .Select(e => new
             {
@@ -155,6 +160,9 @@ public class ReportsService
                 var compliant = recordedTotal - recordedOverdue;
                 var ids = g.Select(d => d.Id).ToHashSet();
                 var deptRows = yearRows.Where(r => ids.Contains(r.EquipmentId)).ToList();
+                // The plan for the reported year, per department, and what of it was done.
+                var deptPlanned = g.Count(d => d.NextDueAtUtc >= yearStart && d.NextDueAtUtc < yearEnd);
+                var deptExecuted = deptRows.Count;
 
                 return new ReportDepartmentDto(
                     g.Key.DepartmentId,
@@ -166,8 +174,9 @@ public class ReportsService
                     deptRows.Count(r => !r.Passed),
                     overdueNow,
                     outNow,
-                    recordedTotal <= 0 ? null : Math.Round(compliant * 100d / recordedTotal, 1),
-                    recordedTotal);
+                    deptPlanned,
+                    deptExecuted,
+                    deptPlanned <= 0 ? null : Math.Round(deptExecuted * 100d / deptPlanned, 1));
             })
             .ToList();
 
@@ -200,6 +209,7 @@ public class ReportsService
             })
             .ToList();
 
+        var plannedThisYear = devices.Count(d => d.NextDueAtUtc >= yearStart && d.NextDueAtUtc < yearEnd);
         var totalDevices = devices.Count;
         var outOfService = devices.Count(d => d.IsOutOfService);
         var notRecorded = devices.Count(d => !d.IsOutOfService && d.LastCalibratedAtUtc == null);
@@ -222,8 +232,9 @@ public class ReportsService
             calibratedThisYear,
             overdue,
             outOfService,
-            recordedDevices <= 0 ? null : Math.Round((recordedDevices - recordedOverdueTotal) * 100d / recordedDevices, 1),
-            recordedDevices,
+            plannedThisYear,
+            issued,
+            plannedThisYear <= 0 ? null : Math.Round(issued * 100d / plannedThisYear, 1),
             months,
             departments,
             failing,

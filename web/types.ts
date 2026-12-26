@@ -372,6 +372,8 @@ export interface DepartmentBreakdown {
   notRecorded?: number;
   // Devices the plan gives a due date: the denominator behind the department's dates.
   planned?: number;
+  // Calibrations recorded in the plan year: the numerator of the progress figure.
+  executedInPlanYear?: number;
 }
 
 export interface DashboardDevice {
@@ -421,6 +423,11 @@ export interface Dashboard {
   planLoaded?: boolean;
   // How many days before its due date a device enters the queue: the rule printed on the page.
   dueSoonWindowDays?: number;
+  // How much of the device record the register holds, per device and in total.
+  recordFieldsPerDevice?: number;
+  recordFieldsFilled?: number;
+  recordFieldsPossible?: number;
+  recordCompletenessPercent?: number | null;
 }
 
 export interface PlanMonth {

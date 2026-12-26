@@ -14,12 +14,13 @@ public sealed record ReportDepartmentDto(
     int FailedThisYear,
     int OverdueNow,
     int OutOfServiceNow,
-    // Null when the department holds no calibration record at all. A department with nothing
-    // recorded is not 100% in force: it is a department the figure cannot speak about, and a
-    // green bar over it says the opposite of the truth.
-    double? ComplianceRate,
-    // The devices the figure is a percentage of, so the screen can print the denominator.
-    int RecordedDevices = 0);
+    // The plan makes these devices due in the reported year, and these calibrations were recorded
+    // against them. Progress is done over planned: it starts at zero and rises as the lab works,
+    // which is a number a manager can act on. A department with nothing planned in the year has no
+    // progress to report, so the figure is null rather than a confident 100%.
+    int PlannedThisYear = 0,
+    int ExecutedThisYear = 0,
+    double? PlanProgress = null);
 
 /// <summary>
 /// A device that kept failing this year. "Kept failing" has one definition, written here and
@@ -54,9 +55,10 @@ public sealed record ReportDto(
     int DevicesCalibratedThisYear,
     int OverdueNow,
     int OutOfServiceNow,
-    double? ComplianceRate,
-    // The devices the compliance figure is a percentage of: those holding a calibration record.
-    int RecordedDevices,
+    // Done against the plan for the reported year: the only progress figure on the page.
+    int PlannedThisYear,
+    int ExecutedThisYear,
+    double? PlanProgress,
     IReadOnlyList<ReportMonthDto> Months,
     IReadOnlyList<ReportDepartmentDto> Departments,
     IReadOnlyList<ReportFailingDeviceDto> FailingDevices,

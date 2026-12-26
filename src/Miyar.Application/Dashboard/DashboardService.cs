@@ -259,6 +259,58 @@ public class DashboardService
                 executedRows.Where(r => r.Month == month).Sum(r => r.Total)))
             .ToList();
 
+        // What each department has actually executed inside the plan year, so its line can say
+        // "تم 0 من 354" instead of a health figure about the one device that holds a record.
+        if (planLoaded)
+        {
+            var executedByDepartment = await inspections
+                .Where(i => i.InspectedAtUtc >= planStart && i.InspectedAtUtc < planEnd)
+                .GroupBy(i => i.DepartmentId)
+                .Select(g => new { DepartmentId = g.Key, Total = g.Count() })
+                .ToListAsync(cancellationToken);
+
+            var executedLookup = executedByDepartment.ToDictionary(r => r.DepartmentId, r => r.Total);
+
+            byDepartment = byDepartment
+                .Select(d => d with
+                {
+                    ExecutedInPlanYear = executedLookup.TryGetValue(d.DepartmentId, out var done) ? done : 0
+                })
+                .ToList();
+        }
+
+        // The lab's paperwork, measured: how many of the device's own fields the register holds.
+        // These are the columns the old system's البيانات الأساسية screen carries and the ones the
+        // imported sheet leaves blank, so the figure tells him how much of his own paperwork is
+        // still missing from the system - and it can rise without anyone calibrating anything.
+        var recordRows = await visibleDevices
+            .Select(e => new
+            {
+                e.DeviceCode,
+                e.ClassificationCode,
+                e.CentreCode,
+                e.ResponsibleName,
+                e.ResponsibleRegisterNumber,
+                e.ModelType,
+                e.SerialNumber,
+                e.PurchaseDate,
+                e.ServiceStartDate,
+                e.LastReportDate,
+                e.SupplierName,
+                e.ItemName
+            })
+            .ToListAsync(cancellationToken);
+
+        const int recordFieldsPerDevice = 12;
+
+        var recordFilled = recordRows.Sum(row =>
+            Filled(row.DeviceCode) + Filled(row.ClassificationCode) + Filled(row.CentreCode)
+            + Filled(row.ResponsibleName) + Filled(row.ResponsibleRegisterNumber) + Filled(row.ModelType)
+            + Filled(row.SerialNumber) + Filled(row.PurchaseDate) + Filled(row.ServiceStartDate)
+            + Filled(row.LastReportDate) + Filled(row.SupplierName) + Filled(row.ItemName));
+
+        var recordPossible = recordRows.Count * recordFieldsPerDevice;
+
         var byType = await visibleDevices
             .GroupBy(e => e.DeviceType)
             .Select(g => new DeviceTypeCountDto(g.Key ?? "", g.Count()))
@@ -293,8 +345,17 @@ public class DashboardService
             Equipment.DueSoonWindowDays,
             planByMonth,
             byType,
+            recordFieldsPerDevice,
+            recordFilled,
+            recordPossible,
+            recordPossible == 0 ? null : Math.Round(recordFilled * 100d / recordPossible, 1),
             planLoaded);
     }
+
+    /// <summary>One field of the device's own record: filled or not. No half measures.</summary>
+    private static int Filled(string? value) => string.IsNullOrWhiteSpace(value) ? 0 : 1;
+
+    private static int Filled(DateTime? value) => value is null ? 0 : 1;
 
     private static DashboardDeviceDto ToDeviceDto(
         int id,
