@@ -193,16 +193,16 @@ export default function Dashboard() {
               tone={recorded > 0 ? 'good' : undefined}
             />
             <Kpi
+              value={data.plannedTotal ?? 0}
+              label={t('dash5.planDue', { year: data.planYear ?? 0 })}
+              of={t('dash5.planDone', { done: data.executedTotal ?? 0 })}
+            />
+            <Kpi
               value={data.overdue}
               label={t('dash5.overdue')}
               of={t('dash2.ofCalibrated', { n: recorded })}
               tone={data.overdue > 0 ? 'alert' : undefined}
               to="/equipment?state=overdue"
-            />
-            <Kpi
-              value={data.plannedTotal ?? 0}
-              label={t('dash5.planDue', { year: data.planYear ?? 0 })}
-              of={t('dash5.planDone', { done: data.executedTotal ?? 0 })}
             />
             <Kpi
               value={data.outOfService}
