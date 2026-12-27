@@ -3832,7 +3832,8 @@ html, body {
 .void-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
 .void-textarea { width: 100%; min-height: 84px; resize: vertical; font: inherit; line-height: 1.5; }
 
-.cert-number { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cert-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.cert-line { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .cert-voided { text-decoration: line-through; color: var(--muted); }
 .void-reason { display: block; margin-top: 3px; white-space: normal; line-height: 1.45; }
 .btn-void { color: var(--danger); }

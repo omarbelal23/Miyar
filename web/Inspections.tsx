@@ -233,21 +233,23 @@ export default function Inspections() {
                   {rows.map((row) => (
                     <tr key={row.id}>
                       <td className="mono" data-label={t('inspection.certificate')}>
-                        <span className="cert-number">
-                          <span className={row.isVoided ? 'cert-voided' : undefined}>{row.certificateNumber}</span>
+                        <span className="cert-cell">
+                          <span className="cert-line">
+                            <span className={row.isVoided ? 'cert-voided' : undefined}>{row.certificateNumber}</span>
+                            {row.isVoided ? (
+                              <span className="pill pill-danger">{t('inspection.voided')}</span>
+                            ) : null}
+                          </span>
                           {row.isVoided ? (
-                            <span className="pill pill-danger">{t('inspection.voided')}</span>
+                            <span className="table-sub void-reason">
+                              {t('inspection.voidedLine', {
+                                by: row.voidedByName ?? '',
+                                date: row.voidedAtUtc ? formatDate(row.voidedAtUtc, lang) : '',
+                                reason: row.voidReason ?? ''
+                              })}
+                            </span>
                           ) : null}
                         </span>
-                        {row.isVoided ? (
-                          <span className="table-sub void-reason">
-                            {t('inspection.voidedLine', {
-                              by: row.voidedByName ?? '',
-                              date: row.voidedAtUtc ? formatDate(row.voidedAtUtc, lang) : '',
-                              reason: row.voidReason ?? ''
-                            })}
-                          </span>
-                        ) : null}
                       </td>
                       <td data-label={t('inspection.form')}>
                         {row.isVoided ? (

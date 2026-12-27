@@ -53,12 +53,16 @@ public class CertificatePdfService : ICertificatePdf
                 page.Header().Element(header => Header(header, certificate));
                 page.Content().Element(content =>
                 {
-                    if (certificate.Voided)
+                    // One child per container: the band and the certificate share a column.
+                    content.Column(column =>
                     {
-                        content.Element(band => CancelledBand(band, certificate));
-                    }
+                        if (certificate.Voided)
+                        {
+                            column.Item().Element(band => CancelledBand(band, certificate));
+                        }
 
-                    content.Element(body => Body(body, certificate));
+                        column.Item().Element(body => Body(body, certificate));
+                    });
                 });
                 page.Footer().Element(footer => Footer(footer, certificate));
             });
@@ -103,10 +107,14 @@ public class CertificatePdfService : ICertificatePdf
             .FontColor(Colors.Red.Medium.WithAlpha(0.12f));
     }
 
-    /// <summary>The band that says it in words a reader cannot miss, with the reason and the date.</summary>
+    /// <summary>
+    /// The band that says it in words a reader cannot miss. It is laid out as labelled fields, not
+    /// as a sentence, so the reason, the name and the date read the same way the rest of the sheet
+    /// does, and neither language is left out.
+    /// </summary>
     private static void CancelledBand(IContainer container, InspectionCertificateDto certificate)
     {
-        var when = certificate.VoidedAtUtc?.ToString("yyyy-MM-dd") ?? string.Empty;
+        var when = certificate.VoidedAtUtc?.ToString("yyyy-MM-dd") ?? "—";
 
         container
             .PaddingBottom(6)
@@ -116,18 +124,22 @@ public class CertificatePdfService : ICertificatePdf
             .Padding(8)
             .Column(column =>
             {
+                column.Spacing(3);
+
                 column.Item()
                     .Text("شهادة ملغاة / CANCELLED CERTIFICATE")
                     .FontSize(12)
                     .Bold()
                     .FontColor(Danger);
 
+                column.Item().Element(c => Field(c, "سبب الإلغاء", "Reason", string.IsNullOrWhiteSpace(certificate.VoidReason) ? "—" : certificate.VoidReason));
+                column.Item().Element(c => Field(c, "ألغاها", "Cancelled by", string.IsNullOrWhiteSpace(certificate.VoidedByName) ? "—" : certificate.VoidedByName));
+                column.Item().Element(c => Field(c, "تاريخ الإلغاء", "Cancelled on", when));
+
                 column.Item()
                     .PaddingTop(2)
-                    .Text(string.IsNullOrWhiteSpace(certificate.VoidReason)
-                        ? $"ألغتها المعمل في {when}. رقم الشهادة لا يعاد استخدامه أبداً. / Cancelled on {when}. This number is never reissued."
-                        : $"السبب: {certificate.VoidReason} — ألغاها: {certificate.VoidedByName} في {when}. رقم الشهادة لا يعاد استخدامه أبداً.")
-                    .FontSize(9)
+                    .Text("رقم الشهادة لا يعاد استخدامه أبداً، وهذه الورقة ما بقتش دليل على معايرة. / This number is never reissued, and this sheet is no longer evidence of a calibration.")
+                    .FontSize(8.5f)
                     .FontColor(Ink);
             });
     }
