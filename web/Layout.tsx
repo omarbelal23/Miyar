@@ -60,7 +60,7 @@ export default function Layout() {
 
     const close = (event: Event) => {
       const target = event.target as HTMLElement | null;
-      if (target?.closest('.nav-more') || target?.closest('.nav-more-toggle')) return;
+      if (target?.closest('.nav-more') || target?.closest('.nav-more-toggle') || target?.closest('.more-sheet')) return;
       setMoreOpen(false);
     };
 
@@ -206,6 +206,29 @@ export default function Layout() {
           </button>
         ) : null}
       </nav>
+
+      {/* On a phone المزيد opens here, above the bar that opened it. The header panel cannot serve
+          this width: it is absolutely placed under the header, so once the page is scrolled the
+          menu opens off the top of the screen and the tap reads as nothing happening. This one is
+          fixed to the viewport, sits on top of the bar, and scrolls inside itself when the list is
+          taller than the screen. */}
+      {menuLinks.length > 0 && moreOpen ? (
+        <>
+          <div className="more-backdrop" onClick={() => setMoreOpen(false)} />
+          <div className="more-sheet" role="menu" aria-label={t('nav.more')}>
+            {menuLinks.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                role="menuitem"
+                className={({ isActive }) => (isActive ? 'sheet-link is-active' : 'sheet-link')}
+              >
+                {link.label}
+              </NavLink>
+            ))}
+          </div>
+        </>
+      ) : null}
 
       {/* The footer carries the organisation the way the header does, so a page printed from the
           app and a page read on screen carry the same four lines. */}
