@@ -3414,6 +3414,10 @@ html, body {
   .nav { display: none; }
   .nav-more-toggle { display: none; }
 
+  /* The bottom navigation is fixed over the page, so the page keeps room for it: without this the
+     footer line sits underneath the bar and reads as cut-off text. */
+  .app-main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+
   .bottom-nav {
     display: grid;
     grid-auto-flow: column;
@@ -3595,4 +3599,172 @@ html, body {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Dashboard: four figures, three pictures, nothing else.
+   The numbers arrive once and stop; the bars grow once and stop. Everything here is measured
+   against the register (444 devices at the time of writing), and every proportion prints the
+   count it came from under it.
+   ------------------------------------------------------------------------------------------- */
+.dash { display: flex; flex-direction: column; gap: 16px; }
+
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* Five figures in two columns leaves the last one alone in its row; it takes the whole width
+   instead, so the row does not read as a card that failed to arrive. On a wide screen the five
+   fit across, so the rule does not apply there. */
+@media (max-width: 719px) {
+  .kpi-row > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+.kpi-link { text-decoration: none; color: inherit; }
+
+.kpi {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 16px 14px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.kpi-num {
+  font-size: 34px;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink, #16211d);
+}
+
+.kpi-label { font-size: 14px; font-weight: 600; }
+.kpi-of { font-size: 12px; color: var(--muted); }
+.kpi.is-alert .kpi-num { color: var(--danger); }
+.kpi.is-good .kpi-num { color: var(--accent); }
+
+.dash-card { border-radius: 16px; }
+
+.status-bar {
+  height: 14px;
+  border-radius: 999px;
+  background: #eef1f0;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.status-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.status-legend {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.status-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+.status-legend .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: 0 0 auto;
+}
+
+.dot.is-recorded { background: var(--accent); }
+.dot.is-empty { background: #d7dedb; }
+.status-name { flex: 1; }
+.status-value { font-variant-numeric: tabular-nums; font-weight: 600; }
+.status-line { margin: 0; }
+
+.bar-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+
+.bar-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'name value' 'track track';
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 13.5px;
+}
+
+.bar-name { grid-area: name; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-value { grid-area: value; font-variant-numeric: tabular-nums; font-weight: 700; }
+
+.bar-track {
+  grid-area: track;
+  height: 10px;
+  border-radius: 999px;
+  background: #eef1f0;
+  overflow: hidden;
+}
+
+.bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bar-item.is-rest .bar-fill { background: #9db6ae; }
+
+.month-chart {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  align-items: end;
+  height: 150px;
+  margin-top: 12px;
+}
+
+.month-col { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; gap: 6px; }
+.month-track { flex: 1; display: flex; align-items: flex-end; }
+
+.month-bar {
+  display: block;
+  width: 100%;
+  border-radius: 6px 6px 3px 3px;
+  background: #c05348;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  transition: height 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.month-passed { display: block; width: 100%; background: var(--accent); }
+.month-label { font-size: 11px; color: var(--muted); text-align: center; white-space: nowrap; }
+
+@media (min-width: 720px) {
+  .kpi-row { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+  .kpi-num { font-size: 40px; }
+  .dash { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+  .kpi-row { grid-column: 1 / -1; }
+  .dash-card:nth-of-type(2) { grid-column: 1 / -1; }
+  .bar-list { gap: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-fill, .bar-fill, .month-bar { transition: none; }
 }
