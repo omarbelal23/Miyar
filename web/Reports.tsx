@@ -4,6 +4,7 @@ import { api, type PeriodPayload, type ReportPayload } from './client';
 import { useLanguage } from './i18n';
 import { downloadBlob, formatDate } from './format';
 import { Card, EmptyState, ErrorNote, Loading, PageHeader } from './ui';
+import Skeleton from './Skeleton';
 import PeriodPicker, { periodFor, type Period } from './PeriodPicker';
 
 /**
@@ -226,7 +227,7 @@ export default function Reports() {
       </Card>
 
       {error ? <ErrorNote error={error} onRetry={() => void load()} /> : null}
-      {!data && !error ? <Loading label={t('common.loading')} /> : null}
+      {!data && !error ? <Skeleton kind="report" /> : null}
 
       {data ? (
         <>

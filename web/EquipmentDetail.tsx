@@ -6,6 +6,7 @@ import { useAuth } from './auth';
 import { useLanguage } from './i18n';
 import { downloadBlob, formatDate, formatNumber } from './format';
 import { Card, ErrorNote, Loading, Modal, Notice, StateChip } from './ui';
+import Skeleton from './Skeleton';
 import { DueText } from './Due';
 import InspectionPanel from './InspectionPanel';
 import CalibrationWizard from './CalibrationWizard';
@@ -106,7 +107,7 @@ export default function EquipmentDetail() {
     }
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <Skeleton kind="record" />;
   if (error && !device) return <ErrorNote error={error} onRetry={() => void load()} />;
   if (!device) return null;
 

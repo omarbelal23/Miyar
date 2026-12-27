@@ -4,6 +4,7 @@ import { useAuth } from './auth';
 import { useLanguage } from './i18n';
 import Layout from './Layout';
 import { Loading } from './ui';
+import Skeleton from './Skeleton';
 import Login from './Login';
 import Dashboard from './Dashboard';
 import EquipmentList from './EquipmentList';
@@ -31,7 +32,21 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   if (!ready) {
     return (
       <div className="center-screen">
-        <Loading />
+        {/* The first moment of any visit: the session is still being checked. Even here the mark
+            and the product's name are real and the page below is the shape of what is coming, so
+            the screen is never an empty field with a spinner in the middle of it. */}
+        <div className="sk-shell">
+          <header className="public-bar">
+            <span className="brand">
+              <img className="brand-logo" src="/app/aoi-logo.png" alt="الهيئة العربية للتصنيع" />
+              <span className="brand-ar">معيار</span>
+              <span className="brand-en">Miyar</span>
+            </span>
+          </header>
+          <main className="app-main">
+            <Skeleton kind="cards" />
+          </main>
+        </div>
       </div>
     );
   }

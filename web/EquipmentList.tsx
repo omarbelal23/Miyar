@@ -6,6 +6,7 @@ import { useAuth } from './auth';
 import { useLanguage, type MessageKey } from './i18n';
 import { formatDate, formatNumber } from './format';
 import { Card, EmptyState, ErrorNote, Loading, PageHeader, Pager, StateChip } from './ui';
+import Skeleton from './Skeleton';
 import { DueText } from './Due';
 import { downloadBlob } from './format';
 
@@ -99,13 +100,13 @@ export default function EquipmentList() {
     return found ? pick(found.nameAr, found.nameEn) : t('equip.allDepartments');
   }, [isAdmin, department, departments, t, pick, user?.departmentNameAr, user?.departmentNameEn]);
 
-  const total = data?.totalCount ?? 0;
+  const total = data?.totalCount;
 
   return (
     <>
       <PageHeader
         title={t('equip.title')}
-        lead={t('equip.lead', { n: formatNumber(total, lang), scope })}
+        lead={total === undefined ? undefined : t('equip.lead', { n: formatNumber(total, lang), scope })}
         actions={
           <>
             {isAdmin ? (
@@ -186,7 +187,7 @@ export default function EquipmentList() {
         </div>
 
         {error ? <ErrorNote error={error} onRetry={() => void load()} /> : null}
-        {loading && !error ? <Loading /> : null}
+        {loading && !error ? <Skeleton kind="list" rows={9} /> : null}
 
         {!loading && !error && data ? (
           data.items.length === 0 ? (

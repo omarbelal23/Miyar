@@ -5,7 +5,8 @@ import type { Dashboard as DashboardData, DashboardDevice, Inspection } from './
 import { useAuth } from './auth';
 import { useLanguage } from './i18n';
 import { formatDate } from './format';
-import { Card, EmptyState, ErrorNote, Loading, PageHeader, StateChip } from './ui';
+import { Card, EmptyState, ErrorNote, PageHeader, StateChip } from './ui';
+import Skeleton from './Skeleton';
 import CalibrationWizard from './CalibrationWizard';
 
 /**
@@ -123,7 +124,7 @@ export default function Dashboard() {
     void load();
   }, [load]);
 
-  if (loading) return <Loading label={t('common.loading')} />;
+  if (loading) return <Skeleton kind="dashboard" />;
   if (error) return <ErrorNote error={error} onRetry={() => void load()} />;
   if (!data) return null;
 

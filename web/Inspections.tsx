@@ -5,6 +5,7 @@ import type { Inspection } from './types';
 import { useLanguage } from './i18n';
 import { downloadBlob, formatDate, formatTime } from './format';
 import { Card, EmptyState, ErrorNote, Loading, PageHeader, Pager } from './ui';
+import Skeleton from './Skeleton';
 import CalibrationWizard from './CalibrationWizard';
 
 const PAGE_SIZE = 20;
@@ -110,7 +111,7 @@ export default function Inspections() {
     <>
       <PageHeader
         title={t('inspection.title')}
-        lead={t('inspection.lead', { n: total })}
+        lead={rows === null ? undefined : t('inspection.lead', { n: total })}
         actions={
           <button type="button" className="btn btn-primary btn-lg" onClick={() => setWizardOpen(true)}>
             <span className="btn-plus">+</span>
@@ -167,7 +168,7 @@ export default function Inspections() {
         {exportNote ? <p className="muted small" dir="auto">{exportNote}</p> : null}
 
         {error ? <ErrorNote error={error} onRetry={() => void load()} /> : null}
-        {loading && rows === null ? <Loading /> : null}
+        {loading && rows === null ? <Skeleton kind="list" rows={6} /> : null}
 
         {rows && rows.length === 0 ? (
           <EmptyState

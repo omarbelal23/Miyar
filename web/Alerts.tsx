@@ -5,6 +5,7 @@ import type { Equipment, Fault } from './types';
 import { useLanguage } from './i18n';
 import { formatDate } from './format';
 import { Card, EmptyState, ErrorNote, Loading, PageHeader, StateChip } from './ui';
+import Skeleton from './Skeleton';
 import CalibrationWizard from './CalibrationWizard';
 
 /**
@@ -61,7 +62,7 @@ export default function Alerts() {
   }, [load]);
 
   if (error) return <ErrorNote error={error} onRetry={() => void load()} />;
-  if (!overdue || !dueSoon || !outOfService || !faults || !notRecorded) return <Loading label={t('common.loading')} />;
+  if (!overdue || !dueSoon || !outOfService || !faults || !notRecorded) return <Skeleton kind="list" rows={5} />;
 
   const total = overdue.length + dueSoon.length + outOfService.length + faults.length + notRecordedTotal;
 
