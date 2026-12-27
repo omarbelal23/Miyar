@@ -55,6 +55,7 @@ public class ReportsService
 
         var issuedYears = await _db.Inspections
             .AsNoTracking()
+            .Where(i => i.VoidedAtUtc == null)
             .Select(i => i.InspectedAtUtc.Year)
             .Distinct()
             .ToListAsync(cancellationToken);
@@ -108,6 +109,7 @@ public class ReportsService
         // projected, not loaded as entities: the report never needs the whole record.
         var yearRows = await _db.Inspections
             .AsNoTracking()
+            .Where(i => i.VoidedAtUtc == null)
             .Where(i => visibleIds.Contains(i.EquipmentId))
             .Where(i => i.InspectedAtUtc >= startUtc && i.InspectedAtUtc < endUtc)
             .Select(i => new { i.EquipmentId, i.InspectedAtUtc, i.Passed })
@@ -115,6 +117,7 @@ public class ReportsService
 
         var lastYearIssued = await _db.Inspections
             .AsNoTracking()
+            .Where(i => i.VoidedAtUtc == null)
             .Where(i => visibleIds.Contains(i.EquipmentId))
             .Where(i => i.InspectedAtUtc >= lastStartUtc && i.InspectedAtUtc < lastEndUtc)
             .CountAsync(cancellationToken);
@@ -280,6 +283,7 @@ public class ReportsService
 
         var done = await _db.Inspections
             .AsNoTracking()
+            .Where(i => i.VoidedAtUtc == null)
             .Where(i => visibleIds.Contains(i.EquipmentId))
             .Where(i => i.InspectedAtUtc >= startUtc && i.InspectedAtUtc < endUtc)
             .Select(i => new

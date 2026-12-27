@@ -922,6 +922,20 @@ namespace Miyar.Infrastructure.Persistence.Migrations
                     b.Property<int>("ValidityDays")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("VoidedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("VoidedByName")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("VoidedByUserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal?>("ZeroAfterThirdRun")
                         .HasColumnType("TEXT");
 

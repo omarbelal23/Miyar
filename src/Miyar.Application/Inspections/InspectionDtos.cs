@@ -24,7 +24,12 @@ public sealed record InspectionDto(
     // The form the certificate printed on: the template code the record holds, and the short key
     // the screens name it by. Both null when the record never recorded a form.
     string? CertificateTemplateCode = null,
-    string? CertificateForm = null);
+    string? CertificateForm = null,
+    // A cancelled certificate keeps its row and its number; these say so, and why.
+    bool IsVoided = false,
+    DateTime? VoidedAtUtc = null,
+    string? VoidedByName = null,
+    string? VoidReason = null);
 
 public sealed record CreateInspectionRequest(
     int EquipmentId,
@@ -98,6 +103,8 @@ public sealed record InspectionStatsDto(
 /// belongs to, who signed it, when, and whether it still stands. It carries nothing that is not
 /// already printed on the certificate itself.
 /// </summary>
+public sealed record VoidInspectionRequest(string Reason);
+
 public sealed record PublicCertificateDto(
     string CertificateNumber,
     string DeviceLabel,
@@ -122,4 +129,9 @@ public sealed record PublicCertificateDto(
     string? OverrideReason = null,
     bool TraceabilityIncomplete = false,
     bool DecisionPossible = true,
-    bool BudgetIncomplete = false);
+    bool BudgetIncomplete = false,
+    // Cancelled: the paper in someone's hand must never look valid once the lab has withdrawn it.
+    bool Voided = false,
+    DateTime? VoidedAtUtc = null,
+    string? VoidedByName = null,
+    string? VoidReason = null);

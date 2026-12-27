@@ -296,6 +296,11 @@ export interface Inspection {
   daysUntilDue: number;
   certificateTemplateCode?: string | null;
   certificateForm?: 'accredited' | 'unaccredited' | 'internal' | null;
+  // Cancelled: the row stays, its number is never reissued, and it counts for nothing.
+  isVoided?: boolean;
+  voidedAtUtc?: string | null;
+  voidedByName?: string | null;
+  voidReason?: string | null;
 }
 
 export interface CreateReadingRequest {

@@ -4,7 +4,8 @@ import { api } from './client';
 import type { Inspection } from './types';
 import { useLanguage } from './i18n';
 import { downloadBlob, formatDate, formatTime } from './format';
-import { Card, EmptyState, ErrorNote, Loading, PageHeader, Pager } from './ui';
+import { Card, EmptyState, ErrorNote, Loading, Modal, PageHeader, Pager } from './ui';
+import { useAuth } from './auth';
 import Skeleton from './Skeleton';
 import CalibrationWizard from './CalibrationWizard';
 
@@ -25,6 +26,7 @@ const FORM_LABEL: Record<string, 'inspection.form.accredited' | 'inspection.form
 export default function Inspections() {
   const { t: translate } = useLanguage();
   const { t, lang, pick } = useLanguage();
+  const { isAdmin } = useAuth();
 
   const downloadCertificate = async (row: Inspection) => {
     try {
@@ -32,6 +34,34 @@ export default function Inspections() {
       downloadBlob(blob, `${row.certificateNumber}.pdf`);
     } catch {
       /* the row's own error surface is enough: a failed download leaves the screen as it was */
+    }
+  };
+
+  // Cancelling a certificate: who asked, why, and whether the request is in flight.
+  const [voidTarget, setVoidTarget] = useState<Inspection | null>(null);
+  const [voidReason, setVoidReason] = useState('');
+  const [voiding, setVoiding] = useState(false);
+  const [voidError, setVoidError] = useState<unknown>(null);
+
+  const openVoid = (row: Inspection) => {
+    setVoidTarget(row);
+    setVoidReason('');
+    setVoidError(null);
+  };
+
+  const confirmVoid = async () => {
+    if (!voidTarget || voidReason.trim().length === 0) return;
+    setVoiding(true);
+    setVoidError(null);
+    try {
+      await api.voidInspection(voidTarget.id, voidReason.trim());
+      setVoidTarget(null);
+      setVoidReason('');
+      await load();
+    } catch (caught) {
+      setVoidError(caught);
+    } finally {
+      setVoiding(false);
     }
   };
 
@@ -202,9 +232,27 @@ export default function Inspections() {
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.id}>
-                      <td className="mono" data-label={t('inspection.certificate')}>{row.certificateNumber}</td>
+                      <td className="mono" data-label={t('inspection.certificate')}>
+                        <span className="cert-number">
+                          <span className={row.isVoided ? 'cert-voided' : undefined}>{row.certificateNumber}</span>
+                          {row.isVoided ? (
+                            <span className="pill pill-danger">{t('inspection.voided')}</span>
+                          ) : null}
+                        </span>
+                        {row.isVoided ? (
+                          <span className="table-sub void-reason">
+                            {t('inspection.voidedLine', {
+                              by: row.voidedByName ?? '',
+                              date: row.voidedAtUtc ? formatDate(row.voidedAtUtc, lang) : '',
+                              reason: row.voidReason ?? ''
+                            })}
+                          </span>
+                        ) : null}
+                      </td>
                       <td data-label={t('inspection.form')}>
-                        {row.certificateForm ? (
+                        {row.isVoided ? (
+                          <span className="muted">—</span>
+                        ) : row.certificateForm ? (
                           t(FORM_LABEL[row.certificateForm])
                         ) : (
                           /* A record issued before the form was required says so here rather than
@@ -254,6 +302,15 @@ export default function Inspections() {
                         >
                           {t('inspection.download')}
                         </button>
+                        {isAdmin && !row.isVoided ? (
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm btn-void"
+                            onClick={() => openVoid(row)}
+                          >
+                            {t('inspection.void')}
+                          </button>
+                        ) : null}
                       </td>
                     </tr>
                   ))}
@@ -270,6 +327,55 @@ export default function Inspections() {
           </>
         ) : null}
       </Card>
+
+      {/* Cancelling a numbered certificate. The dialog says the number out loud, says what
+          cancelling costs (the number is never reused, the sheet stops verifying), and the button
+          that does it is named for the act rather than "OK", so it cannot be clicked through by
+          someone expecting a confirmation box. */}
+      <Modal
+        open={voidTarget !== null}
+        title={t('inspection.voidTitle')}
+        onClose={() => (voiding ? undefined : setVoidTarget(null))}
+        footer={
+          <>
+            <button type="button" className="btn btn-ghost" onClick={() => setVoidTarget(null)} disabled={voiding}>
+              {t('action.cancel')}
+            </button>
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={() => void confirmVoid()}
+              disabled={voiding || voidReason.trim().length === 0}
+            >
+              {voiding ? t('common.saving') : t('inspection.voidConfirm')}
+            </button>
+          </>
+        }
+      >
+        {voidTarget ? (
+          <div className="void-dialog">
+            <p className="void-lead">{t('inspection.voidLead', { n: voidTarget.certificateNumber })}</p>
+            <ul className="void-points">
+              <li>{t('inspection.voidPoint1')}</li>
+              <li>{t('inspection.voidPoint2')}</li>
+              <li>{t('inspection.voidPoint3')}</li>
+            </ul>
+            <label className="void-label" htmlFor="void-reason">
+              {t('inspection.voidReasonLabel')}
+            </label>
+            <textarea
+              id="void-reason"
+              className="input void-textarea"
+              rows={3}
+              value={voidReason}
+              placeholder={t('inspection.voidReasonPlaceholder')}
+              onChange={(event) => setVoidReason(event.target.value)}
+              dir="auto"
+            />
+            {voidError ? <ErrorNote error={voidError} /> : null}
+          </div>
+        ) : null}
+      </Modal>
 
       <CalibrationWizard
         open={wizardOpen}

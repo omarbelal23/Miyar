@@ -36,7 +36,19 @@ public static class CertificateVerifyPage
         var expired = certificate.Passed && certificate.NextDueAtUtc is not null && certificate.NextDueAtUtc <= nowUtc;
         var replaced = !string.IsNullOrWhiteSpace(certificate.ReplacedByCertificateNumber);
 
-        var (stateClass, stateText, stateNote) = certificate.DeviceMissing
+        // A cancelled certificate is decided before anything else: whatever else is true of the
+        // sheet, the lab has withdrawn it, and a reader holding the paper has to learn that first.
+        var (stateClass, stateText, stateNote) = certificate.Voided
+            ? ("out",
+                T("الشهادة ملغاة", "This certificate has been cancelled"),
+                T(
+                    string.IsNullOrWhiteSpace(certificate.VoidReason)
+                        ? "ألغى المعمل هذه الشهادة، ورقمها لا يعاد استخدامه أبداً. النسخة المطبوعة دي مش دليل على معايرة."
+                        : $"ألغى المعمل هذه الشهادة: {certificate.VoidReason}. رقمها لا يعاد استخدامه أبداً، والنسخة المطبوعة دي مش دليل على معايرة.",
+                    string.IsNullOrWhiteSpace(certificate.VoidReason)
+                        ? "The laboratory has cancelled this certificate and its number will never be reissued. This sheet is not evidence of a calibration."
+                        : $"The laboratory has cancelled this certificate: {certificate.VoidReason}. Its number will never be reissued, and this sheet is not evidence of a calibration."))
+            : certificate.DeviceMissing
             ? ("out",
                 T("الجهاز لم يعد في السجل", "The device is no longer in the register"),
                 T("هذه الشهادة تخص جهازًا أُزيل من سجل المعمل؛ لا يمكن تأكيد صلاحيتها من هذه الصفحة.",

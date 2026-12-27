@@ -133,6 +133,19 @@ public class InspectionsController : ControllerBase
     /// rule that a form must be chosen: one press, and the record stops being ambiguous.
     /// </summary>
     [HttpPost("{id:int}/form")]
+    /// <summary>
+    /// Cancels a certificate. Administrator only: the record keeps its row and its number, is marked
+    /// cancelled with the reason, and the device's dates are recomputed from the last certificate
+    /// that still stands. Nothing is deleted, and the number is never issued again.
+    /// </summary>
+    [HttpPost("{id:int}/void")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<InspectionDto>> Void(
+        int id,
+        [FromBody] VoidInspectionRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(await _service.VoidAsync(id, request.Reason, cancellationToken));
+
     public async Task<ActionResult<InspectionDto>> SetForm(
         int id,
         [FromBody] SetInspectionFormRequest request,

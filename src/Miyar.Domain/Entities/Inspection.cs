@@ -44,6 +44,28 @@ public class Inspection : BaseEntity
     /// <summary>Printed on the certificate, e.g. MIYAR-2026-000042. Unique.</summary>
     public string CertificateNumber { get; set; } = string.Empty;
 
+
+    // ---- cancellation ----
+
+    /// <summary>
+    /// When the lab cancelled this certificate, or null while it stands. A cancelled record is
+    /// never deleted and its number is never reissued: the row stays in the register, marked, with
+    /// the reason and the person who cancelled it, which is what an auditor expects to find.
+    /// </summary>
+    public DateTime? VoidedAtUtc { get; set; }
+
+    public int? VoidedByUserId { get; set; }
+
+    /// <summary>The name of whoever cancelled it, frozen at the moment of cancellation.</summary>
+    public string? VoidedByName { get; set; }
+
+    /// <summary>Why it was cancelled, in the words of the person who cancelled it.</summary>
+    public string? VoidReason { get; set; }
+
+    /// <summary>True once cancelled. A cancelled record counts for nothing: not in the dashboard,
+    /// not in a report, not as the device's current certificate.</summary>
+    public bool IsVoided => VoidedAtUtc is not null;
+
     /// <summary>The device's state before this inspection, so the audit trail can explain a change.</summary>
     public bool DeviceWasOutOfService { get; set; }
 

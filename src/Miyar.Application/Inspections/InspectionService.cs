@@ -124,7 +124,11 @@ public class InspectionService
                 i.CertificateTemplateCode == CertificateForm.AccreditedCode ? "accredited"
                     : i.CertificateTemplateCode == CertificateForm.UnaccreditedCode ? "unaccredited"
                     : i.CertificateTemplateCode == CertificateForm.InternalCode ? "internal"
-                    : null))
+                    : null,
+                i.VoidedAtUtc != null,
+                i.VoidedAtUtc,
+                i.VoidedByName,
+                i.VoidReason))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<InspectionDto>(items, page, pageSize, total);
@@ -215,6 +219,103 @@ public class InspectionService
         return await GetAsync(id, cancellationToken);
     }
 
+    /// <summary>
+    /// Cancels a certificate. The record is never deleted and its number is never reissued: the row
+    /// stays in the register, marked cancelled with the reason and who cancelled it, which is what
+    /// an auditor expects to find. The device's due date is recomputed from the last certificate
+    /// that still stands, so the device cannot keep claiming a calibration that no longer counts.
+    /// </summary>
+    public async Task<InspectionDto> VoidAsync(int id, string? reason, CancellationToken cancellationToken)
+    {
+        if (!_currentUser.IsAuthenticated || _currentUser.UserId is null)
+        {
+            throw new UnauthorizedException(MessageKeys.AuthInvalidCredentials);
+        }
+
+        // Cancelling a numbered certificate is an administrator's act: it withdraws a document that
+        // may already be in a client's hands.
+        if (!_currentUser.IsAdmin)
+        {
+            throw new ForbiddenException(MessageKeys.InspectionVoidAdminOnly);
+        }
+
+        var why = Trim(reason);
+        if (why is null)
+        {
+            throw new ValidationException(MessageKeys.InspectionVoidReasonRequired);
+        }
+
+        var inspection = await _db.Inspections
+            .Include(i => i.Equipment)
+            .FirstOrDefaultAsync(i => i.Id == id, cancellationToken)
+            ?? throw new NotFoundException(MessageKeys.InspectionNotFound, id);
+
+        if (inspection.VoidedAtUtc is not null)
+        {
+            throw new ValidationException(MessageKeys.InspectionAlreadyVoided);
+        }
+
+        var now = DateTime.UtcNow;
+        var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == _currentUser.UserId, cancellationToken);
+
+        inspection.VoidedAtUtc = now;
+        inspection.VoidedByUserId = _currentUser.UserId;
+        inspection.VoidedByName = user?.FullName ?? _currentUser.Username ?? string.Empty;
+        inspection.VoidReason = why;
+        inspection.UpdatedAtUtc = now;
+
+        await RecomputeDeviceAfterVoidAsync(inspection, cancellationToken);
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return await GetAsync(id, cancellationToken);
+    }
+
+    /// <summary>
+    /// After a cancellation the device's dates come from the last certificate that still stands. If
+    /// none stands, the device is back to what the register said before any calibration: the plan's
+    /// month as its due date, and no "last calibrated" claim at all.
+    /// </summary>
+    private async Task RecomputeDeviceAfterVoidAsync(Inspection cancelled, CancellationToken cancellationToken)
+    {
+        var equipment = cancelled.Equipment;
+        if (equipment is null)
+        {
+            return;
+        }
+
+        var previous = await _db.Inspections
+            .AsNoTracking()
+            .Where(i => i.EquipmentId == cancelled.EquipmentId
+                        && i.Id != cancelled.Id
+                        && i.VoidedAtUtc == null
+                        && i.Passed)
+            .OrderByDescending(i => i.InspectedAtUtc)
+            .ThenByDescending(i => i.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (previous is not null)
+        {
+            equipment.LastCalibratedAtUtc = previous.InspectedAtUtc;
+            equipment.NextDueAtUtc = previous.NextDueAtUtc;
+            equipment.CalibrationIntervalDays = previous.ValidityDays;
+        }
+        else
+        {
+            equipment.LastCalibratedAtUtc = null;
+            equipment.CalibrationIntervalDays = 0;
+
+            // The plan sheet's month is a due date, not a calibration: read it the way the register
+            // reads it, as the end of that month.
+            equipment.NextDueAtUtc = equipment.DueYear is > 0 && equipment.DueMonth is > 0
+                ? new DateTime(equipment.DueYear.Value, equipment.DueMonth.Value, 1, 0, 0, 0, DateTimeKind.Utc)
+                    .AddMonths(1).AddDays(-1)
+                : null;
+        }
+
+        equipment.UpdatedAtUtc = DateTime.UtcNow;
+    }
+
     public async Task<InspectionDto> GetByCertificateAsync(string certificateNumber, CancellationToken cancellationToken)
     {
         // The device is loaded on its own, not through the navigation: a required navigation joins
@@ -298,7 +399,11 @@ public class InspectionService
                 true,
                 inspection.OverrideReason,
                 string.IsNullOrWhiteSpace(standard.Name),
-                inspection.Readings.Any(r => r.Tolerance is not null));
+                inspection.Readings.Any(r => r.Tolerance is not null),
+                Voided: inspection.VoidedAtUtc is not null,
+                VoidedAtUtc: inspection.VoidedAtUtc,
+                VoidedByName: inspection.VoidedByName,
+                VoidReason: inspection.VoidReason);
         }
 
         // A certificate that has been replaced must never verify as current: the paper still exists
@@ -340,7 +445,11 @@ public class InspectionService
             false,
             inspection.OverrideReason,
             string.IsNullOrWhiteSpace(standard.Name),
-            inspection.Readings.Any(r => r.Tolerance is not null));
+            inspection.Readings.Any(r => r.Tolerance is not null),
+            Voided: inspection.VoidedAtUtc is not null,
+            VoidedAtUtc: inspection.VoidedAtUtc,
+            VoidedByName: inspection.VoidedByName,
+            VoidReason: inspection.VoidReason);
     }
 
     /// <summary>
@@ -940,7 +1049,11 @@ public class InspectionService
                 .ToList(),
             inspection.OverrideReason,
             string.IsNullOrWhiteSpace(standard.Name),
-            inspection.Readings.Any(r => r.Tolerance is not null));
+            inspection.Readings.Any(r => r.Tolerance is not null),
+            Voided: inspection.VoidedAtUtc is not null,
+            VoidedAtUtc: inspection.VoidedAtUtc,
+            VoidedByName: inspection.VoidedByName,
+            VoidReason: inspection.VoidReason);
     }
 
     /// <summary>
@@ -1370,7 +1483,8 @@ public class InspectionService
         var now = DateTime.UtcNow;
         var from = now.AddDays(-30);
 
-        var rows = _db.Inspections.AsNoTracking().AsQueryable();
+        // Cancelled certificates are not activity: they never happened as far as the counts go.
+        var rows = _db.Inspections.AsNoTracking().Where(i => i.VoidedAtUtc == null).AsQueryable();
         if (!_currentUser.IsAdmin)
         {
             var departmentId = _currentUser.DepartmentId
@@ -1423,7 +1537,11 @@ public class InspectionService
             inspection.CertificateNumber,
             inspection.DeviceWasOutOfService,
             equipment.NextDueAtUtc == inspection.NextDueAtUtc,
-            DaysBetween(Miyar.Application.Common.LabClock.StartOfTodayUtc(now), inspection.NextDueAtUtc));
+            DaysBetween(Miyar.Application.Common.LabClock.StartOfTodayUtc(now), inspection.NextDueAtUtc),
+            IsVoided: inspection.VoidedAtUtc is not null,
+            VoidedAtUtc: inspection.VoidedAtUtc,
+            VoidedByName: inspection.VoidedByName,
+            VoidReason: inspection.VoidReason);
 
     /// <summary>Empty text is stored as nothing, so a certificate never prints a blank field.</summary>
     private static string? Trim(string? value) =>

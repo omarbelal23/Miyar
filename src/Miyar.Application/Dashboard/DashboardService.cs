@@ -157,7 +157,8 @@ public class DashboardService
             .Select(d => ToDeviceDto(d.Id, d.Label, d.SerialNumber, d.NameAr, d.NameEn, d.NextDueAtUtc, d.IsOutOfService, now))
             .ToList();
 
-        var inspections = _db.Inspections.AsNoTracking().AsQueryable();
+        // A cancelled certificate is not activity: the figures count what the lab actually issued.
+        var inspections = _db.Inspections.AsNoTracking().Where(i => i.VoidedAtUtc == null).AsQueryable();
         if (!_currentUser.IsAdmin)
         {
             var departmentId = _currentUser.DepartmentId ?? throw new ForbiddenException(MessageKeys.AuthNoDepartment);

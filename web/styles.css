@@ -3822,3 +3822,18 @@ html, body {
   .sheet-link.is-active { color: var(--accent-ink); font-weight: 700; }
   .sheet-link:active { background: var(--accent-soft); }
 }
+
+/* Cancelling a certificate. The dialog is deliberately plain: what is being cancelled, what it
+   costs, and the reason. The row afterwards keeps the number, struck through, with the reason
+   underneath it, so the register still shows what was issued and what was withdrawn. */
+.void-lead { margin: 0 0 10px; font-weight: 600; }
+.void-points { margin: 0 0 14px; padding-inline-start: 18px; color: var(--muted); font-size: 13.5px; line-height: 1.55; }
+.void-points li + li { margin-top: 6px; }
+.void-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.void-textarea { width: 100%; min-height: 84px; resize: vertical; font: inherit; line-height: 1.5; }
+
+.cert-number { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cert-voided { text-decoration: line-through; color: var(--muted); }
+.void-reason { display: block; margin-top: 3px; white-space: normal; line-height: 1.45; }
+.btn-void { color: var(--danger); }
+.btn-void:hover { background: rgba(154, 39, 35, 0.08); }

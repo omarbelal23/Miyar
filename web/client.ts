@@ -481,6 +481,9 @@ export const api = {
     request<Paged<AuditEntry>>(`/audit${query({ ...params })}`),
   auditBatch: (batchId: string) => request<AuditEntry[]>(`/audit/batch/${encodeURIComponent(batchId)}`),
 
+  voidInspection: (id: number, reason: string) =>
+    request<Inspection>(`/inspections/${id}/void`, { method: 'POST', body: { reason } }),
+
   dashboard: () => request<Dashboard>('/dashboard'),
 
   // ---- departments ----

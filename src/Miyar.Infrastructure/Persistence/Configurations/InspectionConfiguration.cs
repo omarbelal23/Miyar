@@ -38,5 +38,12 @@ public class InspectionConfiguration : IEntityTypeConfiguration<Inspection>
             .WithMany()
             .HasForeignKey(i => i.InspectorUserId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // A computed convenience, not a column: the cancellation is the date.
+        builder.Ignore(i => i.IsVoided);
+
+        // Who cancelled it, kept as a link for the trail and as a frozen name for the paper.
+        builder.Property(i => i.VoidedByName).HasMaxLength(120);
+        builder.Property(i => i.VoidReason).HasMaxLength(500);
     }
 }

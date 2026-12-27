@@ -42,8 +42,24 @@ public class CertificatePdfService : ICertificatePdf
                 page.Margin(18);
                 page.DefaultTextStyle(style => style.FontFamily("Amiri").FontSize(10).FontColor(Ink).LineHeight(1.3f));
 
+                // A cancelled certificate must never read as a valid one: the band sits at the top
+                // of every page and the word runs across the sheet, so a copy in a drawer cannot be
+                // mistaken for a certificate that still stands.
+                if (certificate.Voided)
+                {
+                    page.Background().Element(background => CancelledWatermark(background, certificate));
+                }
+
                 page.Header().Element(header => Header(header, certificate));
-                page.Content().Element(content => Body(content, certificate));
+                page.Content().Element(content =>
+                {
+                    if (certificate.Voided)
+                    {
+                        content.Element(band => CancelledBand(band, certificate));
+                    }
+
+                    content.Element(body => Body(body, certificate));
+                });
                 page.Footer().Element(footer => Footer(footer, certificate));
             });
         }).GeneratePdf();
@@ -71,6 +87,49 @@ public class CertificatePdfService : ICertificatePdf
 
             _fontsLoaded = true;
         }
+    }
+
+    /// <summary>The word across the sheet, faint enough to read the certificate through.</summary>
+    private static void CancelledWatermark(IContainer container, InspectionCertificateDto certificate)
+    {
+        container
+            .AlignCenter()
+            .AlignMiddle()
+            .Rotate(-30)
+            .Text("ملغاة / CANCELLED")
+            .FontSize(90)
+            .Bold()
+            .FontColor("#9a2723")
+            .FontColor(Colors.Red.Medium.WithAlpha(0.12f));
+    }
+
+    /// <summary>The band that says it in words a reader cannot miss, with the reason and the date.</summary>
+    private static void CancelledBand(IContainer container, InspectionCertificateDto certificate)
+    {
+        var when = certificate.VoidedAtUtc?.ToString("yyyy-MM-dd") ?? string.Empty;
+
+        container
+            .PaddingBottom(6)
+            .Background("#fbeceb")
+            .Border(1.2f)
+            .BorderColor(Danger)
+            .Padding(8)
+            .Column(column =>
+            {
+                column.Item()
+                    .Text("شهادة ملغاة / CANCELLED CERTIFICATE")
+                    .FontSize(12)
+                    .Bold()
+                    .FontColor(Danger);
+
+                column.Item()
+                    .PaddingTop(2)
+                    .Text(string.IsNullOrWhiteSpace(certificate.VoidReason)
+                        ? $"ألغتها المعمل في {when}. رقم الشهادة لا يعاد استخدامه أبداً. / Cancelled on {when}. This number is never reissued."
+                        : $"السبب: {certificate.VoidReason} — ألغاها: {certificate.VoidedByName} في {when}. رقم الشهادة لا يعاد استخدامه أبداً.")
+                    .FontSize(9)
+                    .FontColor(Ink);
+            });
     }
 
     private static void Header(IContainer container, InspectionCertificateDto certificate)

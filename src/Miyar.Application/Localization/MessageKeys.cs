@@ -58,6 +58,12 @@ public static class MessageKeys
     public const string EquipmentDeleteHasRecords = "equipment.delete_has_records";
     public const string EquipmentModifiedBySomeoneElse = "equipment.modified_by_someone_else";
     public const string InspectionFormRequired = "inspection.form_required";
+
+    public const string InspectionVoidAdminOnly = "inspection.void_admin_only";
+
+    public const string InspectionVoidReasonRequired = "inspection.void_reason_required";
+
+    public const string InspectionAlreadyVoided = "inspection.already_voided";
     public const string InspectionFormUnknown = "inspection.form_unknown";
     public const string PeriodMonthRange = "printables.month_range";
     public const string DeviceTypeNameRequired = "device_type.name_required";

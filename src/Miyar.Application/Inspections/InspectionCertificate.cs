@@ -40,7 +40,11 @@ public sealed record InspectionCertificateDto(
     IReadOnlyList<CertificateReadingDto>? Readings = null,
     string? OverrideReason = null,
     bool TraceabilityIncomplete = false,
-    bool DecisionPossible = true);
+    bool DecisionPossible = true,
+    bool Voided = false,
+    DateTime? VoidedAtUtc = null,
+    string? VoidedByName = null,
+    string? VoidReason = null);
 
 /// <summary>One measurement point as the certificate prints it.</summary>
 public sealed record CertificateReadingDto(
