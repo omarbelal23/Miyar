@@ -16,3 +16,16 @@ web/dist/
 
 # local runtime data: database, backups, uploads never go to the repository
 src/Miyar.Api/data/
+
+# local data and secrets never go to the repository
+data/
+src/Miyar.Api/wwwroot/data/
+*.json.gz
+*.log
+*.bak
+*.tmp
+appsettings.Local.json
+appsettings.Production.json
+.env
+publish/
+.publish/

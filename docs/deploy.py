@@ -11,10 +11,13 @@ a deploy with a caveat.
 """
 import ftplib, os, time, io, hashlib, sys, json, urllib.request
 
-HOST = 'site119017.siteasp.net'
-USER = 'site119017'
-PASS = 'REPLACE_WITH_ENV_VAR'
+HOST = os.environ.get('MIYAR_FTP_HOST', 'site119017.siteasp.net')
+USER = os.environ.get('MIYAR_FTP_USER', 'site119017')
+PASS = os.environ.get('MIYAR_FTP_PASS', '')
 SITE = 'https://miyar.runasp.net'
+
+if not PASS:
+    sys.exit('MIYAR_FTP_PASS is not set. Export the hosting FTP password before deploying.')
 
 new, prev = sys.argv[1], sys.argv[2]
 
