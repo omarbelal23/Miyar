@@ -8,8 +8,6 @@ import { setRequestLanguage, type Lang } from './client';
  */
 const messages = {
   'app.name': ['معيار', 'Miyar'],
-  'org.name': ['الهيئة العربية للتصنيع', 'Arab Organization for Industrialization'],
-  'org.units': ['مصنع الطائرات · قطاع الجودة · الإدارة العامة للمعامل', 'Aircraft Factory · Quality Sector · Gen Department Lab'],
   'app.tagline': ['نظام إدارة المعايرة والفحص', 'Calibration and inspection management'],
 
   'nav.dashboard': ['المتابعة', 'Overview'],

@@ -39,6 +39,10 @@ QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
 var builder = WebApplication.CreateBuilder(args);
 var configuration = builder.Configuration;
+Miyar.Application.Common.OrgIdentity.Configure(
+    configuration.GetSection("Org:LetterheadAr").Get<string[]>(),
+    configuration.GetSection("Org:LetterheadEn").Get<string[]>(),
+    configuration.GetSection("Org").Exists() ? configuration["Org:Logo"] ?? string.Empty : null);
 
 // ---------- Layers ----------
 builder.Services.AddScoped<AuthService>();

@@ -2,12 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './auth';
 import { useLanguage } from './i18n';
-import { useDemo } from './demo';
+import { useDemo, useMeta } from './demo';
 
 export default function Layout() {
   const { user, isAdmin, signOut } = useAuth();
   const { t, lang, toggle, pick } = useLanguage();
   const demo = useDemo();
+  const meta = useMeta();
   const navigate = useNavigate();
   const location = useLocation();
   const navRef = useRef<HTMLElement | null>(null);
@@ -87,7 +88,7 @@ export default function Layout() {
             {/* The laboratory's own mark, beside the product's name: the sheet it prints and the
                 screen it is filled in on should carry the same identity. */}
             <NavLink to="/" className="brand" end>
-              <img className="brand-logo" src="/app/aoi-logo.png" alt="الهيئة العربية للتصنيع" />
+              {meta.logo ? <img className="brand-logo" src="/app/aoi-logo.png" alt="" /> : null}
               <span className="brand-ar">معيار</span>
               <span className="brand-en">Miyar</span>
               {demo?.enabled ? <span className="demo-badge">{t('demo.badge')}</span> : null}
@@ -236,12 +237,14 @@ export default function Layout() {
       {/* The footer carries the organisation the way the header does, so a page printed from the
           app and a page read on screen carry the same four lines. */}
       <footer className="app-footer">
-        <span className="footer-org">
-          <img src="/app/aoi-logo.png" alt="الهيئة العربية للتصنيع" />
-          <span>
-            <b>{t('org.name')}</b> · {t('org.units')}
+        {meta.nameAr || meta.nameEn ? (
+          <span className="footer-org">
+            {meta.logo ? <img src="/app/aoi-logo.png" alt="" /> : null}
+            <span>
+              <b>{lang === 'en' ? meta.nameEn : meta.nameAr}</b> · {lang === 'en' ? meta.unitsEn : meta.unitsAr}
+            </span>
           </span>
-        </span>
+        ) : null}
         <span>
           {t('app.name')} · {t('app.tagline')}
         </span>

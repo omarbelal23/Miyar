@@ -4,6 +4,8 @@ using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
+using Miyar.Application.Common;
+
 namespace Miyar.Infrastructure.Certificates;
 
 /// <summary>
@@ -21,15 +23,9 @@ public sealed class DeviceRecordPdfService
     private const string Accent = "#0b6b5b";
     private const string Empty = "—";
 
-    private static readonly string[] LetterheadAr =
-    {
-        "الهيئة العربية للتصنيع",
-        "مصنع الطائرات",
-        "قطاع الجودة",
-        "الإدارة العامة للمعامل"
-    };
+    private static string[] LetterheadAr => OrgIdentity.LetterheadAr;
 
-    private static readonly string[] LetterheadEn = { "A.O. I", "A.C. F", "Quality Sector", "Gen Department Lab" };
+    private static string[] LetterheadEn => OrgIdentity.LetterheadEn;
 
     private static byte[]? _logo;
     private static bool _logoLoaded;
@@ -44,7 +40,9 @@ public sealed class DeviceRecordPdfService
         }
 
         _logoLoaded = true;
-        var path = Path.Combine(AppContext.BaseDirectory, "Certificates", "aoi-logo.png");
+        if (string.IsNullOrWhiteSpace(OrgIdentity.LogoFileName)) { return null; }
+
+        var path = Path.Combine(AppContext.BaseDirectory, "Certificates", OrgIdentity.LogoFileName);
         if (File.Exists(path))
         {
             _logo = File.ReadAllBytes(path);

@@ -199,7 +199,7 @@ public static class CertificateVerifyPage
 <body>
   <div class="card">
     <header>
-      <div class="org-line"><img class="org-mark" src="/aoi-logo.png" alt="الهيئة العربية للتصنيع" /><span class="org-name"><b>الهيئة العربية للتصنيع</b>مصنع الطائرات · قطاع الجودة · الإدارة العامة للمعامل</span></div>
+      {{OrgLine.Html()}}
       <div class="brand">
         <span>معيار · Miyar</span>
         <a href="{{WebUtility.HtmlEncode(otherHref)}}">{{otherLabel}}</a>

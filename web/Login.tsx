@@ -3,7 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './auth';
 import { useLanguage } from './i18n';
 import { ErrorNote } from './ui';
-import { useDemo } from './demo';
+import { useDemo, useMeta } from './demo';
 
 
 /**
@@ -131,6 +131,7 @@ export default function Login() {
   const { user, ready, signIn } = useAuth();
   const { t, lang, toggle } = useLanguage();
   const demo = useDemo();
+  const meta = useMeta();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
 
@@ -161,7 +162,7 @@ export default function Login() {
           identity moved when the page did, and a phone lost the four organisation lines first. */}
       <header className="public-bar">
         <span className="brand">
-          <img className="brand-logo" src="/app/aoi-logo.png" alt="الهيئة العربية للتصنيع" />
+          {meta.logo ? <img className="brand-logo" src="/app/aoi-logo.png" alt="" /> : null}
           <span className="brand-ar">معيار</span>
           <span className="brand-en">Miyar</span>
         </span>
@@ -180,12 +181,14 @@ export default function Login() {
         <div className="login-aside-inner">
           {/* Whose laboratory this is, before which system it is: the mark and the four lines
               that name the organisation on every sheet the lab prints. */}
-          <div className="org-badge org-badge-text">
-            <span className="org-badge-name">
-              <b>{t('org.name')}</b>
-              {t('org.units')}
-            </span>
-          </div>
+          {meta.nameAr || meta.nameEn ? (
+            <div className="org-badge org-badge-text">
+              <span className="org-badge-name">
+                <b>{lang === 'en' ? meta.nameEn : meta.nameAr}</b>
+                {lang === 'en' ? meta.unitsEn : meta.unitsAr}
+              </span>
+            </div>
+          ) : null}
           <div className="login-head">
             <div className="login-mark">
               <span className="ar">معيار</span>
@@ -266,7 +269,7 @@ export default function Login() {
           {demo?.enabled ? (
             <div className="demo-card">
               <b>{t('demo.title')}</b>
-              <div className="demo-cred">
+              <div className="demo-cred" dir="ltr">
                 <span dir="ltr">{demo.username}</span>
                 <span className="demo-sep">/</span>
                 <span dir="ltr">{demo.password}</span>

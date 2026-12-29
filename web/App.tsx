@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth';
 import { useLanguage } from './i18n';
+import { useMeta } from './demo';
 import Layout from './Layout';
 import { Loading } from './ui';
 import Skeleton from './Skeleton';
@@ -28,6 +29,7 @@ import Audit from './Audit';
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, ready } = useAuth();
   const location = useLocation();
+  const meta = useMeta();
 
   if (!ready) {
     return (
@@ -38,7 +40,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
         <div className="sk-shell">
           <header className="public-bar">
             <span className="brand">
-              <img className="brand-logo" src="/app/aoi-logo.png" alt="الهيئة العربية للتصنيع" />
+              {meta.logo ? <img className="brand-logo" src="/app/aoi-logo.png" alt="" /> : null}
               <span className="brand-ar">معيار</span>
               <span className="brand-en">Miyar</span>
             </span>

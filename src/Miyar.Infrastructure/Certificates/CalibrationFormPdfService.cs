@@ -5,6 +5,8 @@ using QuestPDF.Infrastructure;
 using QuestPDF.Drawing;
 using Miyar.Infrastructure.Formatting;
 
+using Miyar.Application.Common;
+
 namespace Miyar.Infrastructure.Certificates;
 
 /// <summary>
@@ -34,15 +36,9 @@ public sealed class CalibrationFormPdfService
 
     // The letterhead every form carries. It is the lab's identity, identical on all three sheets,
     // and it is not a job value: no name, date or number from a sample appears here.
-    private static readonly string[] LetterheadAr =
-    {
-        "الهيئة العربية للتصنيع",
-        "مصنع الطائرات",
-        "قطاع الجودة",
-        "الإدارة العامة للمعامل"
-    };
+    private static string[] LetterheadAr => OrgIdentity.LetterheadAr;
 
-    private static readonly string[] LetterheadEn = { "A.O. I", "A.C. F", "Quality Sector", "Gen Department Lab" };
+    private static string[] LetterheadEn => OrgIdentity.LetterheadEn;
 
     public byte[] Render(CalibrationFormData data)
     {
@@ -252,7 +248,9 @@ public sealed class CalibrationFormPdfService
         }
 
         _logoLoaded = true;
-        var path = Path.Combine(AppContext.BaseDirectory, "Certificates", "aoi-logo.png");
+        if (string.IsNullOrWhiteSpace(OrgIdentity.LogoFileName)) { return null; }
+
+        var path = Path.Combine(AppContext.BaseDirectory, "Certificates", OrgIdentity.LogoFileName);
         if (File.Exists(path))
         {
             _logo = File.ReadAllBytes(path);

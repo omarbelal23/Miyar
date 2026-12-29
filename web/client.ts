@@ -31,6 +31,14 @@ import type {
 export type Lang = 'ar' | 'en';
 
 /** What the API says about this build: whether it is the demo, and the open account it offers. */
+export interface OrgMeta {
+  nameAr: string;
+  unitsAr: string;
+  nameEn: string;
+  unitsEn: string;
+  logo: boolean;
+}
+
 export interface DemoInfo {
   enabled: boolean;
   username?: string | null;
@@ -387,6 +395,8 @@ export const api = {
   // ---- demo ----
   /** Anonymous: the sign-in page asks before anyone is signed in. */
   demo: () => request<DemoInfo>('/demo', { skipAuthRedirect: true }),
+  /** The organisation as this deployment names it; anonymous, like the demo flag. */
+  meta: () => request<OrgMeta>('/meta', { skipAuthRedirect: true }),
 
   // ---- auth ----
   login: (username: string, password: string) =>
