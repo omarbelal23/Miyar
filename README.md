@@ -3,6 +3,12 @@
 A calibration management system for a device-maintenance operation. It replaces a paper
 equipment register and a paper annual plan with one record that every screen reads from.
 
+## Live demo
+
+A running copy is at https://miyar-demo.runasp.net. Sign in with **demo / demo1234**.
+
+It runs on invented sample data. The real deployment is separate and is not public.
+
 ## What it does
 
 - **The register.** 444 devices, each with its part number, range and unit, acceptance limit,
