@@ -3838,3 +3838,42 @@ html, body {
 .void-reason { display: block; margin-top: 3px; white-space: normal; line-height: 1.45; }
 .btn-void { color: var(--danger); }
 .btn-void:hover { background: rgba(154, 39, 35, 0.08); }
+
+/* ---------- demo build ---------- */
+/* A demo copy says so on the sign-in screen and in the header, and shows the one open account.
+   The values are technical, so they sit in their own left-to-right spans, never inside the
+   Arabic sentence. */
+.demo-card {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid rgba(64, 224, 178, .35);
+  border-radius: 12px;
+  background: rgba(64, 224, 178, .07);
+}
+
+.demo-card b { display: block; margin-bottom: 6px; }
+
+.demo-card p { margin: 8px 0 0; font-size: 13px; opacity: .85; line-height: 1.6; }
+
+.demo-cred {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 15px;
+  letter-spacing: .02em;
+}
+
+.demo-sep { opacity: .5; }
+
+.demo-badge {
+  margin-inline-start: 8px;
+  padding: 2px 8px;
+  border: 1px solid rgba(64, 224, 178, .5);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: #40e0b2;
+  white-space: nowrap;
+}

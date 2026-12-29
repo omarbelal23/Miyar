@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './auth';
 import { useLanguage } from './i18n';
 import { ErrorNote } from './ui';
+import { useDemo } from './demo';
 
 
 /**
@@ -129,6 +130,7 @@ function BrandSeal() {
 export default function Login() {
   const { user, ready, signIn } = useAuth();
   const { t, lang, toggle } = useLanguage();
+  const demo = useDemo();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
 
@@ -260,6 +262,18 @@ export default function Login() {
               {busy ? t('common.loading') : t('action.login')}
             </button>
           </form>
+
+          {demo?.enabled ? (
+            <div className="demo-card">
+              <b>{t('demo.title')}</b>
+              <div className="demo-cred">
+                <span dir="ltr">{demo.username}</span>
+                <span className="demo-sep">/</span>
+                <span dir="ltr">{demo.password}</span>
+              </div>
+              <p>{(lang === 'en' ? demo.noteEn : demo.noteAr) || t('demo.note')}</p>
+            </div>
+          ) : null}
 
           <p className="login-foot">
             {t('app.name')} · {t('app.tagline')}

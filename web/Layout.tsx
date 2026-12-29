@@ -2,10 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './auth';
 import { useLanguage } from './i18n';
+import { useDemo } from './demo';
 
 export default function Layout() {
   const { user, isAdmin, signOut } = useAuth();
   const { t, lang, toggle, pick } = useLanguage();
+  const demo = useDemo();
   const navigate = useNavigate();
   const location = useLocation();
   const navRef = useRef<HTMLElement | null>(null);
@@ -88,6 +90,7 @@ export default function Layout() {
               <img className="brand-logo" src="/app/aoi-logo.png" alt="الهيئة العربية للتصنيع" />
               <span className="brand-ar">معيار</span>
               <span className="brand-en">Miyar</span>
+              {demo?.enabled ? <span className="demo-badge">{t('demo.badge')}</span> : null}
             </NavLink>
             <nav className="nav" aria-label="main" ref={navRef}>
               {links.map((link) => (

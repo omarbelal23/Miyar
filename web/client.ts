@@ -30,6 +30,15 @@ import type {
 
 export type Lang = 'ar' | 'en';
 
+/** What the API says about this build: whether it is the demo, and the open account it offers. */
+export interface DemoInfo {
+  enabled: boolean;
+  username?: string | null;
+  password?: string | null;
+  noteAr?: string | null;
+  noteEn?: string | null;
+}
+
 const TOKEN_KEY = 'miyar.token';
 const LANG_KEY = 'miyar.lang';
 
@@ -375,6 +384,10 @@ export interface UserQuery {
 }
 
 export const api = {
+  // ---- demo ----
+  /** Anonymous: the sign-in page asks before anyone is signed in. */
+  demo: () => request<DemoInfo>('/demo', { skipAuthRedirect: true }),
+
   // ---- auth ----
   login: (username: string, password: string) =>
     request<LoginResponse>('/auth/login', {

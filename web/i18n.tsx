@@ -164,6 +164,12 @@ const messages = {
   'login.fact2Label': ['قبل الاستحقاق، لا بعده', 'before the due date, not after'],
   'login.fact3': ['أثر', 'Trace'],
   'login.fact3Label': ['لكل تعديل، باسم صاحبه ووقته', 'each edit, with who and when'],
+  'demo.title': ['دخول تجريبي', 'Demo access'],
+  'demo.badge': ['نسخة تجريبية', 'Demo'],
+  'demo.note': [
+    'نسخة تجريبية ببيانات مُختلقة للعرض فقط، لا تخص أي معمل ولا جهازًا حقيقيًا.',
+    'A demo copy with invented sample data, belonging to no laboratory and no real instrument.'
+  ],
   'login.title': ['دخول المسؤولين', 'Administrator sign-in'],
   'login.lead': ['هذه الشاشة للمسؤولين. حسابات المهندسين والفنيين تُنشأ من داخل النظام، لا من هنا.', 'This screen is for administrators. Engineer and technician accounts are created inside Miyar, not here.'],
   'login.email': ['البريد الإلكتروني', 'Email'],
